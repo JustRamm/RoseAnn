@@ -27,8 +27,9 @@ body {
   background-size: 20px 20px;
   display: flex;
   justify-content: center;
-  align-items: center;
-  padding: 2rem;
+  align-items: flex-start;
+  padding: 0;
+  overflow-x: hidden;
 }
 
 #root {

@@ -1,44 +1,46 @@
 .app-container {
   width: 100%;
-  max-width: 1280px;
-  background-color: var(--glass-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-radius: 24px;
-  border: 4px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.05);
-  padding: 2.5rem 4rem;
+  min-height: 100vh;
+  background-color: #ffffff;
+  border-radius: 40px 40px 0 0; /* Only round top corners like the prototype */
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.05);
+  padding: 4rem 6rem;
   display: flex;
   flex-direction: column;
   gap: 6rem;
   position: relative;
-  margin-top: 2rem;
-  margin-bottom: 2rem;
+  margin-top: 2rem; /* Start slightly down to show the grid behind top corners */
 }
 
-/* Header */
 .header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid rgba(140, 98, 57, 0.1);
+  position: relative;
+  z-index: 10;
 }
 
 .logo {
-  font-size: 2rem;
-  letter-spacing: 0.1em;
+  font-size: 2.2rem;
+  letter-spacing: 0.15em;
   color: var(--accent-color);
+  font-family: 'Playfair Display', serif;
+  margin-right: 4rem;
 }
 
 .nav {
   display: flex;
   gap: 2rem;
+  margin-right: auto;
 }
 
 .nav a {
-  font-size: 0.85rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.15em;
   color: var(--text-light);
+  font-weight: 500;
   transition: color 0.3s ease;
   position: relative;
 }
@@ -80,26 +82,55 @@
   grid-template-columns: 1fr 1fr;
   gap: 4rem;
   align-items: center;
+  position: relative;
+  padding-top: 6rem;
+}
+
+/* The drafting lines shown in the screenshot */
+.hero::before {
+  content: '';
+  position: absolute;
+  top: 6rem;
+  left: -4rem; /* Extend to container edge */
+  right: -4rem;
+  height: 1px;
+  background-color: rgba(140, 98, 57, 0.1);
+  z-index: 0;
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: -4rem;
+  left: 50%; /* Center vertical line */
+  width: 1px;
+  background-color: rgba(140, 98, 57, 0.1);
+  z-index: 0;
 }
 
 .hero-content {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  position: relative;
+  z-index: 2;
+  padding-top: 2rem;
 }
 
 .overline {
-  font-size: 0.75rem;
-  letter-spacing: 0.2em;
-  color: var(--accent-color);
-  font-weight: 600;
+  font-size: 0.65rem;
+  letter-spacing: 0.25em;
+  color: #a08466; /* Match image color */
+  font-weight: 700;
   text-transform: uppercase;
 }
 
 .hero-title {
-  font-size: 4.5rem;
-  line-height: 1.1;
+  font-size: 5rem;
+  line-height: 1.05;
   color: var(--text-dark);
+  font-weight: 400; /* Match image thickness */
 }
 
 .hero-desc {
@@ -152,38 +183,49 @@
   position: relative;
   width: 100%;
   height: 600px;
-  background-color: #eee;
-  border-radius: 4px;
-  overflow: hidden;
+  background-color: transparent;
+  border: 1px solid rgba(0,0,0,0.05); /* very subtle border */
+  padding: 1rem; /* inner spacing like a frame */
+  z-index: 2;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.02);
 }
 
 .hero-image {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.image-label-top,
-.image-label-bottom {
-  position: absolute;
-  background-color: rgba(255, 255, 255, 0.9);
-  padding: 0.5rem 1rem;
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  color: var(--accent-color);
-  font-weight: 600;
-  text-transform: uppercase;
+  background: white;
 }
 
 .image-label-top {
-  top: 1rem;
-  right: 1rem;
-  text-align: right;
+  position: absolute;
+  top: 1.5rem;
+  right: 1.5rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid #8c6239; /* Vertical line */
+  font-size: 0.55rem;
+  letter-spacing: 0.15em;
+  color: #8c6239;
+  font-weight: 700;
+  text-transform: uppercase;
+  background-color: transparent; /* no background */
+  text-align: left; /* left align text next to border */
+  line-height: 1.4;
 }
 
 .image-label-bottom {
-  bottom: 1rem;
-  left: 1rem;
+  position: absolute;
+  bottom: -0.5rem; /* overlapping the border */
+  left: 2rem;
+  background-color: white;
+  padding: 0.5rem 1rem;
+  font-size: 0.55rem;
+  letter-spacing: 0.15em;
+  color: #8c6239;
+  font-weight: 700;
+  text-transform: uppercase;
+  border: 1px solid rgba(0,0,0,0.1);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.03);
 }
 
 @media (max-width: 1024px) {

@@ -105,7 +105,7 @@ const Home = () => {
           </div>
         </div>
         <div className="series-grid">
-          <div className="series-card active">
+          <div className="series-card">
             <img src="/nexus_ring.png" alt="The Nexus Ring" />
             <div className="card-info">
               <h3>The Nexus Ring</h3>
@@ -370,8 +370,9 @@ const Home = () => {
         }
 
         .series-title {
-          font-size: 3rem;
-          margin-top: 1rem;
+          font-size: 3.5rem;
+          margin-top: 0.5rem;
+          font-weight: 400;
         }
 
         .nav-btn {
@@ -385,6 +386,7 @@ const Home = () => {
           margin-left: 1rem;
           color: #888;
           transition: all 0.3s;
+          background: transparent;
         }
 
         .nav-btn:hover {
@@ -395,7 +397,7 @@ const Home = () => {
         .series-grid {
           display: grid;
           grid-template-columns: repeat(4, 1fr);
-          gap: 2rem;
+          gap: 1.5rem; /* Tighter gap matching screenshot */
         }
 
         .series-card {
@@ -406,33 +408,34 @@ const Home = () => {
 
         .series-card img {
           width: 100%;
-          height: 350px;
+          aspect-ratio: 1 / 1;
           object-fit: cover;
           background: #f4f4f4;
         }
 
-        .series-card.active img {
-          border: 1px dashed #8c6239;
-          padding: 0.5rem;
-          background: white;
+        .card-info {
+          text-align: left;
         }
 
         .card-info h3 {
-          font-size: 1.1rem;
-          margin-bottom: 0.5rem;
+          font-size: 1.25rem;
+          margin-bottom: 0.4rem;
           font-family: 'Playfair Display', serif;
+          font-weight: 400;
         }
 
         .card-info p {
-          font-size: 0.65rem;
-          letter-spacing: 0.1em;
-          color: #999;
-          margin-bottom: 0.5rem;
+          font-size: 0.55rem;
+          letter-spacing: 0.15em;
+          color: #555;
+          margin-bottom: 0.6rem;
+          font-weight: 700;
+          text-transform: uppercase;
         }
 
         .card-info .price {
-          font-size: 0.85rem;
-          font-weight: 500;
+          font-size: 0.9rem;
+          font-weight: 400;
           color: #8c6239;
         }
 
