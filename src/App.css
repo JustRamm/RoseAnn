@@ -10,9 +10,10 @@
   padding: 2.5rem 4rem;
   display: flex;
   flex-direction: column;
-  gap: 4rem;
-  overflow: hidden;
+  gap: 6rem;
   position: relative;
+  margin-top: 2rem;
+  margin-bottom: 2rem;
 }
 
 /* Header */
