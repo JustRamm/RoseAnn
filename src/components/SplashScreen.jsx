@@ -31,7 +31,7 @@ const SplashScreen = ({ onFinish }) => {
           </div>
           <div className="splash-subtext">ARCHITECTURAL PRECISION IN FINE JEWELRY</div>
         </div>
-        
+
         <div className="initializing-box">
           INITIALIZING MASTER DRAWING
         </div>

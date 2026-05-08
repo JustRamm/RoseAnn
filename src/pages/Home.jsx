@@ -167,6 +167,11 @@ const Home = () => {
           width: 100%;
         }
 
+        .home-scroller section {
+          padding-left: 6rem;
+          padding-right: 6rem;
+        }
+
         .section-title {
           font-size: 3rem;
           text-align: center;
