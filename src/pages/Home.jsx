@@ -168,8 +168,8 @@ const Home = () => {
         }
 
         .home-scroller section {
-          padding-left: 6rem;
-          padding-right: 6rem;
+          padding-left: 3rem;
+          padding-right: 3rem;
         }
 
         .section-title {
