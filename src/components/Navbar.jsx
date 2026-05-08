@@ -16,7 +16,7 @@ const Navbar = () => {
         <Link to="/showroom" className={location.pathname === '/showroom' ? 'active' : ''}>Showroom</Link>
       </nav>
       <div className="icons">
-        <i className="ph ph-heart"></i>
+        <Link to="/wishlist"><i className={`ph ph-heart ${location.pathname === '/wishlist' ? 'fill' : ''}`}></i></Link>
         <i className="ph ph-shopping-bag"></i>
         <i className="ph ph-user"></i>
       </div>

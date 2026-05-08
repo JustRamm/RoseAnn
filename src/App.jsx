@@ -7,6 +7,7 @@ import Bespoke from './pages/Bespoke';
 import Collections from './pages/Collections';
 import Heritage from './pages/Heritage';
 import Showroom from './pages/Showroom';
+import Wishlist from './pages/Wishlist';
 import './App.css';
 
 function App() {
@@ -25,7 +26,8 @@ function App() {
             <Route path="/collections" element={<Collections />} />
             <Route path="/heritage" element={<Heritage />} />
             <Route path="/showroom" element={<Showroom />} />
-          </Routes>
+            <Route path="/wishlist" element={<Wishlist />} />
+        </Routes>
         </div>
       )}
     </Router>
