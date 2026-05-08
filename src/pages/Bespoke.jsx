@@ -38,7 +38,7 @@ const Bespoke = () => {
           <div className="figure-box">
             <span className="fig-label">FIG. 01_REFERENCE</span>
             <div className="upload-placeholder">
-              <img src="/diamond_ring_sketch.png" alt="Reference Sketch" />
+              <img src="/bespoke/diamond_ring_sketch.png" alt="Reference Sketch" />
               <div className="upload-overlay">
                 <i className="ph ph-upload-simple"></i>
                 <span>DROP INSPIRATION IMAGES OR VIDEOS HERE</span>
@@ -52,7 +52,7 @@ const Bespoke = () => {
               "The beauty of the bespoke lies in the balance between the structural integrity and the emotional narrative."
             </p>
             <div className="note-image">
-              <img src="/bespoke_craftsman.png" alt="Process" />
+              <img src="/bespoke/bespoke_craftsman.png" alt="Process" />
             </div>
           </div>
         </div>
@@ -142,7 +142,7 @@ const Bespoke = () => {
             <span className="blueprint-id">TECHNICAL BLUEPRINT V1.02</span>
           </div>
           <div className="blueprint-content">
-            <img src="/diamond_ring_sketch.png" alt="Technical Blueprint" />
+            <img src="/bespoke/diamond_ring_sketch.png" alt="Technical Blueprint" />
           </div>
         </div>
 
