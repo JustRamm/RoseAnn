@@ -27,7 +27,7 @@ const SplashScreen = ({ onFinish }) => {
       <div className="splash-center">
         <div className="splash-logo-container">
           <div className="splash-logo">
-            R <span className="logo-icon"><i className="ph ph-bounding-box"></i></span> S E A N N
+            R O S E A N N
           </div>
           <div className="splash-subtext">ARCHITECTURAL PRECISION IN FINE JEWELRY</div>
         </div>

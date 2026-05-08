@@ -9,6 +9,7 @@ import Heritage from './pages/Heritage';
 import Wishlist from './pages/Wishlist';
 import Cart from './pages/Cart';
 import Auth from './pages/Auth';
+import Profile from './pages/Profile';
 import './App.css';
 
 function App() {
@@ -30,6 +31,7 @@ function App() {
             <Route path="/wishlist" element={<Wishlist />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/auth" element={<Auth onLogin={() => setIsLoggedIn(true)} />} />
+            <Route path="/profile" element={<Profile />} />
           </Routes>
         </div>
       )}
