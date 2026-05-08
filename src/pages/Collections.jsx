@@ -1,56 +1,37 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 const Collections = () => {
-  const products = [
-    {
-      id: 1,
-      name: "The Column Solitaire",
-      price: "8,400",
-      description: "18K ROSE GOLD • 1.5CT EMERALD CUT",
-      image: "/collections/column_solitaire.png"
-    },
-    {
-      id: 2,
-      name: "Trilithon Pavilion",
-      price: "12,600",
-      description: "WHITE GOLD • PAVÉ STRUCTURAL",
-      image: "/collections/trilithon_pavilion.png"
-    },
-    {
-      id: 3,
-      name: "Cantilever Arch",
-      price: "9,200",
-      description: "YELLOW GOLD • PRINCESS CUT SAPPHIRE",
-      image: "/collections/cantilever_arch.png"
-    },
-    {
-      id: 4,
-      name: "Monolith Tension",
-      price: "11,500",
-      description: "CERAMIC & PLATINUM • ROUND BRILLIANT",
-      image: "/collections/monolith_tension.png"
-    },
-    {
-      id: 5,
-      name: "The Spires Band",
-      price: "6,800",
-      description: "22K GOLD • MICRO-PAVÉ ELEMENTS",
-      image: "/collections/spires_band.png"
-    },
-    {
-      id: 6,
-      name: "Bifurcated Void",
-      price: "15,900",
-      description: "PLATINUM • 2.0CT OVAL DIAMOND",
-      image: "/collections/bifurcated_void.png"
-    }
-  ];
+  const [activeCategory, setActiveCategory] = useState('RINGS');
+
+  const productData = {
+    RINGS: [
+      { id: 1, name: "The Column Solitaire", price: "8,400", description: "18K ROSE GOLD • 1.5CT EMERALD CUT", image: "/collections/column_solitaire.png" },
+      { id: 2, name: "Trilithon Pavilion", price: "12,600", description: "WHITE GOLD • PAVÉ STRUCTURAL", image: "/collections/trilithon_pavilion.png" },
+      { id: 3, name: "Cantilever Arch", price: "9,200", description: "YELLOW GOLD • PRINCESS CUT SAPPHIRE", image: "/collections/cantilever_arch.png" },
+      { id: 4, name: "Monolith Tension", price: "11,500", description: "CERAMIC & PLATINUM • ROUND BRILLIANT", image: "/collections/monolith_tension.png" },
+      { id: 5, name: "The Spires Band", price: "6,800", description: "22K GOLD • MICRO-PAVÉ ELEMENTS", image: "/collections/spires_band.png" },
+      { id: 6, name: "Bifurcated Void", price: "15,900", description: "PLATINUM • 2.0CT OVAL DIAMOND", image: "/collections/bifurcated_void.png" }
+    ],
+    EARRINGS: [
+      { id: 7, name: "Geometric Studs", price: "3,200", description: "18K WHITE GOLD • BRUTALIST DESIGN", image: "/collections/geometric_studs.png" },
+      { id: 8, name: "Tension Drop", price: "5,600", description: "PLATINUM • ASSCHER CUT DROPS", image: "/collections/tension_drop.png" }
+    ],
+    BRACELETS: [
+      { id: 9, name: "Crystalline Cuff", price: "18,400", description: "WHITE GOLD • FULL PAVÉ RADIANCE", image: "/collections/crystalline_cuff.png" }
+    ],
+    PENDANTS: [
+      { id: 10, name: "Solstice Pendant", price: "7,900", description: "18K ROSE GOLD • SOLAR GEOMETRY", image: "/collections/solstice_pendant.png" }
+    ]
+  };
+
+  const categories = ['EARRINGS', 'RINGS', 'BRACELETS', 'PENDANTS'];
 
   return (
     <div className="collections-page animate-fade">
       <header className="collections-header">
         <div className="overline">FOUNDATIONS OF ELEGANCE</div>
-        <h1 className="collections-title">Architectural Rings</h1>
+        <h1 className="collections-title">Architectural {activeCategory.charAt(0) + activeCategory.slice(1).toLowerCase()}</h1>
         <p className="collections-intro">
           Inspired by the skeletal strength of gothic arches and the precision of modern industrial design. 
           Each piece in this collection is a study of structure, balancing the ethereal lightness of 
@@ -59,14 +40,19 @@ const Collections = () => {
       </header>
 
       <nav className="filter-nav">
-        <button className="filter-btn">EARRINGS</button>
-        <button className="filter-btn active">RINGS</button>
-        <button className="filter-btn">BRACELETS</button>
-        <button className="filter-btn">PENDANTS</button>
+        {categories.map(cat => (
+          <button 
+            key={cat} 
+            className={`filter-btn ${activeCategory === cat ? 'active' : ''}`}
+            onClick={() => setActiveCategory(cat)}
+          >
+            {cat}
+          </button>
+        ))}
       </nav>
 
       <div className="product-grid">
-        {products.map(product => (
+        {productData[activeCategory].map(product => (
           <div key={product.id} className="product-card">
             <div className="product-image-wrapper">
               <img src={product.image} alt={product.name} />
