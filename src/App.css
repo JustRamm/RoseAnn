@@ -83,6 +83,27 @@
   opacity: 0.7;
 }
 
+.auth-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--accent-color);
+  transition: all 0.3s ease;
+}
+
+.auth-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  border-bottom: 1px solid transparent;
+  transition: all 0.3s ease;
+}
+
+.auth-trigger:hover .auth-label {
+  border-color: var(--accent-color);
+  letter-spacing: 0.15em;
+}
+
 /* Hero Section */
 .hero {
   display: grid;

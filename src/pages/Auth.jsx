@@ -1,0 +1,495 @@
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
+
+const Auth = ({ onLogin }) => {
+  const [mode, setMode] = useState('login'); // 'login' or 'signup'
+  const [showImage, setShowImage] = useState(true);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const navigate = useNavigate();
+
+  const handleLogin = () => {
+    onLogin();
+    navigate('/');
+  };
+
+  const toggleMode = () => {
+    setIsTransitioning(true);
+    setShowImage(false);
+    
+    setTimeout(() => {
+      setMode(prev => prev === 'login' ? 'signup' : 'login');
+    }, 400); // Wait for image to vanish and form to start moving
+  };
+
+  useEffect(() => {
+    if (isTransitioning) {
+      const timer = setTimeout(() => {
+        setShowImage(true);
+        setIsTransitioning(false);
+      }, 800); // Total animation duration
+      return () => clearTimeout(timer);
+    }
+  }, [isTransitioning]);
+
+  const loginImage = "/bespoke/diamond_ring_sketch.png";
+  const signupImage = "/collection_render.png";
+
+  return (
+    <div className="auth-page">
+      <div className={`auth-container ${mode === 'signup' ? 'reverse' : ''}`}>
+        
+        {/* IMAGE SIDE */}
+        <div className={`image-side ${mode === 'signup' ? 'right' : 'left'}`}>
+          <AnimatePresence mode="wait">
+            {showImage && (
+              <motion.div 
+                key={mode}
+                className="image-content"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 1.05 }}
+                transition={{ duration: 0.5, ease: [0.43, 0.13, 0.23, 0.96] }}
+              >
+                <div className="technical-label">
+                  TECHNICAL DRAFT NO. {mode === 'login' ? '842' : '102'}
+                </div>
+                <div className="image-frame">
+                  <img src={mode === 'login' ? loginImage : signupImage} alt="Atelier" />
+                  <div className="frame-decoration"></div>
+                </div>
+                <div className="image-caption">
+                  <h2 className="caption-title">
+                    {mode === 'login' ? 'The Atelier' : 'The Manifestation'}
+                  </h2>
+                  <p className="caption-text">
+                    {mode === 'login' 
+                      ? 'Where architectural precision meets the timeless beauty of fine jewelry.' 
+                      : 'Translating structural blueprints into enduring physical masterpieces.'}
+                  </p>
+                  <span className="brand-tag">ROSE ARCHITECTURAL</span>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* FORM SIDE */}
+        <motion.div 
+          layout
+          className={`form-side ${mode === 'signup' ? 'left' : 'right'}`}
+          transition={{ duration: 0.8, ease: [0.43, 0.13, 0.23, 0.96] }}
+        >
+          <div className="form-content">
+            <header className="form-header">
+              <h1 className="brand-logo">ROSEANN</h1>
+              <div className="overline">FINE JEWELRY</div>
+              <div className="mode-toggle">
+                <button 
+                  className={mode === 'login' ? 'active' : ''} 
+                  onClick={mode === 'signup' ? toggleMode : undefined}
+                >
+                  LOGIN
+                </button>
+                <button 
+                  className={mode === 'signup' ? 'active' : ''} 
+                  onClick={mode === 'login' ? toggleMode : undefined}
+                >
+                  SIGN UP
+                </button>
+              </div>
+            </header>
+
+            <main className="auth-form">
+              <AnimatePresence mode="wait">
+                <motion.div 
+                  key={mode}
+                  initial={{ opacity: 0, x: mode === 'login' ? 20 : -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: mode === 'login' ? -20 : 20 }}
+                  transition={{ duration: 0.4 }}
+                >
+                  {mode === 'login' ? (
+                    <>
+                      <div className="input-group">
+                        <label>ATELIER IDENTITY (EMAIL)</label>
+                        <input type="email" placeholder="name@domain.com" />
+                      </div>
+                      <div className="input-group">
+                        <div className="label-row">
+                          <label>ACCESS KEY (PASSWORD)</label>
+                          <button className="recover-btn">RECOVER KEY</button>
+                        </div>
+                        <input type="password" placeholder="••••••••" />
+                      </div>
+                      <button className="btn-primary-auth" onClick={handleLogin}>
+                        ENTER THE ATELIER
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <div className="input-group">
+                        <label>FULL NAME</label>
+                        <input type="text" placeholder="ALEXANDER ROSE" />
+                      </div>
+                      <div className="input-group">
+                        <label>ATELIER IDENTITY (EMAIL)</label>
+                        <input type="email" placeholder="name@domain.com" />
+                      </div>
+                      <div className="input-group">
+                        <label>CREATE ACCESS KEY</label>
+                        <input type="password" placeholder="••••••••" />
+                      </div>
+                      <button className="btn-primary-auth">
+                        CREATE IDENTITY
+                      </button>
+                    </>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+
+              <div className="divider">
+                <span>OR</span>
+              </div>
+
+              <button className="btn-google">
+                <i className="ph ph-google-logo"></i>
+                CONTINUE WITH GOOGLE
+              </button>
+
+              <footer className="form-footer">
+                <div className="footer-item">
+                  <i className="ph ph-shield-check"></i>
+                  SECURE ACCESS
+                </div>
+                <div className="footer-item">
+                  <i className="ph ph-globe"></i>
+                  OFFICIAL PORTAL
+                </div>
+              </footer>
+            </main>
+
+            <footer className="page-footer">
+              <span className="series-label">ARCHITECTURAL SERIES</span>
+              <span className="copyright">© 2024 ROSE ARCHITECTURAL JEWELRY. ALL RIGHTS RESERVED. AUTH // VER 1.02</span>
+            </footer>
+          </div>
+        </motion.div>
+      </div>
+
+      <style>{`
+        .auth-page {
+          width: 100%;
+          min-height: 100vh;
+          background-color: #fcfcfc;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+        }
+
+        .auth-container {
+          width: 100%;
+          max-width: 1600px;
+          height: 900px;
+          background: #fff;
+          display: flex;
+          position: relative;
+          box-shadow: 0 40px 100px rgba(0,0,0,0.03);
+        }
+
+        .auth-container.reverse {
+          flex-direction: row-reverse;
+        }
+
+        /* IMAGE SIDE */
+        .image-side {
+          flex: 1;
+          background-color: #f7f7f7;
+          display: flex;
+          flex-direction: column;
+          padding: 6rem;
+          position: relative;
+          z-index: 1;
+        }
+
+        .image-content {
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+        }
+
+        .technical-label {
+          font-size: 0.65rem;
+          letter-spacing: 0.2em;
+          color: #8c6239;
+          font-weight: 700;
+          margin-bottom: 2rem;
+        }
+
+        .image-frame {
+          position: relative;
+          flex: 1;
+          background: #fff;
+          padding: 3rem;
+          border: 1px solid rgba(0,0,0,0.03);
+          box-shadow: 0 20px 40px rgba(0,0,0,0.02);
+        }
+
+        .image-frame img {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+        }
+
+        .frame-decoration {
+          position: absolute;
+          top: 1rem;
+          left: 1rem;
+          width: 60px;
+          height: 60px;
+          border-top: 1px solid rgba(140, 98, 57, 0.2);
+          border-left: 1px solid rgba(140, 98, 57, 0.2);
+        }
+
+        .image-caption {
+          margin-top: 3rem;
+        }
+
+        .caption-title {
+          font-size: 3rem;
+          font-family: var(--font-serif);
+          font-weight: 400;
+          margin-bottom: 1rem;
+        }
+
+        .caption-text {
+          font-size: 0.95rem;
+          color: #666;
+          line-height: 1.6;
+          max-width: 320px;
+          margin-bottom: 2rem;
+        }
+
+        .brand-tag {
+          font-size: 0.6rem;
+          letter-spacing: 0.15em;
+          font-weight: 700;
+          color: #999;
+          border-bottom: 1px solid #999;
+          padding-bottom: 0.3rem;
+        }
+
+        /* FORM SIDE */
+        .form-side {
+          flex: 1;
+          background: #fff;
+          display: flex;
+          flex-direction: column;
+          padding: 6rem;
+          position: relative;
+          z-index: 2;
+        }
+
+        .form-content {
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          max-width: 450px;
+          margin: 0 auto;
+          width: 100%;
+        }
+
+        .brand-logo {
+          font-family: var(--font-serif);
+          font-size: 4rem;
+          letter-spacing: 0.15em;
+          margin-bottom: 0.5rem;
+        }
+
+        .overline {
+          font-size: 0.65rem;
+          letter-spacing: 0.3em;
+          color: #8c6239;
+          font-weight: 700;
+          margin-bottom: 2.5rem;
+        }
+
+        .mode-toggle {
+          display: flex;
+          gap: 2rem;
+          margin-bottom: 4rem;
+        }
+
+        .mode-toggle button {
+          font-size: 0.75rem;
+          font-weight: 700;
+          letter-spacing: 0.1em;
+          color: #999;
+          padding-bottom: 0.5rem;
+          border-bottom: 2px solid transparent;
+          transition: all 0.3s;
+        }
+
+        .mode-toggle button.active {
+          color: #1a1a1a;
+          border-color: #8c6239;
+        }
+
+        .input-group {
+          margin-bottom: 2.5rem;
+        }
+
+        .input-group label {
+          display: block;
+          font-size: 0.6rem;
+          letter-spacing: 0.1em;
+          font-weight: 700;
+          color: #1a1a1a;
+          margin-bottom: 1rem;
+        }
+
+        .label-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: baseline;
+        }
+
+        .recover-btn {
+          font-size: 0.55rem;
+          letter-spacing: 0.1em;
+          color: #999;
+          font-weight: 700;
+        }
+
+        .input-group input {
+          width: 100%;
+          padding: 1rem 0;
+          border: none;
+          border-bottom: 1px solid rgba(0,0,0,0.08);
+          font-size: 0.95rem;
+          outline: none;
+          transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+          border-color: #8c6239;
+        }
+
+        .btn-primary-auth {
+          width: 100%;
+          background: #1a1a1a;
+          color: #fff;
+          padding: 1.5rem;
+          font-size: 0.8rem;
+          letter-spacing: 0.15em;
+          font-weight: 700;
+          margin-top: 1rem;
+          transition: all 0.3s;
+        }
+
+        .btn-primary-auth:hover {
+          background: #333;
+          transform: translateY(-2px);
+        }
+
+        .divider {
+          margin: 2rem 0;
+          position: relative;
+          text-align: center;
+        }
+
+        .divider::before {
+          content: '';
+          position: absolute;
+          top: 50%;
+          left: 0;
+          width: 100%;
+          height: 1px;
+          background: rgba(0,0,0,0.05);
+        }
+
+        .divider span {
+          position: relative;
+          background: #fff;
+          padding: 0 1rem;
+          font-size: 0.6rem;
+          color: #999;
+          font-weight: 700;
+        }
+
+        .btn-google {
+          width: 100%;
+          background: #fff;
+          border: 1px solid rgba(0,0,0,0.08);
+          padding: 1.25rem;
+          font-size: 0.75rem;
+          letter-spacing: 0.1em;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 1rem;
+          transition: all 0.3s;
+        }
+
+        .btn-google:hover {
+          background: #fcfcfc;
+          border-color: #8c6239;
+        }
+
+        .form-footer {
+          display: flex;
+          gap: 2rem;
+          margin-top: 3rem;
+        }
+
+        .footer-item {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          font-size: 0.55rem;
+          letter-spacing: 0.05em;
+          color: #999;
+          font-weight: 700;
+        }
+
+        .page-footer {
+          margin-top: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+        }
+
+        .series-label {
+          font-size: 0.55rem;
+          letter-spacing: 0.2em;
+          color: #ddd;
+          font-weight: 700;
+          text-align: right;
+        }
+
+        .copyright {
+          font-size: 0.55rem;
+          color: #999;
+          letter-spacing: 0.05em;
+          text-align: center;
+          border-top: 1px solid rgba(0,0,0,0.03);
+          padding-top: 1.5rem;
+        }
+
+        @media (max-width: 1024px) {
+          .image-side {
+            display: none;
+          }
+          .auth-container {
+            height: auto;
+            max-width: 500px;
+          }
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default Auth;

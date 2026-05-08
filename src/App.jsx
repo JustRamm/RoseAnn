@@ -6,12 +6,14 @@ import Home from './pages/Home';
 import Bespoke from './pages/Bespoke';
 import Collections from './pages/Collections';
 import Heritage from './pages/Heritage';
-import Showroom from './pages/Showroom';
 import Wishlist from './pages/Wishlist';
+import Cart from './pages/Cart';
+import Auth from './pages/Auth';
 import './App.css';
 
 function App() {
   const [showSplash, setShowSplash] = useState(true);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   return (
     <Router>
@@ -19,15 +21,16 @@ function App() {
       
       {!showSplash && (
         <div className="app-container animate-fade">
-          <Navbar />
+          <Navbar isLoggedIn={isLoggedIn} />
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/bespoke" element={<Bespoke />} />
             <Route path="/collections" element={<Collections />} />
             <Route path="/heritage" element={<Heritage />} />
-            <Route path="/showroom" element={<Showroom />} />
             <Route path="/wishlist" element={<Wishlist />} />
-        </Routes>
+            <Route path="/cart" element={<Cart />} />
+            <Route path="/auth" element={<Auth onLogin={() => setIsLoggedIn(true)} />} />
+          </Routes>
         </div>
       )}
     </Router>
