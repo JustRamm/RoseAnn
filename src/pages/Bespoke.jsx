@@ -1,8 +1,11 @@
 import { useState } from 'react';
 
 const Bespoke = () => {
+  const [step, setStep] = useState('intake'); // 'intake' or 'process'
   const [foundation, setFoundation] = useState('ROSE GOLD');
   const [geometry, setGeometry] = useState('OVAL');
+  const [template, setTemplate] = useState('CLASSICAL');
+  const [metal, setMetal] = useState('rose');
 
   const foundations = [
     { name: 'ROSE GOLD', detail: '18K ROSE' },
@@ -19,10 +22,8 @@ const Bespoke = () => {
     { name: 'PEAR', icon: 'ph-triangle' }
   ];
 
-  return (
-    <div className="bespoke-page animate-fade">
-      <div className="bespoke-grid-bg"></div>
-      
+  const renderIntake = () => (
+    <div className="bespoke-intake-wrapper animate-fade">
       <header className="bespoke-header">
         <div className="overline">THE ATELIER EXPERIENCE</div>
         <h1 className="bespoke-title">Bespoke Intake</h1>
@@ -111,10 +112,82 @@ const Bespoke = () => {
               <span className="label">EXPECTED LEAD TIME</span>
               <span className="value">8 - 12 Weeks from Blueprint Approval</span>
             </div>
-            <button className="btn-submit">SUBMIT INQUIRY</button>
+            <button className="btn-submit" onClick={() => setStep('process')}>SUBMIT INQUIRY</button>
           </div>
         </div>
       </main>
+    </div>
+  );
+
+  const renderProcess = () => (
+    <div className="bespoke-process-wrapper animate-fade">
+      <nav className="process-steps-nav">
+        <div className="step-item active">
+          <span className="step-code">01</span>
+          <span className="step-label">CONCEPT</span>
+        </div>
+        <div className="step-item">
+          <span className="step-code">02</span>
+          <span className="step-label">MANIFESTATION</span>
+        </div>
+        <div className="step-item">
+          <span className="step-code">03</span>
+          <span className="step-label">CONSULTATION</span>
+        </div>
+      </nav>
+
+      <main className="process-main">
+        <div className="blueprint-view">
+          <div className="blueprint-header">
+            <span className="blueprint-id">TECHNICAL BLUEPRINT V1.02</span>
+          </div>
+          <div className="blueprint-content">
+            <img src="/diamond_ring_sketch.png" alt="Technical Blueprint" />
+          </div>
+        </div>
+
+        <div className="process-controls">
+          <section className="control-group">
+            <span className="control-label">SELECT TEMPLATE</span>
+            <div className="template-btns">
+              <button 
+                className={`template-btn ${template === 'CLASSICAL' ? 'active' : ''}`}
+                onClick={() => setTemplate('CLASSICAL')}
+              >
+                CLASSICAL
+              </button>
+              <button 
+                className={`template-btn ${template === 'GEOMETRIC' ? 'active' : ''}`}
+                onClick={() => setTemplate('GEOMETRIC')}
+              >
+                GEOMETRIC
+              </button>
+            </div>
+          </section>
+
+          <section className="control-group">
+            <span className="control-label">PRIMARY METAL</span>
+            <div className="metal-swatches">
+              <button className={`swatch rose ${metal === 'rose' ? 'active' : ''}`} onClick={() => setMetal('rose')}></button>
+              <button className={`swatch yellow ${metal === 'yellow' ? 'active' : ''}`} onClick={() => setMetal('yellow')}></button>
+              <button className={`swatch white ${metal === 'white' ? 'active' : ''}`} onClick={() => setMetal('white')}></button>
+            </div>
+          </section>
+
+          <button className="btn-phase-next">
+            NEXT PHASE: THE MANIFESTATION
+            <i className="ph ph-arrow-right"></i>
+          </button>
+        </div>
+      </main>
+    </div>
+  );
+
+  return (
+    <div className="bespoke-page">
+      <div className="bespoke-grid-bg"></div>
+      
+      {step === 'intake' ? renderIntake() : renderProcess()}
 
       <footer className="simple-footer">
         <div className="footer-logo">ROSE ARCHITECTURAL JEWELRY</div>
@@ -137,6 +210,7 @@ const Bespoke = () => {
           padding-top: 4rem;
           color: #1a1a1a;
           background-color: #fff;
+          overflow-x: hidden;
         }
 
         .bespoke-grid-bg {
@@ -153,6 +227,7 @@ const Bespoke = () => {
           z-index: 0;
         }
 
+        /* INTAKE STYLES */
         .bespoke-header {
           text-align: center;
           position: relative;
@@ -190,7 +265,7 @@ const Bespoke = () => {
           margin-bottom: 4rem;
         }
 
-        .fig-label, .note-label, .step-num {
+        .fig-label, .note-label, .step-num, .control-label, .blueprint-id, .step-code {
           font-size: 0.65rem;
           letter-spacing: 0.15em;
           color: #8c6239;
@@ -281,11 +356,12 @@ const Bespoke = () => {
           margin-bottom: 0;
         }
 
-        .step-title {
+        .step-title, .step-label {
           font-size: 0.75rem;
           letter-spacing: 0.2em;
           font-weight: 700;
           color: #1a1a1a;
+          text-transform: uppercase;
         }
 
         .selection-grid {
@@ -420,6 +496,141 @@ const Bespoke = () => {
           transform: translateY(-2px);
         }
 
+        /* PROCESS STYLES */
+        .process-steps-nav {
+          display: flex;
+          justify-content: space-between;
+          padding: 0 6rem;
+          margin-bottom: 4rem;
+          border-bottom: 1px solid rgba(140, 98, 57, 0.2);
+        }
+
+        .step-item {
+          display: flex;
+          align-items: baseline;
+          gap: 1rem;
+          padding-bottom: 1.5rem;
+          opacity: 0.3;
+          position: relative;
+        }
+
+        .step-item.active {
+          opacity: 1;
+        }
+
+        .step-item.active::after {
+          content: '';
+          position: absolute;
+          bottom: -1px;
+          left: 0;
+          width: 100%;
+          height: 2px;
+          background: #8c6239;
+        }
+
+        .step-code {
+          margin-bottom: 0;
+          font-size: 0.8rem;
+        }
+
+        .process-main {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 4rem;
+          padding: 0 6rem;
+          position: relative;
+          z-index: 1;
+        }
+
+        .blueprint-view {
+          border: 1px solid rgba(0,0,0,0.05);
+          background: #fff;
+          padding: 2rem;
+          box-shadow: 0 20px 40px rgba(0,0,0,0.02);
+        }
+
+        .blueprint-content img {
+          width: 100%;
+          height: auto;
+        }
+
+        .process-controls {
+          display: flex;
+          flex-direction: column;
+          gap: 4rem;
+          padding-top: 2rem;
+        }
+
+        .control-group {
+          display: flex;
+          flex-direction: column;
+          gap: 1.5rem;
+        }
+
+        .template-btns {
+          display: flex;
+          gap: 1.5rem;
+        }
+
+        .template-btn {
+          padding: 1.5rem 3rem;
+          border: 1px solid rgba(0,0,0,0.1);
+          background: #fff;
+          font-size: 0.75rem;
+          letter-spacing: 0.15em;
+          font-weight: 600;
+          transition: all 0.3s;
+        }
+
+        .template-btn.active {
+          background: #8c6239;
+          color: #fff;
+          border-color: #8c6239;
+        }
+
+        .metal-swatches {
+          display: flex;
+          gap: 1.5rem;
+        }
+
+        .swatch {
+          width: 40px;
+          height: 40px;
+          border-radius: 50%;
+          border: 2px solid transparent;
+          transition: all 0.3s;
+        }
+
+        .swatch.rose { background: #e0b09d; }
+        .swatch.yellow { background: #e6c991; }
+        .swatch.white { background: #d9d9d9; }
+
+        .swatch.active {
+          border-color: #1a1a1a;
+          transform: scale(1.1);
+        }
+
+        .btn-phase-next {
+          background: #8c6239;
+          color: #fff;
+          padding: 1.5rem 3rem;
+          font-size: 0.85rem;
+          letter-spacing: 0.15em;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 1.5rem;
+          transition: all 0.3s;
+          margin-top: 2rem;
+        }
+
+        .btn-phase-next:hover {
+          background: #734d2b;
+          transform: translateY(-2px);
+        }
+
+        /* FOOTER STYLES */
         .simple-footer {
           padding: 8rem 6rem 4rem;
           text-align: center;
@@ -457,7 +668,7 @@ const Bespoke = () => {
         }
 
         @media (max-width: 1024px) {
-          .bespoke-main {
+          .bespoke-main, .process-main {
             grid-template-columns: 1fr;
           }
           .bespoke-sidebar {
@@ -471,6 +682,12 @@ const Bespoke = () => {
           }
           .selection-grid.geometries {
             grid-template-columns: repeat(3, 1fr);
+          }
+          .process-steps-nav {
+            padding: 0 2rem;
+          }
+          .process-main {
+            padding: 0 2rem;
           }
         }
       `}</style>

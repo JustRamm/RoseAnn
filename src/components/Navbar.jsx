@@ -11,7 +11,7 @@ const Navbar = () => {
       <Link to="/" className="logo">ROSEANN</Link>
       <nav className="nav">
         <Link to="/collections" className={location.pathname === '/collections' ? 'active' : ''}>Collections</Link>
-        <Link to="/bespoke" className={isBespoke ? 'active' : ''}>{isBespoke ? 'Process' : 'Bespoke'}</Link>
+        <Link to="/bespoke" className={location.pathname === '/bespoke' ? 'active' : ''}>Bespoke</Link>
         <Link to="/heritage" className={location.pathname === '/heritage' ? 'active' : ''}>Heritage</Link>
         <Link to="/showroom" className={location.pathname === '/showroom' ? 'active' : ''}>Showroom</Link>
       </nav>
