@@ -1,15 +1,11 @@
 .app-container {
   width: 100%;
   min-height: 100vh;
-  background-color: #ffffff;
-  border-radius: 40px 40px 0 0; /* Only round top corners like the prototype */
-  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.05);
   padding: 4rem 6rem;
   display: flex;
   flex-direction: column;
   gap: 6rem;
   position: relative;
-  margin-top: 2rem; /* Start slightly down to show the grid behind top corners */
 }
 
 .header {
@@ -91,8 +87,8 @@
   content: '';
   position: absolute;
   top: 6rem;
-  left: -4rem; /* Extend to container edge */
-  right: -4rem;
+  left: -6rem; /* Extend to container edge */
+  right: -6rem;
   height: 1px;
   background-color: rgba(140, 98, 57, 0.1);
   z-index: 0;

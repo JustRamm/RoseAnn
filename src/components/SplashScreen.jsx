@@ -63,11 +63,7 @@ const SplashScreen = ({ onFinish }) => {
           left: 0;
           width: 100vw;
           height: 100vh;
-          background-color: #f6f5f2;
-          background-image: 
-            linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px);
-          background-size: 40px 40px;
+          background-color: #ffffff;
           display: flex;
           justify-content: center;
           align-items: center;
