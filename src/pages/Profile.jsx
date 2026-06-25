@@ -117,10 +117,10 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         }
 
         if (activeTab === 'dashboard' || activeTab === 'bookings') {
-          // Admin: Load all bookings
+          // Admin: Load all bookings with customization details joined
           const { data: bks } = await supabase
             .from('bookings')
-            .select('*, profile:profiles(email, name)')
+            .select('*, profile:profiles(email, name), customization:customizations(*)')
             .order('booking_date', { ascending: true });
           setBookings(bks || []);
         }
@@ -176,7 +176,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         // Client: Load bookings
         const { data: clientBks } = await supabase
           .from('bookings')
-          .select('*')
+          .select('*, customization:customizations(*)')
           .eq('user_id', session.user.id)
           .order('booking_date', { ascending: true });
         setBookings(clientBks || []);
@@ -1381,7 +1381,30 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                 <tr key={booking.id}>
                   <td>
                     <strong>{booking.profile?.name || 'Valued Client'}</strong>
-                    <span className="sub">{booking.profile?.email}</span>
+                    <span className="sub" style={{ display: 'block', marginBottom: '0.5rem' }}>{booking.profile?.email}</span>
+                    {booking.customization && (
+                      <div className="booking-customization-preview" style={{ marginTop: '0.8rem', padding: '1rem', background: '#fafafa', border: '1px solid rgba(0,0,0,0.05)', maxWidth: '300px' }}>
+                        <span style={{ fontSize: '0.55rem', fontWeight: '700', color: '#8c6239', letterSpacing: '0.05em', display: 'block', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
+                          BESPOKE SPEC: {booking.customization.jewelry_type || 'RING'}
+                        </span>
+                        <div style={{ fontSize: '0.75rem', lineHeight: '1.5', color: '#444' }}>
+                          <strong>Metal:</strong> {booking.customization.primary_metal || 'N/A'}<br />
+                          <strong>Core:</strong> {booking.customization.foundation || 'N/A'}<br />
+                          <strong>Cut:</strong> {booking.customization.geometry || 'N/A'}<br />
+                          <strong>Template:</strong> {booking.customization.template || 'N/A'}<br />
+                          <strong>Note:</strong> "{booking.customization.narrative || 'None'}"
+                        </div>
+                        {booking.customization.reference_images && booking.customization.reference_images.length > 0 && (
+                          <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.6rem', flexWrap: 'wrap' }}>
+                            {booking.customization.reference_images.map((img, idx) => (
+                              <a key={idx} href={img} target="_blank" rel="noreferrer" style={{ width: '40px', height: '40px', border: '1px solid rgba(0,0,0,0.05)', display: 'block' }}>
+                                <img src={img} alt="Ref" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </td>
                   <td>{booking.type === 'atelier_visit' ? 'Showroom Visit' : 'Digital Zoom'}</td>
                   <td>
@@ -2010,6 +2033,30 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                           <strong>New Proposed Time:</strong> {booking.postponed_time || 'N/A'}<br />
                           <strong>Contact Info / Instructions:</strong> {booking.contact_info || 'N/A'}
                         </p>
+                      </div>
+                    )}
+
+                    {booking.customization && (
+                      <div className="booking-customization-preview" style={{ marginTop: '1.5rem', padding: '1.5rem', background: '#fafafa', border: '1px solid rgba(0,0,0,0.04)' }}>
+                        <span style={{ fontSize: '0.6rem', fontWeight: '700', color: '#8c6239', letterSpacing: '0.1em', display: 'block', marginBottom: '0.6rem', textTransform: 'uppercase' }}>
+                          Your Bespoke Configuration ({booking.customization.jewelry_type || 'RING'})
+                        </span>
+                        <div style={{ fontSize: '0.8rem', lineHeight: '1.6', color: '#333' }}>
+                          <strong>Metal Alloy:</strong> {booking.customization.primary_metal || 'N/A'}<br />
+                          <strong>Core Foundation:</strong> {booking.customization.foundation || 'N/A'}<br />
+                          <strong>Gemstone Geometry:</strong> {booking.customization.geometry || 'N/A'}<br />
+                          <strong>Design Template:</strong> {booking.customization.template || 'N/A'}<br />
+                          <strong>Narrative/Note:</strong> "{booking.customization.narrative || 'None'}"
+                        </div>
+                        {booking.customization.reference_images && booking.customization.reference_images.length > 0 && (
+                          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem', flexWrap: 'wrap' }}>
+                            {booking.customization.reference_images.map((img, idx) => (
+                              <a key={idx} href={img} target="_blank" rel="noreferrer" style={{ width: '50px', height: '50px', border: '1px solid rgba(0,0,0,0.08)', display: 'block' }}>
+                                <img src={img} alt="Ref" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                              </a>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

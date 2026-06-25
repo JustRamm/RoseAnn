@@ -19,6 +19,22 @@ const Bespoke = ({ profile }) => {
   const [bookingType, setBookingType] = useState('digital_lookbook');
   const [bookingLoading, setBookingLoading] = useState(false);
 
+  const [jewelryType, setJewelryType] = useState('RING'); // 'RING', 'PENDANT', 'BRACELET', 'EARRING'
+  const [referenceFiles, setReferenceFiles] = useState([]); // Array of File objects (max 3)
+
+  const handleReferenceFilesChange = (e) => {
+    const files = Array.from(e.target.files);
+    if (referenceFiles.length + files.length > 3) {
+      alert("A maximum of 3 reference images can be uploaded.");
+      return;
+    }
+    setReferenceFiles(prev => [...prev, ...files]);
+  };
+
+  const handleRemoveReferenceFile = (index) => {
+    setReferenceFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
   const navigate = useNavigate();
 
   const foundations = [
@@ -51,6 +67,28 @@ const Bespoke = ({ profile }) => {
         return;
       }
 
+      // Upload reference images to storage bucket bespoke-references
+      let refUrls = [];
+      if (referenceFiles && referenceFiles.length > 0) {
+        for (const file of referenceFiles) {
+          const fileExt = file.name.split('.').pop();
+          const fileName = `${Math.random()}.${fileExt}`;
+          const filePath = `${fileName}`;
+
+          const { error: uploadError } = await supabase.storage
+            .from('bespoke-references')
+            .upload(filePath, file);
+
+          if (uploadError) throw uploadError;
+
+          const { data } = supabase.storage
+            .from('bespoke-references')
+            .getPublicUrl(filePath);
+          refUrls.push(data.publicUrl);
+        }
+      }
+      const firstImage = refUrls[0] || '/diamond_ring_sketch.png';
+
       // 1. Create a dynamic product catalog row for the custom order
       const description = `Bespoke Design Commission: ${geometry} geometry resting on a ${foundation} core. Configured in ${template} template with ${metal} finish. Custom client parameters: "${narrative || 'None specified'}".`;
       const specs = `BESPOKE CONFIGURATION • ${foundation} • ${geometry}`;
@@ -62,9 +100,10 @@ const Bespoke = ({ profile }) => {
           price: 15000.00, // Custom bespoke flat base rate
           description,
           specs,
-          category: 'RINGS',
+          category: jewelryType === 'RING' ? 'RINGS' : jewelryType === 'PENDANT' ? 'PENDANTS' : jewelryType === 'BRACELET' ? 'BRACELETS' : 'EARRINGS',
           stock_status: 'bespoke_only',
-          image: '/diamond_ring_sketch.png'
+          image: firstImage,
+          media: refUrls
         })
         .select()
         .single();
@@ -81,7 +120,9 @@ const Bespoke = ({ profile }) => {
           primary_metal: metal,
           template,
           narrative,
-          reference_image: '/diamond_ring_sketch.png'
+          reference_image: firstImage,
+          jewelry_type: jewelryType,
+          reference_images: refUrls
         })
         .select()
         .single();
@@ -125,17 +166,60 @@ const Bespoke = ({ profile }) => {
         return;
       }
 
-      const { error } = await supabase
+      // Upload reference images to storage bucket bespoke-references
+      let refUrls = [];
+      if (referenceFiles && referenceFiles.length > 0) {
+        for (const file of referenceFiles) {
+          const fileExt = file.name.split('.').pop();
+          const fileName = `${Math.random()}.${fileExt}`;
+          const filePath = `${fileName}`;
+
+          const { error: uploadError } = await supabase.storage
+            .from('bespoke-references')
+            .upload(filePath, file);
+
+          if (uploadError) throw uploadError;
+
+          const { data } = supabase.storage
+            .from('bespoke-references')
+            .getPublicUrl(filePath);
+          refUrls.push(data.publicUrl);
+        }
+      }
+      const firstImage = refUrls[0] || '/diamond_ring_sketch.png';
+
+      // 1. Save Customization specifications
+      const { data: customization, error: customError } = await supabase
+        .from('customizations')
+        .insert({
+          user_id: session.user.id,
+          foundation,
+          geometry,
+          primary_metal: metal,
+          template,
+          narrative,
+          reference_image: firstImage,
+          jewelry_type: jewelryType,
+          reference_images: refUrls
+        })
+        .select()
+        .single();
+
+      if (customError) throw customError;
+
+      // 2. Create the Booking with linked customization_id
+      const { error: bookingError } = await supabase
         .from('bookings')
         .insert({
           user_id: session.user.id,
           booking_date: bookingDate,
           booking_time: bookingTime,
           type: bookingType,
-          status: 'pending'
+          status: 'pending',
+          customization_id: customization.id
         });
 
-      if (error) throw error;
+      if (bookingError) throw bookingError;
 
       // Create booking notification for client
       await supabase
@@ -171,13 +255,72 @@ const Bespoke = ({ profile }) => {
       <main className="bespoke-main">
         <div className="bespoke-sidebar">
           <div className="figure-box">
-            <span className="fig-label">FIG. 01_REFERENCE</span>
-            <div className="upload-placeholder">
-              <img src="/diamond_ring_sketch.png" alt="Reference Sketch" />
-              <div className="upload-overlay">
-                <i className="ph ph-upload-simple"></i>
-                <span>BLUEPRINTS LOCKED FOR EDITING</span>
+            <span className="fig-label">FIG. 01_REFERENCE (MAX 3 IMAGES)</span>
+            <div className="reference-upload-container" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div 
+                className="upload-dropzone" 
+                style={{ 
+                  border: '1px dashed rgba(140, 98, 57, 0.3)', 
+                  background: '#faf9f6', 
+                  padding: '2rem 1.5rem', 
+                  textAlign: 'center', 
+                  cursor: 'pointer',
+                  position: 'relative'
+                }}
+                onClick={() => document.getElementById('ref-file-input').click()}
+              >
+                <input 
+                  type="file" 
+                  id="ref-file-input" 
+                  style={{ display: 'none' }} 
+                  accept="image/*" 
+                  multiple 
+                  onChange={handleReferenceFilesChange}
+                />
+                <i className="ph ph-camera" style={{ fontSize: '2rem', color: '#8c6239', marginBottom: '0.8rem', display: 'block' }}></i>
+                <span style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.05em', color: '#8c6239' }}>
+                  ATTACH REF DIAGRAMS
+                </span>
+                <span style={{ fontSize: '0.55rem', color: '#888', display: 'block', marginTop: '0.3rem' }}>
+                  Click to select photos
+                </span>
               </div>
+
+              {referenceFiles.length > 0 && (
+                <div className="reference-files-preview" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  {referenceFiles.map((file, idx) => (
+                    <div key={idx} style={{ width: '80px', height: '80px', border: '1px solid rgba(0,0,0,0.08)', position: 'relative', background: '#fff' }}>
+                      <img 
+                        src={URL.createObjectURL(file)} 
+                        alt={`Ref ${idx + 1}`} 
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                      />
+                      <button 
+                        type="button" 
+                        onClick={() => handleRemoveReferenceFile(idx)}
+                        style={{ 
+                          position: 'absolute', 
+                          top: '2px', 
+                          right: '2px', 
+                          background: 'rgba(217, 83, 79, 0.8)', 
+                          color: '#fff', 
+                          border: 'none', 
+                          borderRadius: '50%', 
+                          width: '16px', 
+                          height: '16px', 
+                          fontSize: '0.6rem', 
+                          cursor: 'pointer', 
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          justifyContent: 'center' 
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -196,6 +339,31 @@ const Bespoke = ({ profile }) => {
           <section className="form-step">
             <div className="step-header">
               <span className="step-num">01</span>
+              <span className="step-title">JEWELRY CATEGORY</span>
+            </div>
+            <div className="selection-grid foundations" style={{ gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem' }}>
+              {[
+                { name: 'RINGS', val: 'RING' },
+                { name: 'PENDANTS', val: 'PENDANT' },
+                { name: 'BRACELETS', val: 'BRACELET' },
+                { name: 'EARRINGS', val: 'EARRING' }
+              ].map(c => (
+                <button 
+                  type="button"
+                  key={c.val}
+                  className={`selection-card ${jewelryType === c.val ? 'active' : ''}`}
+                  onClick={() => setJewelryType(c.val)}
+                  style={{ minHeight: '60px', padding: '1rem' }}
+                >
+                  <span className="card-name" style={{ fontSize: '0.7rem' }}>{c.name}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="form-step">
+            <div className="step-header">
+              <span className="step-num">02</span>
               <span className="step-title">STRUCTURAL FOUNDATION</span>
             </div>
             <div className="selection-grid foundations">
@@ -215,7 +383,7 @@ const Bespoke = ({ profile }) => {
 
           <section className="form-step">
             <div className="step-header">
-              <span className="step-num">02</span>
+              <span className="step-num">03</span>
               <span className="step-title">ARCHITECTURAL GEOMETRY</span>
             </div>
             <div className="selection-grid geometries">
@@ -235,7 +403,7 @@ const Bespoke = ({ profile }) => {
 
           <section className="form-step">
             <div className="step-header">
-              <span className="step-num">03</span>
+              <span className="step-num">04</span>
               <span className="step-title">NARRATIVE & CONSTRAINTS</span>
             </div>
             <div className="textarea-wrapper">
