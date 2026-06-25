@@ -1,4 +1,29 @@
+import { useState, useEffect } from 'react';
+import { supabase } from '../supabaseClient';
+
 const Heritage = () => {
+  const [showcaseProducts, setShowcaseProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchShowcase = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('products')
+          .eq('showcase', true)
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        setShowcaseProducts(data || []);
+      } catch (err) {
+        console.error('Error fetching showcase products:', err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchShowcase();
+  }, []);
+
   return (
     <div className="heritage-page animate-fade">
       <div className="bespoke-grid-bg"></div>
@@ -62,53 +87,33 @@ const Heritage = () => {
         <div className="overline">THE VAULT</div>
         <h2 className="section-title center">The Master's Archive</h2>
         <div className="schema-grid">
-          <div className="schema-card">
-            <div className="schema-image">
-              <img src="/heritage/schema_012.png" alt="Schema 012" />
+          {loading ? (
+            <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '6rem 0', color: '#8c6239', fontWeight: '600', fontSize: '0.8rem', letterSpacing: '0.15em' }}>
+              DECRYPTING ARCHIVE ARTIFACTS...
             </div>
-            <div className="schema-info">
-              <div className="schema-header">
-                <h3>Schema 012</h3>
-                <span className="schema-meta">Tolerance: 0.001mm</span>
-              </div>
-              <div className="schema-sub">
-                <span>SUSPENSION SERIES</span>
-                <span>Ref: Arch-772</span>
-              </div>
+          ) : showcaseProducts.length === 0 ? (
+            <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '6rem 0', color: '#999', fontStyle: 'italic', border: '1px dashed rgba(0,0,0,0.1)' }}>
+              No blueprints currently designated for archive showcase.
             </div>
-          </div>
-
-          <div className="schema-card center">
-            <div className="schema-image">
-              <img src="/heritage/schema_024.png" alt="Schema 024" />
-            </div>
-            <div className="schema-info">
-              <div className="schema-header">
-                <h3>Schema 024</h3>
-                <span className="schema-meta">Load Test: Pass</span>
+          ) : (
+            showcaseProducts.map((pdt, index) => (
+              <div key={pdt.id} className={`schema-card ${index === 1 ? 'center' : ''}`}>
+                <div className="schema-image">
+                  <img src={pdt.image} alt={pdt.name} onError={(e) => { e.target.src = '/collection_render.png'; }} />
+                </div>
+                <div className="schema-info">
+                  <div className="schema-header">
+                    <h3>{pdt.name}</h3>
+                    <span className="schema-meta">{pdt.specs || 'Structural Blueprint'}</span>
+                  </div>
+                  <div className="schema-sub">
+                    <span>{pdt.category}</span>
+                    <span>Ref: ARCH-{pdt.id.substring(0, 3).toUpperCase()}</span>
+                  </div>
+                </div>
               </div>
-              <div className="schema-sub">
-                <span>CANTILEVER COLLECTION</span>
-                <span>Ref: Arch-105</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="schema-card">
-            <div className="schema-image">
-              <img src="/heritage/schema_009.png" alt="Schema 009" />
-            </div>
-            <div className="schema-info">
-              <div className="schema-header">
-                <h3>Schema 009</h3>
-                <span className="schema-meta">Stress Grade: A1</span>
-              </div>
-              <div className="schema-sub">
-                <span>INTEGRITY BRACELET</span>
-                <span>Ref: Arch-991</span>
-              </div>
-            </div>
-          </div>
+            ))
+          )}
         </div>
       </section>
 

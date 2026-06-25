@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '../supabaseClient';
 
 const Auth = ({ onLogin }) => {
   const [mode, setMode] = useState('login'); // 'login' or 'signup'
@@ -8,14 +9,82 @@ const Auth = ({ onLogin }) => {
   const [isTransitioning, setIsTransitioning] = useState(false);
   const navigate = useNavigate();
 
-  const handleLogin = () => {
-    onLogin();
-    navigate('/');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleLoginSubmit = async (e) => {
+    e.preventDefault();
+    if (!email || !password) {
+      setErrorMsg('Please enter both identity email and access key.');
+      return;
+    }
+    setErrorMsg('');
+    setLoading(true);
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) throw error;
+
+      if (data.session) {
+        // Trigger profile refetch in App.jsx
+        onLogin && onLogin();
+        navigate('/profile');
+      }
+    } catch (err) {
+      setErrorMsg(err.message || 'Verification sequence failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSignUpSubmit = async (e) => {
+    e.preventDefault();
+    if (!email || !password || !name) {
+      setErrorMsg('Please populate all dossier details.');
+      return;
+    }
+    setErrorMsg('');
+    setLoading(true);
+
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            name: name,
+          },
+        },
+      });
+
+      if (error) throw error;
+
+      if (data.user) {
+        setErrorMsg('Atelier identity requested. Please check your email for confirmation cipher, or log in.');
+        // Wait, if email verification is off, they can just login. Let's toggle to login.
+        setTimeout(() => {
+          setMode('login');
+          setErrorMsg('');
+        }, 3000);
+      }
+    } catch (err) {
+      setErrorMsg(err.message || 'Identity initialization failed.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const toggleMode = () => {
     setIsTransitioning(true);
     setShowImage(false);
+    setErrorMsg('');
     
     setTimeout(() => {
       setMode(prev => prev === 'login' ? 'signup' : 'login');
@@ -101,6 +170,13 @@ const Auth = ({ onLogin }) => {
             </header>
 
             <main className="auth-form">
+              {errorMsg && (
+                <div className="error-banner animate-fade">
+                  <i className="ph ph-warning-circle"></i>
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
               <AnimatePresence mode="wait">
                 <motion.div 
                   key={mode}
@@ -110,40 +186,70 @@ const Auth = ({ onLogin }) => {
                   transition={{ duration: 0.4 }}
                 >
                   {mode === 'login' ? (
-                    <>
+                    <form onSubmit={handleLoginSubmit}>
                       <div className="input-group">
                         <label>ATELIER IDENTITY (EMAIL)</label>
-                        <input type="email" placeholder="name@domain.com" />
+                        <input 
+                          type="email" 
+                          placeholder="name@domain.com" 
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          required
+                        />
                       </div>
                       <div className="input-group">
                         <div className="label-row">
                           <label>ACCESS KEY (PASSWORD)</label>
-                          <button className="recover-btn">RECOVER KEY</button>
+                          <button type="button" className="recover-btn">RECOVER KEY</button>
                         </div>
-                        <input type="password" placeholder="••••••••" />
+                        <input 
+                          type="password" 
+                          placeholder="••••••••" 
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          required
+                        />
                       </div>
-                      <button className="btn-primary-auth" onClick={handleLogin}>
-                        ENTER THE ATELIER
+                      <button type="submit" className="btn-primary-auth" disabled={loading}>
+                        {loading ? 'VERIFYING SECURITY...' : 'ENTER THE ATELIER'}
                       </button>
-                    </>
+                    </form>
                   ) : (
-                    <>
+                    <form onSubmit={handleSignUpSubmit}>
                       <div className="input-group">
                         <label>FULL NAME</label>
-                        <input type="text" placeholder="ALEXANDER ROSE" />
+                        <input 
+                          type="text" 
+                          placeholder="ALEXANDER ROSE" 
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          required
+                        />
                       </div>
                       <div className="input-group">
                         <label>ATELIER IDENTITY (EMAIL)</label>
-                        <input type="email" placeholder="name@domain.com" />
+                        <input 
+                          type="email" 
+                          placeholder="name@domain.com" 
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          required
+                        />
                       </div>
                       <div className="input-group">
                         <label>CREATE ACCESS KEY</label>
-                        <input type="password" placeholder="••••••••" />
+                        <input 
+                          type="password" 
+                          placeholder="••••••••" 
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          required
+                        />
                       </div>
-                      <button className="btn-primary-auth">
-                        CREATE IDENTITY
+                      <button type="submit" className="btn-primary-auth" disabled={loading}>
+                        {loading ? 'INITIALIZING...' : 'CREATE IDENTITY'}
                       </button>
-                    </>
+                    </form>
                   )}
                 </motion.div>
               </AnimatePresence>
@@ -152,7 +258,7 @@ const Auth = ({ onLogin }) => {
                 <span>OR</span>
               </div>
 
-              <button className="btn-google">
+              <button className="btn-google" type="button">
                 <i className="ph ph-google-logo"></i>
                 CONTINUE WITH GOOGLE
               </button>
@@ -336,6 +442,20 @@ const Auth = ({ onLogin }) => {
           border-color: #8c6239;
         }
 
+        .error-banner {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          background: #fff3f3;
+          border: 1px solid #ffcccc;
+          color: #d9534f;
+          padding: 1rem;
+          font-size: 0.75rem;
+          font-weight: 600;
+          letter-spacing: 0.05em;
+          margin-bottom: 2rem;
+        }
+
         .input-group {
           margin-bottom: 2.5rem;
         }
@@ -391,6 +511,12 @@ const Auth = ({ onLogin }) => {
         .btn-primary-auth:hover {
           background: #333;
           transform: translateY(-2px);
+        }
+
+        .btn-primary-auth:disabled {
+          background: #888;
+          cursor: not-allowed;
+          transform: none;
         }
 
         .divider {

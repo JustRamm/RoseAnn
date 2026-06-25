@@ -1,37 +1,122 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { supabase } from '../supabaseClient';
 
-const Collections = () => {
-  const [activeCategory, setActiveCategory] = useState('RINGS');
+const Collections = ({ profile }) => {
+  const navigate = useNavigate();
+  const [activeCategory, setActiveCategory] = useState('ALL');
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const productData = {
-    RINGS: [
-      { id: 1, name: "The Column Solitaire", price: "8,400", description: "18K ROSE GOLD • 1.5CT EMERALD CUT", image: "/collections/column_solitaire.png" },
-      { id: 2, name: "Trilithon Pavilion", price: "12,600", description: "WHITE GOLD • PAVÉ STRUCTURAL", image: "/collections/trilithon_pavilion.png" },
-      { id: 3, name: "Cantilever Arch", price: "9,200", description: "YELLOW GOLD • PRINCESS CUT SAPPHIRE", image: "/collections/cantilever_arch.png" },
-      { id: 4, name: "Monolith Tension", price: "11,500", description: "CERAMIC & PLATINUM • ROUND BRILLIANT", image: "/collections/monolith_tension.png" },
-      { id: 5, name: "The Spires Band", price: "6,800", description: "22K GOLD • MICRO-PAVÉ ELEMENTS", image: "/collections/spires_band.png" },
-      { id: 6, name: "Bifurcated Void", price: "15,900", description: "PLATINUM • 2.0CT OVAL DIAMOND", image: "/collections/bifurcated_void.png" }
-    ],
-    EARRINGS: [
-      { id: 7, name: "Geometric Studs", price: "3,200", description: "18K WHITE GOLD • BRUTALIST DESIGN", image: "/collections/geometric_studs.png" },
-      { id: 8, name: "Tension Drop", price: "5,600", description: "PLATINUM • ASSCHER CUT DROPS", image: "/collections/tension_drop.png" }
-    ],
-    BRACELETS: [
-      { id: 9, name: "Crystalline Cuff", price: "18,400", description: "WHITE GOLD • FULL PAVÉ RADIANCE", image: "/collections/crystalline_cuff.png" }
-    ],
-    PENDANTS: [
-      { id: 10, name: "Solstice Pendant", price: "7,900", description: "18K ROSE GOLD • SOLAR GEOMETRY", image: "/collections/solstice_pendant.png" }
-    ]
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  const fetchProducts = async () => {
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .not('seller_id', 'is', null)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setProducts(data || []);
+    } catch (err) {
+      console.error('Error fetching catalog products:', err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const categories = ['EARRINGS', 'RINGS', 'BRACELETS', 'PENDANTS'];
+  const categories = ['ALL', 'EARRINGS', 'RINGS', 'BRACELETS', 'PENDANTS'];
+
+  // Filter products by category and status
+  const filteredProducts = products.filter(
+    (p) => (activeCategory === 'ALL' || p.category === activeCategory) && p.stock_status !== 'sold'
+  );
+
+  const handleAddToCart = async (product) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        alert('Please register/login to add blueprints to your archive.');
+        return;
+      }
+
+      // Check if already in cart
+      const { data: existing, error: checkError } = await supabase
+        .from('cart_items')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .eq('product_id', product.id)
+        .maybeSingle();
+
+      if (checkError) throw checkError;
+
+      if (existing) {
+        // Increment quantity
+        const { error: updateError } = await supabase
+          .from('cart_items')
+          .update({ quantity: existing.quantity + 1 })
+          .eq('id', existing.id);
+        if (updateError) throw updateError;
+      } else {
+        // Insert new cart item
+        const { error: insertError } = await supabase
+          .from('cart_items')
+          .insert({
+            user_id: session.user.id,
+            product_id: product.id,
+            quantity: 1
+          });
+        if (insertError) throw insertError;
+      }
+
+      window.dispatchEvent(new Event('cart-updated'));
+      alert(`Added "${product.name}" to your blueprint review.`);
+    } catch (err) {
+      console.error('Error adding to cart:', err.message);
+      alert('Could not update your basket. Please try again.');
+    }
+  };
+
+  const handleAddToWishlist = async (product) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        alert('Please login to archive designs.');
+        return;
+      }
+
+      const { error } = await supabase
+        .from('wishlist_items')
+        .insert({
+          user_id: session.user.id,
+          product_id: product.id
+        });
+
+      if (error) {
+        if (error.code === '23505') {
+          alert('This piece is already curated in your archive.');
+        } else {
+          throw error;
+        }
+      } else {
+        window.dispatchEvent(new Event('wishlist-updated'));
+        alert(`Curated "${product.name}" into your personal archive.`);
+      }
+    } catch (err) {
+      console.error('Error adding to wishlist:', err.message);
+    }
+  };
 
   return (
     <div className="collections-page animate-fade">
       <header className="collections-header">
         <div className="overline">FOUNDATIONS OF ELEGANCE</div>
-        <h1 className="collections-title">Architectural {activeCategory.charAt(0) + activeCategory.slice(1).toLowerCase()}</h1>
+        <h1 className="collections-title">Architectural {activeCategory === 'ALL' ? 'Collection' : activeCategory.charAt(0) + activeCategory.slice(1).toLowerCase()}</h1>
         <p className="collections-intro">
           Inspired by the skeletal strength of gothic arches and the precision of modern industrial design. 
           Each piece in this collection is a study of structure, balancing the ethereal lightness of 
@@ -51,22 +136,51 @@ const Collections = () => {
         ))}
       </nav>
 
-      <div className="product-grid">
-        {productData[activeCategory].map(product => (
-          <div key={product.id} className="product-card">
-            <div className="product-image-wrapper">
-              <img src={product.image} alt={product.name} />
-            </div>
-            <div className="product-info">
-              <div className="product-header">
-                <h3>{product.name}</h3>
-                <span className="price-label">From ${product.price}</span>
+      {loading ? (
+        <div className="loader-container">
+          <div className="spinner"></div>
+          <span className="load-tag">LOADING DRAFTS...</span>
+        </div>
+      ) : (
+        <div className="product-grid">
+          {filteredProducts.length > 0 ? (
+            filteredProducts.map(product => (
+              <div key={product.id} className="product-card">
+                <div className="product-image-wrapper" onClick={() => navigate(`/product/${product.id}`)} style={{ cursor: 'pointer' }}>
+                  <img src={product.image} alt={product.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                </div>
+                <div className="product-info">
+                  <div className="product-header">
+                    <h3 onClick={() => navigate(`/product/${product.id}`)} style={{ cursor: 'pointer' }}>{product.name}</h3>
+                    <span className="price-label">From ${parseFloat(product.price).toLocaleString('en-US')}</span>
+                  </div>
+                  <p className="product-specs">{product.specs || product.description}</p>
+                  
+                  {profile?.role === 'admin' ? (
+                    <div className="admin-pdt-preview-badge" style={{ fontSize: '0.7rem', color: '#8c6239', fontWeight: '700', letterSpacing: '0.1em', marginTop: '1rem', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '0.8rem', textAlign: 'center' }}>
+                      ADMIN BLUEPRINT PREVIEW
+                    </div>
+                  ) : (
+                    <div className="product-actions-btn-group">
+                      <button className="add-cart-btn" onClick={() => handleAddToCart(product)}>
+                        <i className="ph ph-shopping-bag"></i> ADD TO BASKET
+                      </button>
+                      <button className="add-wishlist-btn" onClick={() => handleAddToWishlist(product)}>
+                        <i className="ph ph-heart"></i>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
-              <p className="product-specs">{product.description}</p>
+            ))
+          ) : (
+            <div className="no-products-dossier">
+              <i className="ph ph-compass-draw"></i>
+              <p>No available blueprints registered under {activeCategory === 'ALL' ? 'any' : activeCategory} category.</p>
             </div>
-          </div>
-        ))}
-      </div>
+          )}
+        </div>
+      )}
 
       <section className="journey-cta">
         <div className="overline">PERSONAL CONSULTATION</div>
@@ -155,6 +269,21 @@ const Collections = () => {
           background-color: var(--accent-color);
         }
 
+        .loader-container {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 1.5rem;
+          padding: 8rem 0;
+        }
+
+        .load-tag {
+          font-size: 0.65rem;
+          letter-spacing: 0.2em;
+          color: #8c6239;
+          font-weight: 700;
+        }
+
         .product-grid {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
@@ -172,6 +301,7 @@ const Collections = () => {
           aspect-ratio: 1 / 1;
           background-color: #f9f9f9;
           overflow: hidden;
+          border: 1px solid rgba(0,0,0,0.02);
         }
 
         .product-image-wrapper img {
@@ -189,6 +319,7 @@ const Collections = () => {
           display: flex;
           justify-content: space-between;
           align-items: baseline;
+          margin-bottom: 0.5rem;
         }
 
         .product-header h3 {
@@ -209,6 +340,65 @@ const Collections = () => {
           color: #555;
           font-weight: 700;
           text-transform: uppercase;
+          margin-bottom: 1.5rem;
+        }
+
+        .product-actions-btn-group {
+          display: flex;
+          gap: 1rem;
+        }
+
+        .add-cart-btn {
+          flex: 1;
+          background: #1a1a1a;
+          color: #fff;
+          font-size: 0.7rem;
+          font-weight: 700;
+          letter-spacing: 0.1em;
+          padding: 1rem;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.5rem;
+          transition: all 0.3s;
+        }
+
+        .add-cart-btn:hover {
+          background: #333;
+        }
+
+        .add-wishlist-btn {
+          width: 44px;
+          border: 1px solid rgba(0,0,0,0.1);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 1.1rem;
+          color: #666;
+          transition: all 0.3s;
+        }
+
+        .add-wishlist-btn:hover {
+          border-color: #8c6239;
+          color: #8c6239;
+        }
+
+        .no-products-dossier {
+          grid-column: 1 / -1;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 1.5rem;
+          padding: 6rem 0;
+          border: 1px dashed rgba(0,0,0,0.1);
+          color: #999;
+          font-size: 0.9rem;
+        }
+
+        .no-products-dossier i {
+          font-size: 3rem;
+          color: #8c6239;
+          opacity: 0.5;
         }
 
         .journey-cta {
@@ -219,7 +409,7 @@ const Collections = () => {
           flex-direction: column;
           align-items: center;
           gap: 1.5rem;
-          margin: 0 -3rem; /* Offset the parent padding to go full width */
+          margin: 0 -3rem;
         }
 
         .cta-title {

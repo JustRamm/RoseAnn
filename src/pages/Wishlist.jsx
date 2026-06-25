@@ -1,45 +1,117 @@
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { supabase } from '../supabaseClient';
 
 const Wishlist = () => {
-  const archiveItems = [
-    {
-      id: 1,
-      name: "Orion Lattice Ring",
-      price: "12,400",
-      description: "18K ROSE GOLD / 2.5CT EMERALD CUT",
-      image: "/wishlist/orion_lattice_ring.png"
-    },
-    {
-      id: 2,
-      name: "Prism Drop Pillars",
-      price: "4,200",
-      description: "18K YELLOW GOLD / HAND-POLISHED",
-      image: "/wishlist/prism_drop_pillars.png"
-    },
-    {
-      id: 3,
-      name: "Axis Solitaire",
-      price: "8,900",
-      description: "PLATINUM / 1.2CT BRILLIANT CUT",
-      image: "/wishlist/axis_solitaire.png"
-    },
-    {
-      id: 4,
-      name: "Vault Pendant",
-      price: "5,600",
-      description: "18K WHITE GOLD / PAVE INLAY",
-      image: "/wishlist/vault_pendant.png"
+  const [archiveItems, setArchiveItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    fetchWishlistItems();
+  }, []);
+
+  const fetchWishlistItems = async () => {
+    try {
+      setLoading(true);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        setArchiveItems([]);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from('wishlist_items')
+        .select(`
+          id,
+          product:products(
+            id,
+            name,
+            price,
+            image,
+            specs,
+            description
+          )
+        `)
+        .eq('user_id', session.user.id);
+
+      if (error) throw error;
+      setArchiveItems(data || []);
+    } catch (err) {
+      console.error('Error loading wishlist:', err.message);
+    } finally {
+      setLoading(false);
     }
-  ];
+  };
+
+  const handleRemove = async (itemId) => {
+    try {
+      const { error } = await supabase
+        .from('wishlist_items')
+        .delete()
+        .eq('id', itemId);
+
+      if (error) throw error;
+      setArchiveItems(prev => prev.filter(item => item.id !== itemId));
+      window.dispatchEvent(new Event('wishlist-updated'));
+    } catch (err) {
+      console.error('Error removing wishlist item:', err.message);
+    }
+  };
+
+  const handleMoveToCart = async (item) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      // 1. Add to cart (upsert)
+      const { data: existing } = await supabase
+        .from('cart_items')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .eq('product_id', item.product.id)
+        .maybeSingle();
+
+      if (existing) {
+        await supabase
+          .from('cart_items')
+          .update({ quantity: existing.quantity + 1 })
+          .eq('id', existing.id);
+      } else {
+        await supabase
+          .from('cart_items')
+          .insert({
+            user_id: session.user.id,
+            product_id: item.product.id,
+            quantity: 1
+          });
+      }
+
+      // 2. Remove from wishlist
+      await supabase
+        .from('wishlist_items')
+        .delete()
+        .eq('id', item.id);
+
+      // 3. Update State
+      setArchiveItems(prev => prev.filter(i => i.id !== item.id));
+      window.dispatchEvent(new Event('cart-updated'));
+      window.dispatchEvent(new Event('wishlist-updated'));
+      alert(`Moved "${item.product.name}" to your blueprint review.`);
+    } catch (err) {
+      console.error('Error moving item to cart:', err.message);
+    }
+  };
+
+  const totalValue = archiveItems.reduce((acc, item) => acc + parseFloat(item.product?.price || 0), 0);
 
   return (
     <div className="wishlist-page animate-fade">
       <header className="wishlist-header">
         <div className="header-top">
-          <div className="overline">CURATION NO. 04</div>
+          <div className="overline">CURATION ARCHIVE</div>
           <div className="header-actions">
-            <button className="action-btn"><i className="ph ph-share-network"></i> SHARE ARCHIVE</button>
-            <button className="action-btn"><i className="ph ph-export"></i> EXPORT PDF</button>
+            <button className="action-btn" onClick={() => alert('Dossier link copied to clipboard!')}><i className="ph ph-share-network"></i> SHARE ARCHIVE</button>
           </div>
         </div>
         <h1 className="wishlist-title">My Archive</h1>
@@ -49,65 +121,76 @@ const Wishlist = () => {
         </p>
       </header>
 
-      <div className="archive-grid">
-        {archiveItems.map(item => (
-          <div key={item.id} className="archive-card">
-            <div className="card-image-wrapper">
-              <img src={item.image} alt={item.name} />
-              <button className="remove-btn"><i className="ph ph-x"></i></button>
-            </div>
-            <div className="card-info">
-              <div className="info-row">
-                <h3>{item.name}</h3>
-                <span className="price">${item.price}</span>
+      {loading ? (
+        <div className="loader-container">
+          <div className="spinner"></div>
+          <span className="load-tag">LOADING CURATED BLUEPRINTS...</span>
+        </div>
+      ) : archiveItems.length === 0 ? (
+        <div className="empty-wishlist-view animate-fade">
+          <i className="ph ph-compass-draw"></i>
+          <h2>Your archive is empty.</h2>
+          <p>No designs have been saved yet. Explore the collections and archive blueprints that resonate.</p>
+          <button className="btn btn-primary" onClick={() => navigate('/collections')}>EXPLORE DESIGNS</button>
+        </div>
+      ) : (
+        <>
+          <div className="archive-grid">
+            {archiveItems.map(item => (
+              <div key={item.id} className="archive-card">
+                <div className="card-image-wrapper">
+                  <img src={item.product?.image} alt={item.product?.name} onError={(e) => { e.target.src = '/collection_render.png'; }} />
+                  <button className="remove-btn" onClick={() => handleRemove(item.id)}><i className="ph ph-x"></i></button>
+                </div>
+                <div className="card-info">
+                  <div className="info-row">
+                    <h3>{item.product?.name}</h3>
+                    <span className="price">${parseFloat(item.product?.price || 0).toLocaleString('en-US')}</span>
+                  </div>
+                  <p className="specs">{item.product?.specs || item.product?.description}</p>
+                </div>
+                <div className="card-actions">
+                  <button className="btn-move-cart" onClick={() => handleMoveToCart(item)}>MOVE TO BASKET</button>
+                </div>
               </div>
-              <p className="specs">{item.description}</p>
-            </div>
-            <div className="card-actions">
-              <button className="btn-move-cart">MOVE TO CART</button>
-              <button className="btn-view"><i className="ph ph-eye"></i></button>
-            </div>
+            ))}
+            <Link to="/collections" className="archive-card explore-card">
+              <div className="explore-content">
+                <div className="plus-icon"><i className="ph ph-plus"></i></div>
+                <span>CONTINUE EXPLORING</span>
+              </div>
+            </Link>
           </div>
-        ))}
-        <Link to="/collections" className="archive-card explore-card">
-          <div className="explore-content">
-            <div className="plus-icon"><i className="ph ph-plus"></i></div>
-            <span>CONTINUE EXPLORING</span>
-          </div>
-        </Link>
-      </div>
 
-      <section className="consultation-summary-section">
-        <div className="consultation-box">
-          <h2 className="section-title">Bespoke Consultations</h2>
-          <p>
-            Our master jewelers can adapt any archived piece to your unique 
-            specifications. Every custom adjustment is documented in your technical dossier.
-          </p>
-          <button className="btn-outline">SCHEDULE APPOINTMENT</button>
-        </div>
+          <section className="consultation-summary-section">
+            <div className="consultation-box">
+              <h2 className="section-title">Bespoke Consultations</h2>
+              <p>
+                Our master jewelers can adapt any archived piece to your unique 
+                specifications. Every custom adjustment is documented in your technical dossier.
+              </p>
+              <button className="btn-outline" onClick={() => navigate('/bespoke')}>SCHEDULE APPOINTMENT</button>
+            </div>
 
-        <div className="account-summary-box">
-          <div className="summary-header">
-            <span className="label">ACCOUNT SUMMARY</span>
-            <span className="meta">ARCHIVE_LOG_V2.0</span>
-          </div>
-          <div className="summary-rows">
-            <div className="summary-row">
-              <span>Items in Archive</span>
-              <span className="val">04</span>
+            <div className="account-summary-box">
+              <div className="summary-header">
+                <span className="label">ACCOUNT SUMMARY</span>
+                <span className="meta">ARCHIVE_LOG_V2.0</span>
+              </div>
+              <div className="summary-rows">
+                <div className="summary-row">
+                  <span>Items in Archive</span>
+                  <span className="val">{archiveItems.length < 10 ? `0${archiveItems.length}` : archiveItems.length}</span>
+                </div>
+                <div className="summary-row">
+                  <span>Total Evaluation</span>
+                  <span className="val">${totalValue.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                </div>
+              </div>
             </div>
-            <div className="summary-row">
-              <span>Total Evaluation</span>
-              <span className="val">$30,900</span>
-            </div>
-            <div className="summary-row">
-              <span>Active Reservations</span>
-              <span className="val">01</span>
-            </div>
-          </div>
-        </div>
-      </section>
+          </section>
+        </>
+      )}
 
       <footer className="wishlist-footer">
         <div className="footer-logo">ROSEANN</div>
@@ -173,6 +256,51 @@ const Wishlist = () => {
           font-size: 1rem;
           line-height: 1.6;
           color: #666;
+        }
+
+        .loader-container {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 1.5rem;
+          padding: 8rem 0;
+        }
+
+        .load-tag {
+          font-size: 0.65rem;
+          letter-spacing: 0.2em;
+          color: #8c6239;
+          font-weight: 700;
+        }
+
+        .empty-wishlist-view {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 1.5rem;
+          padding: 8rem 2rem;
+          border: 1px dashed rgba(0,0,0,0.08);
+          text-align: center;
+          color: #666;
+          margin-bottom: 4rem;
+        }
+
+        .empty-wishlist-view i {
+          font-size: 4rem;
+          color: #8c6239;
+        }
+
+        .empty-wishlist-view h2 {
+          font-size: 2.2rem;
+          font-family: var(--font-serif);
+          color: #1a1a1a;
+        }
+
+        .empty-wishlist-view p {
+          max-width: 400px;
+          margin-bottom: 1rem;
+          font-size: 0.95rem;
         }
 
         .archive-grid {
@@ -260,26 +388,12 @@ const Wishlist = () => {
           font-size: 0.7rem;
           font-weight: 700;
           letter-spacing: 0.15em;
-          padding: 1rem;
+          padding: 1.2rem;
           transition: background 0.3s;
         }
 
         .btn-move-cart:hover {
           background: #333;
-        }
-
-        .btn-view {
-          padding: 1rem;
-          border: 1px solid rgba(0,0,0,0.1);
-          color: #1a1a1a;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: all 0.3s;
-        }
-
-        .btn-view:hover {
-          border-color: #1a1a1a;
         }
 
         .explore-card {

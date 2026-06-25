@@ -1,37 +1,203 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { supabase } from '../supabaseClient';
+import { useNavigate } from 'react-router-dom';
 
 const Cart = () => {
-  const [cartItems, setCartItems] = useState([
-    {
-      id: 1,
-      name: 'The Column Solitaire',
-      price: 12400.0,
-      image: '/cart/column_solitaire.png',
-      fig: 'FIG. 01 / SOLITAIRE',
-      details: [
-        { label: 'STONE ARCHITECTURE', value: '2.0ct Oval Brilliant' },
-        { label: 'FOUNDATION METAL', value: '18K Polished Rose Gold' },
-        { label: 'BAND WIDTH', value: '1.8mm Precision Taper' },
-      ],
-      quantity: 1
-    },
-    {
-      id: 2,
-      name: 'Horizon Faceted Band',
-      price: 3200.0,
-      image: '/cart/horizon_band.png',
-      fig: 'FIG. 02 / BAND',
-      details: [
-        { label: 'STRUCTURE', value: 'Octagonal Geometry' },
-        { label: 'MATERIAL', value: '18K Matte Rose Gold' },
-        { label: 'FINISH', value: 'Hand-Brushed Linear' },
-      ],
-      quantity: 1
-    }
-  ]);
+  const [cartItems, setCartItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [checkoutModal, setCheckoutModal] = useState(false);
+  const [shippingAddress, setShippingAddress] = useState('London Residence: 42 Belgrave Square, Knightsbridge, SW1X 8PG');
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const navigate = useNavigate();
 
-  const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const vat = 0; // As per screenshot
+  useEffect(() => {
+    fetchCartItems();
+    fetchSavedAddresses();
+  }, []);
+
+  const fetchSavedAddresses = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      const { data, error } = await supabase
+        .from('shipping_addresses')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .order('is_primary', { ascending: false });
+
+      if (error) throw error;
+      setSavedAddresses(data || []);
+
+      if (data && data.length > 0) {
+        const primary = data.find(a => a.is_primary) || data[0];
+        setSelectedAddressId(primary.id);
+        setShippingAddress(`${primary.label}: ${primary.address_line1}${primary.address_line2 ? ', ' + primary.address_line2 : ''}, ${primary.city}, ${primary.postal_code}, ${primary.country}`);
+      } else {
+        setSelectedAddressId('new');
+        setShippingAddress('');
+      }
+    } catch (err) {
+      console.error('Error fetching shipping addresses:', err.message);
+    }
+  };
+
+  const fetchCartItems = async () => {
+    try {
+      setLoading(true);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        setCartItems([]);
+        return;
+      }
+
+      // Query cart items joined with products
+      const { data, error } = await supabase
+        .from('cart_items')
+        .select(`
+          id,
+          quantity,
+          product:products(
+            id,
+            name,
+            price,
+            image,
+            specs,
+            description
+          )
+        `)
+        .eq('user_id', session.user.id);
+
+      if (error) throw error;
+      setCartItems(data || []);
+    } catch (err) {
+      console.error('Error fetching cart:', err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleQuantityChange = async (itemId, newQty) => {
+    try {
+      const { error } = await supabase
+        .from('cart_items')
+        .update({ quantity: newQty })
+        .eq('id', itemId);
+
+      if (error) throw error;
+      
+      setCartItems(prev => prev.map(item => item.id === itemId ? { ...item, quantity: newQty } : item));
+      window.dispatchEvent(new Event('cart-updated'));
+    } catch (err) {
+      console.error('Error updating quantity:', err.message);
+    }
+  };
+
+  const handleRemoveItem = async (itemId) => {
+    try {
+      const { error } = await supabase
+        .from('cart_items')
+        .delete()
+        .eq('id', itemId);
+
+      if (error) throw error;
+
+      setCartItems(prev => prev.filter(item => item.id !== itemId));
+      window.dispatchEvent(new Event('cart-updated'));
+    } catch (err) {
+      console.error('Error removing item:', err.message);
+    }
+  };
+
+  const handleCheckout = async () => {
+    if (cartItems.length === 0) return;
+    setCheckoutLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      // 1. Create Order
+      const { data: order, error: orderError } = await supabase
+        .from('orders')
+        .insert({
+          user_id: session.user.id,
+          total_amount: total,
+          shipping_address: shippingAddress,
+          status: 'delivered' // set to delivered so customer can immediately test issues
+        })
+        .select()
+        .single();
+
+      if (orderError) throw orderError;
+
+      // 2. Create Order Items & check customizations
+      for (const item of cartItems) {
+        const { data: orderItem, error: itemError } = await supabase
+          .from('order_items')
+          .insert({
+            order_id: order.id,
+            product_id: item.product.id,
+            quantity: item.quantity,
+            price_at_purchase: item.product.price
+          })
+          .select()
+          .single();
+
+        if (itemError) throw itemError;
+
+        // If it's a bespoke/customization item, link it
+        // Find most recent customization for this user that hasn't been linked to an order item
+        const { data: customList } = await supabase
+          .from('customizations')
+          .select('id')
+          .eq('user_id', session.user.id)
+          .is('order_item_id', null)
+          .order('created_at', { ascending: false });
+
+        if (customList && customList.length > 0) {
+          // Link the most recent customization to this order item
+          await supabase
+            .from('customizations')
+            .update({ order_item_id: orderItem.id })
+            .eq('id', customList[0].id);
+        }
+      }
+
+      // 3. Clear Cart
+      const { error: clearError } = await supabase
+        .from('cart_items')
+        .delete()
+        .eq('user_id', session.user.id);
+
+      if (clearError) throw clearError;
+      window.dispatchEvent(new Event('cart-updated'));
+
+      // 4. Success notifications
+      await supabase
+        .from('notifications')
+        .insert({
+          user_id: session.user.id,
+          title: 'Order Blueprint Finalized',
+          message: `Your architectural jewelry order (${order.id.substring(0,8)}) has been registered.`,
+          type: 'standard'
+        });
+
+      setCheckoutModal(false);
+      setCartItems([]);
+      alert('Order placed successfully. Blueprints added to your Client Archive.');
+      navigate('/profile');
+    } catch (err) {
+      console.error('Error during checkout:', err.message);
+      alert('Checkout error: ' + err.message);
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
+
+  const subtotal = cartItems.reduce((acc, item) => acc + (item.product?.price || 0) * item.quantity, 0);
+  const vat = 0; 
   const total = subtotal + vat;
 
   return (
@@ -49,153 +215,248 @@ const Cart = () => {
         <h1 className="cart-title">Blueprint Review</h1>
       </header>
 
-      <main className="cart-container animate-fade">
-        <div className="cart-items-section">
-          {cartItems.map((item) => (
-            <div key={item.id} className="cart-item-card">
-              <div className="item-image-box">
-                <span className="item-fig">{item.fig}</span>
-                <img src={item.image} alt={item.name} />
+      {loading ? (
+        <div className="loader-container">
+          <div className="spinner"></div>
+          <span className="load-tag">RETRIEVING BLUEPRINTS...</span>
+        </div>
+      ) : cartItems.length === 0 ? (
+        <div className="empty-cart-view animate-fade">
+          <i className="ph ph-compass-draw"></i>
+          <h2>No blueprints under review.</h2>
+          <p>Your digital archive is currently empty. Explore our design collections to add pieces.</p>
+          <button className="btn btn-primary" onClick={() => navigate('/collections')}>EXPLORE COLLECTIONS</button>
+        </div>
+      ) : (
+        <main className="cart-container animate-fade">
+          <div className="cart-items-section">
+            {cartItems.map((item, index) => (
+              <div key={item.id} className="cart-item-card">
+                <div className="item-image-box">
+                  <span className="item-fig">FIG. {index + 1 < 10 ? `0${index + 1}` : index + 1} / ATELIER</span>
+                  <img src={item.product?.image} alt={item.product?.name} onError={(e) => { e.target.src = '/collection_render.png'; }} />
+                </div>
+                
+                <div className="item-details-box">
+                  <div className="item-header">
+                    <h2 className="item-name">{item.product?.name}</h2>
+                    <span className="item-price">${parseFloat(item.product?.price || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                  </div>
+
+                  <div className="item-specs-grid">
+                    <div className="spec-item">
+                      <span className="spec-label">FOUNDATION TYPE</span>
+                      <span className="spec-value">{item.product?.specs || 'Architectural Gold'}</span>
+                    </div>
+                    <div className="spec-item">
+                      <span className="spec-label">STONE SCHEMATICS</span>
+                      <span className="spec-value">Curated Brilliant Cut</span>
+                    </div>
+                    <div className="spec-item">
+                      <span className="spec-label">INTEGRITY RATING</span>
+                      <span className="spec-value">A1 Master Draft</span>
+                    </div>
+                  </div>
+
+                  <div className="item-controls">
+                    <div className="quantity-selector">
+                      <span className="control-label">QUANTITY</span>
+                      <select 
+                        value={item.quantity} 
+                        onChange={(e) => handleQuantityChange(item.id, parseInt(e.target.value))}
+                      >
+                        <option value="1">01</option>
+                        <option value="2">02</option>
+                        <option value="3">03</option>
+                        <option value="4">04</option>
+                        <option value="5">05</option>
+                      </select>
+                    </div>
+
+                    <div className="action-links">
+                      <button className="action-btn remove" onClick={() => handleRemoveItem(item.id)}>
+                        <i className="ph ph-x"></i>
+                        REMOVE DRAFT
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            <section className="concierge-services">
+              <h3 className="services-title">Concierge Services</h3>
+              <div className="services-grid">
+                <div className="service-card">
+                  <div className="service-icon">
+                    <i className="ph ph-ruler" style={{ fontSize: '2rem', color: '#8c6239' }}></i>
+                  </div>
+                  <span className="service-id">SERVICE A1</span>
+                  <h4 className="service-name">Resizing & Re-engineering</h4>
+                  <p className="service-desc">Precision adjustments to maintain structural integrity.</p>
+                </div>
+                <div className="service-card">
+                  <div className="service-icon">
+                    <i className="ph ph-certificate" style={{ fontSize: '2rem', color: '#8c6239' }}></i>
+                  </div>
+                  <span className="service-id">SERVICE A2</span>
+                  <h4 className="service-name">Certification Archive</h4>
+                  <p className="service-desc">Digital GIA dossier and architectural provenance files.</p>
+                </div>
+                <div className="service-card">
+                  <div className="service-icon">
+                    <i className="ph ph-layout" style={{ fontSize: '2rem', color: '#8c6239' }}></i>
+                  </div>
+                  <span className="service-id">SERVICE A3</span>
+                  <h4 className="service-name">Showroom Viewing</h4>
+                  <p className="service-desc">Private appointment for final tactile inspection.</p>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <aside className="cart-summary-sidebar">
+            <div className="summary-box">
+              <h3 className="summary-title">REVIEW SUMMARY</h3>
+              
+              <div className="summary-row">
+                <span className="summary-label">SUBTOTAL</span>
+                <span className="summary-value">${subtotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
               </div>
               
-              <div className="item-details-box">
-                <div className="item-header">
-                  <h2 className="item-name">{item.name}</h2>
-                  <span className="item-price">${item.price.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-                </div>
+              <div className="summary-row">
+                <span className="summary-label">VAT (INCLUDED)</span>
+                <span className="summary-value">${vat.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+              </div>
 
-                <div className="item-specs-grid">
-                  {item.details.map((spec, idx) => (
-                    <div key={idx} className="spec-item">
-                      <span className="spec-label">{spec.label}</span>
-                      <span className="spec-value">{spec.value}</span>
+              <div className="shipping-strategy">
+                <span className="strategy-title">SHIPPING STRATEGY</span>
+                <div className="strategy-options">
+                  <label className="strategy-option">
+                    <input type="radio" name="shipping" defaultChecked />
+                    <span className="radio-custom"></span>
+                    <div className="strategy-info">
+                      <span className="strategy-name">Concierge Delivery</span>
+                      <span className="strategy-price">Free</span>
                     </div>
-                  ))}
+                  </label>
                 </div>
+              </div>
 
-                <div className="item-controls">
-                  <div className="quantity-selector">
-                    <span className="control-label">QUANTITY</span>
-                    <select 
-                      value={item.quantity} 
-                      onChange={(e) => {
-                        const newItems = cartItems.map(i => i.id === item.id ? {...i, quantity: parseInt(e.target.value)} : i);
-                        setCartItems(newItems);
-                      }}
-                    >
-                      <option value="1">01</option>
-                      <option value="2">02</option>
-                      <option value="3">03</option>
-                    </select>
-                  </div>
+              <div className="total-investment">
+                <div className="total-label">
+                  <span className="total-overline">TOTAL</span>
+                  INVESTMENT
+                </div>
+                <div className="total-amount">${total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
+              </div>
 
-                  <div className="action-links">
-                    <button className="action-btn">
-                      <i className="ph ph-bookmark-simple"></i>
-                      SAVE FOR LATER
-                    </button>
-                    <button className="action-btn remove">
-                      <i className="ph ph-x"></i>
-                      REMOVE
-                    </button>
-                  </div>
+              <button className="btn-checkout" onClick={() => { fetchSavedAddresses(); setCheckoutModal(true); }}>
+                PROCEED TO SECURE CHECKOUT
+              </button>
+
+              <div className="trust-badges">
+                <div className="trust-item">
+                  <i className="ph ph-lock-simple"></i>
+                  <span>END-TO-END ENCRYPTION SECURED</span>
+                </div>
+                <div className="trust-item">
+                  <i className="ph ph-shield-check"></i>
+                  <span>ARCHITECTURAL INTEGRITY GUARANTEE</span>
                 </div>
               </div>
             </div>
-          ))}
+          </aside>
+        </main>
+      )}
 
-          <section className="concierge-services">
-            <h3 className="services-title">Concierge Services</h3>
-            <div className="services-grid">
-              <div className="service-card">
-                <div className="service-icon">
-                  <img src="/cart/service_resizing.png" alt="Resizing" />
-                </div>
-                <span className="service-id">SERVICE A1</span>
-                <h4 className="service-name">Resizing & Re-engineering</h4>
-                <p className="service-desc">Precision adjustments to maintain structural integrity.</p>
-              </div>
-              <div className="service-card">
-                <div className="service-icon">
-                  <img src="/cart/service_certification.png" alt="Certification" />
-                </div>
-                <span className="service-id">SERVICE A2</span>
-                <h4 className="service-name">Certification Archive</h4>
-                <p className="service-desc">Digital GIA dossier and architectural provenance files.</p>
-              </div>
-              <div className="service-card">
-                <div className="service-icon">
-                  <img src="/cart/service_showroom.png" alt="Showroom" />
-                </div>
-                <span className="service-id">SERVICE A3</span>
-                <h4 className="service-name">Showroom Viewing</h4>
-                <p className="service-desc">Private appointment for final tactile inspection.</p>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <aside className="cart-summary-sidebar">
-          <div className="summary-box">
-            <h3 className="summary-title">REVIEW SUMMARY</h3>
+      {/* Checkout Modal */}
+      {checkoutModal && (
+        <div className="checkout-overlay animate-fade">
+          <div className="checkout-modal">
+            <header className="modal-header">
+              <h3>Secure Checkout</h3>
+              <button className="close-btn" onClick={() => setCheckoutModal(false)}>
+                <i className="ph ph-x"></i>
+              </button>
+            </header>
             
-            <div className="summary-row">
-              <span className="summary-label">SUBTOTAL</span>
-              <span className="summary-value">${subtotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-            </div>
-            
-            <div className="summary-row">
-              <span className="summary-label">VAT (INCLUDED)</span>
-              <span className="summary-value">${vat.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-            </div>
+            <div className="modal-body">
+              {savedAddresses.length > 0 && (
+                <div className="input-group" style={{ marginBottom: '1.5rem' }}>
+                  <label>SELECT SAVED DESTINATION</label>
+                  <select
+                    value={selectedAddressId}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedAddressId(val);
+                      if (val === 'new') {
+                        setShippingAddress('');
+                      } else {
+                        const addr = savedAddresses.find(a => a.id === val);
+                        if (addr) {
+                          setShippingAddress(`${addr.label}: ${addr.address_line1}${addr.address_line2 ? ', ' + addr.address_line2 : ''}, ${addr.city}, ${addr.postal_code}, ${addr.country}`);
+                        }
+                      }
+                    }}
+                    style={{
+                      width: '100%',
+                      padding: '1rem',
+                      border: '1px solid rgba(0,0,0,0.08)',
+                      background: '#fff',
+                      outline: 'none',
+                      fontFamily: 'inherit',
+                      fontSize: '0.95rem',
+                      fontWeight: '600',
+                      marginTop: '0.5rem',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {savedAddresses.map(addr => (
+                      <option key={addr.id} value={addr.id}>
+                        {addr.label.toUpperCase()} ({addr.city}){addr.is_primary ? ' - PRIMARY' : ''}
+                      </option>
+                    ))}
+                    <option value="new">+ SHIP TO NEW ADDRESS...</option>
+                  </select>
+                </div>
+              )}
 
-            <div className="shipping-strategy">
-              <span className="strategy-title">SHIPPING STRATEGY</span>
-              <div className="strategy-options">
-                <label className="strategy-option">
-                  <input type="radio" name="shipping" defaultChecked />
-                  <span className="radio-custom"></span>
-                  <div className="strategy-info">
-                    <span className="strategy-name">Concierge Delivery</span>
-                    <span className="strategy-price">Free</span>
-                  </div>
-                </label>
-                <label className="strategy-option">
-                  <input type="radio" name="shipping" />
-                  <span className="radio-custom"></span>
-                  <div className="strategy-info">
-                    <span className="strategy-name">Courier Delivery</span>
-                    <span className="strategy-price">Free</span>
-                  </div>
-                </label>
+              <div className="input-group">
+                <label>DELIVERY DESTINATION ADDRESS</label>
+                <textarea 
+                  value={shippingAddress} 
+                  onChange={(e) => {
+                    setShippingAddress(e.target.value);
+                    setSelectedAddressId('new');
+                  }}
+                  placeholder="Enter detailed street address, state, and postal code..."
+                  required
+                />
+              </div>
+
+              <div className="order-receipt-summary">
+                <div className="summary-line">
+                  <span>Investment Total:</span>
+                  <strong>${total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                </div>
+                <p className="notice">
+                  By clicking finalize, you approve the architectural drafts under review. All custom allocations will immediately reserve materials in the workshop.
+                </p>
               </div>
             </div>
 
-            <div className="total-investment">
-              <div className="total-label">
-                <span className="total-overline">TOTAL</span>
-                INVESTMENT
-              </div>
-              <div className="total-amount">${total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
-            </div>
-
-            <button className="btn-checkout">
-              PROCEED TO SECURE CHECKOUT
-            </button>
-
-            <div className="trust-badges">
-              <div className="trust-item">
-                <i className="ph ph-lock-simple"></i>
-                <span>END-TO-END ENCRYPTION SECURED</span>
-              </div>
-              <div className="trust-item">
-                <i className="ph ph-shield-check"></i>
-                <span>ARCHITECTURAL INTEGRITY GUARANTEE</span>
-              </div>
-            </div>
+            <footer className="modal-footer">
+              <button className="btn-cancel" onClick={() => setCheckoutModal(false)} disabled={checkoutLoading}>
+                CANCEL
+              </button>
+              <button className="btn-confirm" onClick={handleCheckout} disabled={checkoutLoading}>
+                {checkoutLoading ? 'TRANSMITTING ORDER...' : 'FINALIZE WORKSHOP ORDER'}
+              </button>
+            </footer>
           </div>
-        </aside>
-      </main>
+        </div>
+      )}
 
       <footer className="cart-footer">
         <div className="footer-logo">ROSEANN</div>
@@ -207,7 +468,6 @@ const Cart = () => {
         </nav>
         <div className="footer-copy">
           © 2024 ROSEANN. ARCHITECTURAL PRECISION IN FINE JEWELRY.
-          <p>Crafted with technical excellence and timeless aesthetic.</p>
         </div>
       </footer>
 
@@ -283,6 +543,35 @@ const Cart = () => {
           gap: 6rem;
           position: relative;
           z-index: 1;
+        }
+
+        .empty-cart-view {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 1.5rem;
+          padding: 8rem 2rem;
+          border: 1px dashed rgba(0,0,0,0.08);
+          text-align: center;
+          color: #666;
+        }
+
+        .empty-cart-view i {
+          font-size: 4rem;
+          color: #8c6239;
+        }
+
+        .empty-cart-view h2 {
+          font-size: 2.2rem;
+          font-family: var(--font-serif);
+          color: #1a1a1a;
+        }
+
+        .empty-cart-view p {
+          max-width: 400px;
+          margin-bottom: 1rem;
+          font-size: 0.95rem;
         }
 
         .cart-item-card {
@@ -427,7 +716,6 @@ const Cart = () => {
           opacity: 0.7;
         }
 
-        /* Concierge Services */
         .concierge-services {
           margin-top: 4rem;
           padding-top: 4rem;
@@ -464,12 +752,6 @@ const Cart = () => {
           opacity: 0.8;
         }
 
-        .service-icon img {
-          width: 100%;
-          height: 100%;
-          object-fit: contain;
-        }
-
         .service-id {
           display: block;
           font-size: 0.6rem;
@@ -492,7 +774,6 @@ const Cart = () => {
           line-height: 1.6;
         }
 
-        /* Sidebar Summary */
         .summary-box {
           background: #fff;
           border: 1px solid rgba(0,0,0,0.08);
@@ -674,7 +955,128 @@ const Cart = () => {
           color: #666;
         }
 
-        /* Footer */
+        /* Checkout Modal */
+        .checkout-overlay {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0, 0, 0, 0.4);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 200;
+          backdrop-filter: blur(5px);
+        }
+
+        .checkout-modal {
+          background: #fff;
+          max-width: 550px;
+          width: 90%;
+          padding: 3rem;
+          box-shadow: 0 40px 100px rgba(0,0,0,0.1);
+          border: 1px solid rgba(140, 98, 57, 0.1);
+          display: flex;
+          flex-direction: column;
+          gap: 2rem;
+        }
+
+        .modal-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border-bottom: 1px solid rgba(0,0,0,0.05);
+          padding-bottom: 1rem;
+        }
+
+        .modal-header h3 {
+          font-size: 1.8rem;
+          font-family: var(--font-serif);
+        }
+
+        .close-btn {
+          font-size: 1.25rem;
+          color: #999;
+          transition: color 0.3s;
+        }
+
+        .close-btn:hover {
+          color: #1a1a1a;
+        }
+
+        .modal-body textarea {
+          width: 100%;
+          min-height: 100px;
+          border: 1px solid rgba(0,0,0,0.08);
+          padding: 1rem;
+          font-family: inherit;
+          font-size: 0.9rem;
+          resize: none;
+          outline: none;
+          margin-top: 0.5rem;
+        }
+
+        .order-receipt-summary {
+          margin-top: 2rem;
+          background: #fbfbf9;
+          padding: 1.5rem;
+          border-left: 2px solid #8c6239;
+        }
+
+        .summary-line {
+          display: flex;
+          justify-content: space-between;
+          font-size: 1rem;
+          margin-bottom: 1rem;
+        }
+
+        .summary-line strong {
+          color: #8c6239;
+          font-size: 1.2rem;
+        }
+
+        .notice {
+          font-size: 0.75rem;
+          line-height: 1.5;
+          color: #777;
+          font-style: italic;
+        }
+
+        .modal-footer {
+          display: flex;
+          justify-content: flex-end;
+          gap: 1.5rem;
+          border-top: 1px solid rgba(0,0,0,0.05);
+          padding-top: 1.5rem;
+        }
+
+        .btn-cancel {
+          font-size: 0.75rem;
+          letter-spacing: 0.1em;
+          color: #666;
+          font-weight: 700;
+        }
+
+        .btn-confirm {
+          background: #8c6239;
+          color: #fff;
+          padding: 1rem 2rem;
+          font-size: 0.75rem;
+          letter-spacing: 0.1em;
+          font-weight: 700;
+          transition: all 0.3s;
+        }
+
+        .btn-confirm:hover {
+          background: #734d2b;
+        }
+
+        .btn-confirm:disabled, .btn-cancel:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+
         .cart-footer {
           margin-top: 8rem;
           padding: 6rem 0 4rem;

@@ -1,12 +1,1673 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { supabase } from '../supabaseClient';
 
-const Profile = () => {
-  const [personalInfo, setPersonalInfo] = useState({
-    name: 'Eleanor Rose Thorne',
-    email: 'eleanor.thorne@atelier.com',
-    phone: '+44 20 7946 0958',
-    birthday: 'September 14, 1992'
-  });
+const isVideoUrl = (url) => {
+  if (!url) return false;
+  const cleanUrl = url.split('?')[0];
+  return /\.(mp4|webm|ogg|mov|avi|m4v)$/i.test(cleanUrl);
+};
+
+const Profile = ({ session, profile, onProfileUpdate }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const activeTab = searchParams.get('tab') || 'dashboard';
+
+  const isAdmin = profile?.role === 'admin';
+
+  // State for Personal Info Edit (Clients)
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [personalName, setPersonalName] = useState(profile?.name || '');
+  const [personalPhone, setPersonalPhone] = useState(profile?.phone || '');
+  const [personalBirthday, setPersonalBirthday] = useState(profile?.birthday || '');
+  const [saveLoading, setSaveLoading] = useState(false);
+  const [avatarFile, setAvatarFile] = useState(null);
+  const avatarInputRef = useRef(null);
+
+  // Admin Product List State
+  const [adminProducts, setAdminProducts] = useState([]);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [editPdtName, setEditPdtName] = useState('');
+  const [editPdtPrice, setEditPdtPrice] = useState('');
+  const [editPdtSpecs, setEditPdtSpecs] = useState('');
+  const [editPdtCategory, setEditPdtCategory] = useState('RINGS');
+  const [editPdtDesc, setEditPdtDesc] = useState('');
+  const [editPdtFiles, setEditPdtFiles] = useState([]); // array of File objects (max 6 total with existing)
+  const [existingMedia, setExistingMedia] = useState([]); // array of URLs already uploaded
+
+  // Shipping Addresses State (Clients)
+  const [shippingAddresses, setShippingAddresses] = useState([]);
+  const [showAddressForm, setShowAddressForm] = useState(false);
+  const [addrLabel, setAddrLabel] = useState('');
+  const [addrLine1, setAddrLine1] = useState('');
+  const [addrLine2, setAddrLine2] = useState('');
+  const [addrCity, setAddrCity] = useState('');
+  const [addrPostal, setAddrPostal] = useState('');
+  const [addrCountry, setAddrCountry] = useState('United Kingdom');
+  const [addrLoading, setAddrLoading] = useState(false);
+
+  // General state for dynamic listings
+  const [loading, setLoading] = useState(true);
+  const [orders, setOrders] = useState([]);
+  const [bookings, setBookings] = useState([]);
+  const [issues, setIssues] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+
+  // Expanded card trackers
+  const [expandedOrderId, setExpandedOrderId] = useState(null);
+
+  // Issues reporting modal (For Clients)
+  const [showIssueModal, setShowIssueModal] = useState(false);
+  const [reportingOrderItem, setReportingOrderItem] = useState(null);
+  const [issueTitle, setIssueTitle] = useState('');
+  const [issueDesc, setIssueDesc] = useState('');
+  const [issueLoading, setIssueLoading] = useState(false);
+
+  // Admin uploader state
+  const [newPdtName, setNewPdtName] = useState('');
+  const [newPdtPrice, setNewPdtPrice] = useState('');
+  const [newPdtDesc, setNewPdtDesc] = useState('');
+  const [newPdtSpecs, setNewPdtSpecs] = useState('');
+  const [newPdtCategory, setNewPdtCategory] = useState('RINGS');
+  const [newPdtFiles, setNewPdtFiles] = useState([]); // array of File objects (max 6 total)
+  const [uploadLoading, setUploadLoading] = useState(false);
+
+  // Admin Broadcast state
+  const [broadcastTitle, setBroadcastTitle] = useState('');
+  const [broadcastMessage, setBroadcastMessage] = useState('');
+  const [broadcastLoading, setBroadcastLoading] = useState(false);
+
+  useEffect(() => {
+    if (session) {
+      loadData();
+    }
+  }, [session, activeTab]);
+
+  useEffect(() => {
+    if (profile) {
+      setPersonalName(profile.name || '');
+      setPersonalPhone(profile.phone || '');
+      setPersonalBirthday(profile.birthday || '');
+    }
+  }, [profile]);
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      if (isAdmin) {
+        if (activeTab === 'dashboard' || activeTab === 'orders') {
+          // Admin: Load all orders + join customer info & customizations
+          const { data: ords } = await supabase
+            .from('orders')
+            .select(`
+              *,
+              profile:profiles(email, name),
+              order_items(
+                *,
+                product:products(*),
+                customizations(*)
+              )
+            `)
+            .order('created_at', { ascending: false });
+          setOrders(ords || []);
+        }
+
+        if (activeTab === 'dashboard' || activeTab === 'bookings') {
+          // Admin: Load all bookings
+          const { data: bks } = await supabase
+            .from('bookings')
+            .select('*, profile:profiles(email, name)')
+            .order('booking_date', { ascending: true });
+          setBookings(bks || []);
+        }
+
+        if (activeTab === 'dashboard' || activeTab === 'issues') {
+          // Admin: Load all issues
+          const { data: iss } = await supabase
+            .from('issues')
+            .select('*, profile:profiles(email, name)')
+            .order('created_at', { ascending: false });
+          setIssues(iss || []);
+        }
+
+        if (activeTab === 'dashboard' || activeTab === 'products') {
+          // Admin: Load all catalog products
+          const { data: pdts } = await supabase
+            .from('products')
+            .select('*')
+            .order('created_at', { ascending: false });
+          setAdminProducts(pdts || []);
+        }
+      } else {
+        // Client: Load customer orders
+        const { data: ords } = await supabase
+          .from('orders')
+          .select(`
+            *,
+            order_items(
+              *,
+              product:products(*)
+            )
+          `)
+          .eq('user_id', session.user.id)
+          .order('created_at', { ascending: false });
+        setOrders(ords || []);
+
+        // Client: Load shipping addresses
+        const { data: addrs } = await supabase
+          .from('shipping_addresses')
+          .select('*')
+          .eq('user_id', session.user.id)
+          .order('created_at', { ascending: false });
+        setShippingAddresses(addrs || []);
+
+        // Client: Load notifications
+        const { data: notifs } = await supabase
+          .from('notifications')
+          .select(`
+            *,
+            notification_reads(user_id)
+          `)
+          .or(`user_id.eq.${session.user.id},user_id.is.null`)
+          .order('created_at', { ascending: false });
+
+        setNotifications(notifs || []);
+      }
+    } catch (err) {
+      console.error('Error fetching dashboard datasets:', err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDirectAvatarUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setSaveLoading(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${session.user.id}-${Date.now()}.${fileExt}`;
+      const filePath = `${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(filePath, file);
+
+      if (uploadError) {
+        throw uploadError;
+      }
+      
+      const { data } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(filePath);
+
+      const avatarUrl = data.publicUrl;
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          avatar_url: avatarUrl
+        })
+        .eq('id', session.user.id);
+
+      if (error) throw error;
+      await onProfileUpdate(session.user.id);
+      alert('Avatar portrait updated successfully.');
+    } catch (err) {
+      console.error('Error uploading avatar:', err.message);
+      alert('Failed to upload avatar: ' + err.message);
+    } finally {
+      setSaveLoading(false);
+    }
+  };
+
+  // Client profile updates
+  const handleProfileSave = async (e) => {
+    e.preventDefault();
+    setSaveLoading(true);
+    try {
+      let avatarUrl = profile?.avatar_url || '';
+
+      if (avatarFile) {
+        // Upload to bucket 'avatars'
+        const fileExt = avatarFile.name.split('.').pop();
+        const fileName = `${session.user.id}-${Math.random()}.${fileExt}`;
+        const filePath = `${fileName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('avatars')
+          .upload(filePath, avatarFile);
+
+        if (uploadError) {
+          throw uploadError;
+        }
+        const { data } = supabase.storage
+          .from('avatars')
+          .getPublicUrl(filePath);
+        avatarUrl = data.publicUrl;
+      }
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          name: personalName,
+          phone: personalPhone,
+          birthday: personalBirthday,
+          avatar_url: avatarUrl
+        })
+        .eq('id', session.user.id);
+
+      if (error) throw error;
+      await onProfileUpdate(session.user.id);
+      setIsEditingProfile(false);
+      setAvatarFile(null);
+      alert('Profile dossier updated.');
+    } catch (err) {
+      console.error(err.message);
+      alert('Failed to save profile: ' + err.message);
+    } finally {
+      setSaveLoading(false);
+    }
+  };
+
+  const handlePreferenceChange = async (prefField, newValue) => {
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ [prefField]: newValue })
+        .eq('id', session.user.id);
+
+      if (error) throw error;
+      await onProfileUpdate(session.user.id);
+    } catch (err) {
+      console.error('Error saving preference setting:', err.message);
+    }
+  };
+
+  const handleAddAddress = async (e) => {
+    e.preventDefault();
+    if (!addrLabel || !addrLine1 || !addrCity || !addrPostal) return;
+    setAddrLoading(true);
+    try {
+      const { error } = await supabase
+        .from('shipping_addresses')
+        .insert({
+          user_id: session.user.id,
+          label: addrLabel,
+          address_line1: addrLine1,
+          address_line2: addrLine2,
+          city: addrCity,
+          postal_code: addrPostal,
+          country: addrCountry,
+          is_primary: shippingAddresses.length === 0 // primary if it's the first address
+        });
+
+      if (error) throw error;
+
+      // Reload addresses
+      const { data: addrs } = await supabase
+        .from('shipping_addresses')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .order('created_at', { ascending: false });
+      setShippingAddresses(addrs || []);
+
+      // Reset Form
+      setAddrLabel('');
+      setAddrLine1('');
+      setAddrLine2('');
+      setAddrCity('');
+      setAddrPostal('');
+      setShowAddressForm(false);
+      alert('Secured shipping destination added.');
+    } catch (err) {
+      console.error('Error adding address:', err.message);
+    } finally {
+      setAddrLoading(false);
+    }
+  };
+
+  const handleDeleteAddress = async (addrId) => {
+    if (!confirm('Are you sure you want to delete this shipping destination?')) return;
+    try {
+      const { error } = await supabase
+        .from('shipping_addresses')
+        .delete()
+        .eq('id', addrId);
+
+      if (error) throw error;
+      setShippingAddresses(prev => prev.filter(a => a.id !== addrId));
+    } catch (err) {
+      console.error('Error deleting address:', err.message);
+    }
+  };
+
+  // Client filing an issue
+  const openReportModal = (item) => {
+    setReportingOrderItem(item);
+    setIssueTitle(`Inquiry regarding ${item.product?.name}`);
+    setIssueDesc('');
+    setShowIssueModal(true);
+  };
+
+  const handleReportSubmit = async (e) => {
+    e.preventDefault();
+    if (!issueDesc) return;
+    setIssueLoading(true);
+    try {
+      const { error } = await supabase
+        .from('issues')
+        .insert({
+          user_id: session.user.id,
+          order_id: reportingOrderItem.order_id,
+          product_id: reportingOrderItem.product_id,
+          title: issueTitle,
+          description: issueDesc,
+          status: 'open'
+        });
+
+      if (error) throw error;
+      alert('Issue reported successfully. Administrative technicians will respond shortly.');
+      setShowIssueModal(false);
+    } catch (err) {
+      console.error(err.message);
+      alert('Failed to submit report.');
+    } finally {
+      setIssueLoading(false);
+    }
+  };
+
+  // Toggle client notification read state
+  const handleToggleRead = async (notif, currentIsRead) => {
+    try {
+      if (currentIsRead) {
+        const { error } = await supabase
+          .from('notification_reads')
+          .delete()
+          .eq('user_id', session.user.id)
+          .eq('notification_id', notif.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('notification_reads')
+          .insert({
+            user_id: session.user.id,
+            notification_id: notif.id
+          });
+        if (error) throw error;
+      }
+
+      setNotifications(prev => prev.map(n => {
+        if (n.id === notif.id) {
+          const reads = currentIsRead 
+            ? (n.notification_reads || []).filter(r => r.user_id !== session.user.id)
+            : [...(n.notification_reads || []), { user_id: session.user.id }];
+          return { ...n, notification_reads: reads };
+        }
+        return n;
+      }));
+
+      window.dispatchEvent(new Event('notifications-updated'));
+    } catch (err) {
+      console.error('Error toggling notification read status:', err.message);
+    }
+  };
+
+  // Permanently delete/dismiss notification
+  const handleDeleteNotification = async (notif) => {
+    try {
+      if (notif.user_id === null) {
+        await supabase
+          .from('notification_reads')
+          .upsert({ user_id: session.user.id, notification_id: notif.id }, { onConflict: 'user_id,notification_id' });
+      } else {
+        await supabase
+          .from('notifications')
+          .delete()
+          .eq('id', notif.id);
+      }
+      setNotifications(prev => prev.filter(n => n.id !== notif.id));
+      window.dispatchEvent(new Event('notifications-updated'));
+    } catch (err) {
+      console.error('Error deleting notification:', err.message);
+    }
+  };
+
+  // Admin Actions: Change order status
+  const handleOrderStatusChange = async (orderId, newStatus) => {
+    try {
+      await supabase
+        .from('orders')
+        .update({ status: newStatus })
+        .eq('id', orderId);
+      setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
+    } catch (err) {
+      console.error(err.message);
+    }
+  };
+
+  // Admin Actions: Confirm / cancel bookings
+  const handleBookingStatusChange = async (bookingId, newStatus, clientUserId) => {
+    try {
+      await supabase
+        .from('bookings')
+        .update({ status: newStatus })
+        .eq('id', bookingId);
+      
+      setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, status: newStatus } : b));
+
+      // Notify user
+      await supabase
+        .from('notifications')
+        .insert({
+          user_id: clientUserId,
+          title: `Consultation ${newStatus.toUpperCase()}`,
+          message: `Your booking appointment has been marked as ${newStatus} by our Master Jeweler.`,
+          type: 'standard'
+        });
+    } catch (err) {
+      console.error(err.message);
+    }
+  };
+
+  // Admin Actions: Resolve issues
+  const handleIssueStatusChange = async (issueId, newStatus) => {
+    try {
+      await supabase
+        .from('issues')
+        .update({ status: newStatus })
+        .eq('id', issueId);
+      
+      setIssues(prev => prev.map(i => i.id === issueId ? { ...i, status: newStatus } : i));
+    } catch (err) {
+      console.error(err.message);
+    }
+  };
+
+  // Admin Actions: Upload dynamic product
+  const handleProductUpload = async (e) => {
+    e.preventDefault();
+    if (!newPdtName || !newPdtPrice || !newPdtDesc) return;
+
+    if (newPdtFiles.length > 6) {
+      alert("A maximum of 6 media files (photos or videos) can be attached.");
+      return;
+    }
+
+    setUploadLoading(true);
+
+    let imageUrl = '/diamond_ring_sketch.png'; // default fallback
+    let mediaUrls = [];
+
+    try {
+      if (newPdtFiles && newPdtFiles.length > 0) {
+        for (const file of newPdtFiles) {
+          const fileExt = file.name.split('.').pop();
+          const fileName = `${Math.random()}.${fileExt}`;
+          const filePath = `${fileName}`;
+
+          const { error: uploadError } = await supabase.storage
+            .from('product-images')
+            .upload(filePath, file);
+
+          if (uploadError) {
+            throw uploadError;
+          }
+          
+          // Get public URL
+          const { data } = supabase.storage
+            .from('product-images')
+            .getPublicUrl(filePath);
+          mediaUrls.push(data.publicUrl);
+        }
+        imageUrl = mediaUrls[0];
+      }
+
+      // Create product in database
+      const { data, error } = await supabase
+        .from('products')
+        .insert({
+          name: newPdtName,
+          price: parseFloat(newPdtPrice),
+          description: newPdtDesc,
+          specs: newPdtSpecs,
+          category: newPdtCategory,
+          image: imageUrl,
+          media: mediaUrls,
+          stock_status: 'available',
+          seller_id: session.user.id
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // Broadcast automated notification to notify users
+      await supabase
+        .from('notifications')
+        .insert({
+          title: 'New Design Manifested',
+          message: `The master artisans have unveiled a new design: "${newPdtName}" inside the ${newPdtCategory} catalog!`,
+          type: 'product_upload'
+        });
+
+      alert(`Successfully published "${newPdtName}" and created user alerts!`);
+      // Reset form
+      setNewPdtName('');
+      setNewPdtPrice('');
+      setNewPdtDesc('');
+      setNewPdtSpecs('');
+      setNewPdtFiles([]);
+      loadData();
+    } catch (err) {
+      console.error('Upload failed:', err.message);
+      alert('Product creation failed: ' + err.message);
+    } finally {
+      setUploadLoading(false);
+    }
+  };
+
+  // Admin Actions: Send Broadcast message
+  const handleSendBroadcast = async (e) => {
+    e.preventDefault();
+    if (!broadcastTitle || !broadcastMessage) return;
+    setBroadcastLoading(true);
+    try {
+      const { error } = await supabase
+        .from('notifications')
+        .insert({
+          title: broadcastTitle,
+          message: broadcastMessage,
+          type: 'broadcast'
+        });
+
+      if (error) throw error;
+
+      alert('Sitewide broadcast notification dispatched.');
+      setBroadcastTitle('');
+      setBroadcastMessage('');
+    } catch (err) {
+      console.error(err.message);
+      alert('Broadcast dispatch failed.');
+    } finally {
+      setBroadcastLoading(false);
+    }
+  };
+
+  // Admin Actions: Toggle showcase status (limit to 3)
+  const handleToggleShowcase = async (product, checked) => {
+    if (checked) {
+      const currentShowcaseCount = adminProducts.filter(p => p.showcase).length;
+      if (currentShowcaseCount >= 3) {
+        alert("Maximum limit of 3 showcased products reached. Please toggle off another product first to showcase this one.");
+        return;
+      }
+    }
+
+    try {
+      const { error } = await supabase
+        .from('products')
+        .update({ showcase: checked })
+        .eq('id', product.id);
+
+      if (error) throw error;
+      
+      // Update local state directly for responsive feedback
+      setAdminProducts(prev => prev.map(p => p.id === product.id ? { ...p, showcase: checked } : p));
+    } catch (err) {
+      console.error('Error toggling showcase:', err.message);
+      alert('Failed to toggle showcase: ' + err.message);
+    }
+  };
+
+  // Admin Actions: Start editing a product
+  const startEditProduct = (product) => {
+    setEditingProduct(product);
+    setEditPdtName(product.name || '');
+    setEditPdtPrice(product.price ? product.price.toString() : '');
+    setEditPdtSpecs(product.specs || '');
+    setEditPdtCategory(product.category || 'RINGS');
+    setEditPdtDesc(product.description || '');
+    setEditPdtFiles([]);
+    setExistingMedia(product.media || (product.image ? [product.image] : []));
+  };
+
+  // Admin Actions: Update product details
+  const handleProductUpdate = async (e) => {
+    e.preventDefault();
+    if (!editingProduct) return;
+
+    if (existingMedia.length + editPdtFiles.length > 6) {
+      alert("A maximum of 6 media files (photos or videos) can be attached in total.");
+      return;
+    }
+
+    setUploadLoading(true);
+
+    let newlyUploadedUrls = [];
+
+    try {
+      if (editPdtFiles && editPdtFiles.length > 0) {
+        for (const file of editPdtFiles) {
+          const fileExt = file.name.split('.').pop();
+          const fileName = `${Math.random()}.${fileExt}`;
+          const filePath = `${fileName}`;
+
+          const { error: uploadError } = await supabase.storage
+            .from('product-images')
+            .upload(filePath, file);
+
+          if (uploadError) throw uploadError;
+
+          const { data } = supabase.storage
+            .from('product-images')
+            .getPublicUrl(filePath);
+          newlyUploadedUrls.push(data.publicUrl);
+        }
+      }
+
+      const finalMedia = [...existingMedia, ...newlyUploadedUrls];
+      const imageUrl = finalMedia[0] || '/diamond_ring_sketch.png';
+
+      const { error } = await supabase
+        .from('products')
+        .update({
+          name: editPdtName,
+          price: parseFloat(editPdtPrice),
+          description: editPdtDesc,
+          specs: editPdtSpecs,
+          category: editPdtCategory,
+          image: imageUrl,
+          media: finalMedia
+        })
+        .eq('id', editingProduct.id);
+
+      if (error) throw error;
+
+      alert(`Successfully updated "${editPdtName}"!`);
+      setEditingProduct(null);
+      setEditPdtFiles([]);
+      setExistingMedia([]);
+      loadData();
+    } catch (err) {
+      console.error('Update failed:', err.message);
+      alert('Product update failed: ' + err.message);
+    } finally {
+      setUploadLoading(false);
+    }
+  };
+
+  // Admin Actions: Delete product
+  const handleDeleteProduct = async (productId) => {
+    if (!confirm('Are you sure you want to permanently delete this product?')) return;
+    try {
+      const { error } = await supabase
+        .from('products')
+        .delete()
+        .eq('id', productId);
+
+      if (error) throw error;
+      alert('Product deleted successfully.');
+      loadData();
+    } catch (err) {
+      console.error('Delete failed:', err.message);
+      alert('Product deletion failed: ' + err.message);
+    }
+  };
+
+  // CALCULATE ADMIN ANALYTICS METRICS (For dashboard tab)
+  const totalSales = orders.reduce((sum, o) => sum + (o.status !== 'cancelled' ? parseFloat(o.total_amount) : 0), 0);
+  const pendingBookings = bookings.filter(b => b.status === 'pending').length;
+  const openIssues = issues.filter(i => i.status !== 'resolved').length;
+  const activeProductsCount = 10; // Seed catalog default + seller uploads
+
+  // Mock sales tracking per month (for SVG chart)
+  const monthlySalesData = [
+    { month: 'Jan', amount: 48000 },
+    { month: 'Feb', amount: 56000 },
+    { month: 'Mar', amount: 82000 },
+    { month: 'Apr', amount: 65000 },
+    { month: 'May', amount: 110000 },
+    { month: 'Jun', amount: totalSales > 0 ? totalSales : 95000 }
+  ];
+
+  // Mock popular categories (for SVG Donut chart)
+  const popularCategories = [
+    { name: 'RINGS', percentage: 55, color: '#8c6239' },
+    { name: 'EARRINGS', percentage: 25, color: '#aa825d' },
+    { name: 'PENDANTS', percentage: 12, color: '#d3b293' },
+    { name: 'BRACELETS', percentage: 8, color: '#edd6c0' }
+  ];
+
+  // Mock wishlisted ranking items (for SVG horizontal progress)
+  const wishlistedItems = [
+    { name: 'Column Solitaire', count: 42 },
+    { name: 'Trilithon Pavilion', count: 34 },
+    { name: 'Solstice Pendant', count: 28 },
+    { name: 'Axis Solitaire', count: 19 }
+  ];
+
+  // RENDER ADMIN TABS
+  const renderAdminDashboard = () => (
+    <div className="admin-dashboard-view animate-fade">
+      <div className="metrics-grid">
+        <div className="metric-card">
+          <span className="metric-label">TOTAL WORKSHOP SALES</span>
+          <div className="metric-value">${totalSales.toLocaleString('en-US')}</div>
+          <span className="metric-sub">Cumulative order valuations</span>
+        </div>
+        <div className="metric-card">
+          <span className="metric-label">PENDING APPOINTMENTS</span>
+          <div className="metric-value">{pendingBookings}</div>
+          <span className="metric-sub">Awaiting confirmation</span>
+        </div>
+        <div className="metric-card">
+          <span className="metric-label">OPEN CLIENT ISSUES</span>
+          <div className="metric-value">{openIssues}</div>
+          <span className="metric-sub">Unresolved troubleshooting requests</span>
+        </div>
+      </div>
+
+      <div className="analytics-charts-grid">
+        {/* CHART 1: MONTHLY SALES DEVELOPMENT */}
+        <div className="chart-box">
+          <h3>Monthly Sales Development</h3>
+          <div className="chart-wrapper">
+            <svg viewBox="0 0 500 200" width="100%" height="100%">
+              <defs>
+                <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#8c6239" stopOpacity="0.3"/>
+                  <stop offset="100%" stopColor="#8c6239" stopOpacity="0.0"/>
+                </linearGradient>
+              </defs>
+              {/* Grid Lines */}
+              <line x1="40" y1="20" x2="480" y2="20" stroke="rgba(0,0,0,0.04)" strokeWidth="1"/>
+              <line x1="40" y1="70" x2="480" y2="70" stroke="rgba(0,0,0,0.04)" strokeWidth="1"/>
+              <line x1="40" y1="120" x2="480" y2="120" stroke="rgba(0,0,0,0.04)" strokeWidth="1"/>
+              <line x1="40" y1="170" x2="480" y2="170" stroke="rgba(0,0,0,0.08)" strokeWidth="1"/>
+              
+              {/* Curve Line & Gradient Area */}
+              <path 
+                d="M 50 170 C 100 150, 120 120, 150 110 C 200 90, 220 80, 250 50 C 300 100, 320 110, 350 90 C 400 60, 420 40, 470 30" 
+                fill="none" 
+                stroke="#8c6239" 
+                strokeWidth="2"
+              />
+              <path 
+                d="M 50 170 C 100 150, 120 120, 150 110 C 200 90, 220 80, 250 50 C 300 100, 320 110, 350 90 C 400 60, 420 40, 470 30 L 470 170 Z" 
+                fill="url(#chartGrad)"
+              />
+              
+              {/* Data points */}
+              <circle cx="50" cy="170" r="4" fill="#8c6239" />
+              <circle cx="150" cy="110" r="4" fill="#8c6239" />
+              <circle cx="250" cy="50" r="4" fill="#8c6239" />
+              <circle cx="350" cy="90" r="4" fill="#8c6239" />
+              <circle cx="470" cy="30" r="4" fill="#8c6239" />
+
+              {/* X Axis Labels */}
+              <text x="50" y="190" fontSize="10" fill="#999" textAnchor="middle">Jan</text>
+              <text x="150" y="190" fontSize="10" fill="#999" textAnchor="middle">Mar</text>
+              <text x="250" y="190" fontSize="10" fill="#999" textAnchor="middle">May</text>
+              <text x="350" y="190" fontSize="10" fill="#999" textAnchor="middle">Jul</text>
+              <text x="470" y="190" fontSize="10" fill="#999" textAnchor="middle">Sep</text>
+
+              {/* Y Axis Labels */}
+              <text x="30" y="23" fontSize="8" fill="#999" textAnchor="end">$120k</text>
+              <text x="30" y="73" fontSize="8" fill="#999" textAnchor="end">$80k</text>
+              <text x="30" y="123" fontSize="8" fill="#999" textAnchor="end">$40k</text>
+              <text x="30" y="173" fontSize="8" fill="#999" textAnchor="end">$0</text>
+            </svg>
+          </div>
+        </div>
+
+        {/* CHART 2: POPULAR CATEGORIES */}
+        <div className="chart-box category-donut-box">
+          <h3>Popular Categories</h3>
+          <div className="chart-donut-wrapper" style={{ display: 'flex', gap: '2rem', alignItems: 'center' }}>
+            <svg viewBox="0 0 200 200" width="130" height="130">
+              {/* Donut sectors */}
+              <circle cx="100" cy="100" r="70" fill="none" stroke="#eee" strokeWidth="20" />
+              <circle 
+                cx="100" 
+                cy="100" 
+                r="70" 
+                fill="none" 
+                stroke="#8c6239" 
+                strokeWidth="20" 
+                strokeDasharray="241 439" 
+                strokeDashoffset="0"
+                transform="rotate(-90 100 100)"
+              />
+              <circle 
+                cx="100" 
+                cy="100" 
+                r="70" 
+                fill="none" 
+                stroke="#aa825d" 
+                strokeWidth="20" 
+                strokeDasharray="110 439" 
+                strokeDashoffset="-241"
+                transform="rotate(-90 100 100)"
+              />
+              <circle 
+                cx="100" 
+                cy="100" 
+                r="70" 
+                fill="none" 
+                stroke="#d3b293" 
+                strokeWidth="20" 
+                strokeDasharray="53 439" 
+                strokeDashoffset="-351"
+                transform="rotate(-90 100 100)"
+              />
+              <circle 
+                cx="100" 
+                cy="100" 
+                r="70" 
+                fill="none" 
+                stroke="#edd6c0" 
+                strokeWidth="20" 
+                strokeDasharray="35 439" 
+                strokeDashoffset="-404"
+                transform="rotate(-90 100 100)"
+              />
+            </svg>
+            <div className="donut-legend" style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', flex: '1' }}>
+              {popularCategories.map((cat, idx) => (
+                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', fontWeight: '600' }}>
+                  <span style={{ width: '10px', height: '10px', backgroundColor: cat.color, borderRadius: '50%', display: 'inline-block' }}></span>
+                  <span style={{ color: '#444' }}>{cat.name} ({cat.percentage}%)</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* CHART 3: WISHLISTED RANKING */}
+        <div className="chart-box wishlist-ranks-box" style={{ gridColumn: '1 / -1' }}>
+          <h3>Most Curated (Wishlisted) Items</h3>
+          <div className="horizontal-ranks-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem', marginTop: '1rem' }}>
+            {wishlistedItems.map((item, idx) => (
+              <div key={idx} className="rank-item-row" style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: '700' }}>
+                  <span>{item.name}</span>
+                  <span style={{ color: '#8c6239' }}>{item.count} curations</span>
+                </div>
+                <div style={{ height: '6px', backgroundColor: '#f2f2f2', width: '100%' }}>
+                  <div style={{ height: '100%', backgroundColor: '#8c6239', width: `${(item.count / 50) * 100}%`, transition: 'width 1s ease' }}></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderAdminUpload = () => (
+    <form className="admin-form-view animate-fade" onSubmit={handleProductUpload}>
+      <h3>Publish New Design Blueprint</h3>
+      <div className="form-grid">
+        <div className="input-group">
+          <label>DESIGN NAME</label>
+          <input type="text" placeholder="e.g. Column Solitaire" value={newPdtName} onChange={(e) => setNewPdtName(e.target.value)} required />
+        </div>
+        <div className="input-group">
+          <label>BASE PRICE ($)</label>
+          <input type="number" placeholder="8400" value={newPdtPrice} onChange={(e) => setNewPdtPrice(e.target.value)} required />
+        </div>
+        <div className="input-group">
+          <label>SPECS LABEL</label>
+          <input type="text" placeholder="e.g. 18K ROSE GOLD • 1.5CT EMERALD CUT" value={newPdtSpecs} onChange={(e) => setNewPdtSpecs(e.target.value)} />
+        </div>
+        <div className="input-group">
+          <label>CATELOG CATEGORY</label>
+          <select value={newPdtCategory} onChange={(e) => setNewPdtCategory(e.target.value)}>
+            <option value="RINGS">RINGS</option>
+            <option value="EARRINGS">EARRINGS</option>
+            <option value="PENDANTS">PENDANTS</option>
+            <option value="BRACELETS">BRACELETS</option>
+          </select>
+        </div>
+        <div className="input-group full-width">
+          <label>DESIGN NARRATIVE DESCRIPTION</label>
+          <textarea placeholder="Describe the structural and gothic parameters of this design..." value={newPdtDesc} onChange={(e) => setNewPdtDesc(e.target.value)} required />
+        </div>
+        <div className="input-group full-width file-upload">
+          <label>ATTACH SCHEMATIC PHOTOS & VIDEOS (MAX 6)</label>
+          <input 
+            type="file" 
+            accept="image/*,video/*" 
+            multiple 
+            onChange={(e) => {
+              const files = Array.from(e.target.files);
+              if (newPdtFiles.length + files.length > 6) {
+                alert("A maximum of 6 files in total is allowed.");
+                return;
+              }
+              setNewPdtFiles(prev => [...prev, ...files]);
+            }} 
+          />
+          <p className="help-text">Select up to 6 image or video files. The first file will be the primary product cover image.</p>
+          
+          {newPdtFiles.length > 0 && (
+            <div className="selected-files-preview-list" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '1rem', marginTop: '1.5rem' }}>
+              {newPdtFiles.map((file, index) => {
+                const isVideo = file.type.startsWith('video/');
+                const previewUrl = isVideo ? null : URL.createObjectURL(file);
+                return (
+                  <div key={index} className="file-preview-card" style={{ border: '1px solid rgba(0,0,0,0.08)', padding: '0.8rem', background: '#faf9f6', display: 'flex', flexDirection: 'column', gap: '0.5rem', position: 'relative' }}>
+                    <button 
+                      type="button" 
+                      onClick={() => setNewPdtFiles(prev => prev.filter((_, i) => i !== index))}
+                      style={{ position: 'absolute', top: '4px', right: '4px', background: 'rgba(217, 83, 79, 0.1)', color: '#d9534f', border: 'none', borderRadius: '50%', width: '20px', height: '20px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: '700' }}
+                      title="Remove file"
+                    >
+                      ×
+                    </button>
+                    <div style={{ height: '70px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', overflow: 'hidden' }}>
+                      {isVideo ? (
+                        <div style={{ color: '#8c6239', textAlign: 'center' }}>
+                          <i className="ph ph-video-camera" style={{ fontSize: '1.8rem' }}></i>
+                          <div style={{ fontSize: '0.55rem', fontWeight: '700', marginTop: '0.2rem' }}>VIDEO</div>
+                        </div>
+                      ) : (
+                        <img src={previewUrl} alt={file.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      )}
+                    </div>
+                    <span style={{ fontSize: '0.6rem', color: '#666', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '100%' }}>{file.name}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+      <button type="submit" className="btn-primary-auth" disabled={uploadLoading}>
+        {uploadLoading ? 'UPLOADING BLUEPRINT...' : 'PUBLISH AND BROADCAST'}
+      </button>
+    </form>
+  );
+
+  const renderAdminOrders = () => (
+    <div className="admin-list-view animate-fade">
+      <h3>Active Client Orders</h3>
+      {orders.length === 0 ? (
+        <p className="no-data">No active client orders registered.</p>
+      ) : (
+        <div className="orders-list">
+          {orders.map((order) => {
+            const hasCustom = order.order_items?.some(i => i.customizations && i.customizations.length > 0);
+            return (
+              <div key={order.id} className={`order-card-wrapper ${expandedOrderId === order.id ? 'expanded' : ''}`}>
+                <div className="order-summary-card" onClick={() => setExpandedOrderId(prev => prev === order.id ? null : order.id)}>
+                  <div className="order-meta">
+                    <span className="order-id">ORD-{order.id.substring(0, 8).toUpperCase()}</span>
+                    <span className="order-date">{new Date(order.created_at).toLocaleDateString()}</span>
+                  </div>
+                  <div className="client-meta">
+                    <label>CLIENT email</label>
+                    <span>{order.profile?.email}</span>
+                  </div>
+                  <div className="total-meta">
+                    <label>INVESTMENT</label>
+                    <span className="amount">${parseFloat(order.total_amount).toLocaleString()}</span>
+                  </div>
+                  <div className="status-meta">
+                    <label>STATUS</label>
+                    <select 
+                      value={order.status} 
+                      onClick={(e) => e.stopPropagation()} 
+                      onChange={(e) => handleOrderStatusChange(order.id, e.target.value)}
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="shipped">Shipped</option>
+                      <option value="delivered">Delivered</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+                  </div>
+                  <div className="tags-meta">
+                    {hasCustom && <span className="custom-badge">CUSTOM ORDER</span>}
+                    <i className={`ph ph-caret-down expand-icon ${expandedOrderId === order.id ? 'open' : ''}`}></i>
+                  </div>
+                </div>
+
+                {expandedOrderId === order.id && (
+                  <div className="order-expanded-details animate-fade">
+                    <div className="items-header">ORDER PRODUCTS</div>
+                    <div className="items-list">
+                      {order.order_items?.map((item) => (
+                        <div key={item.id} className="order-detail-item">
+                          <img src={item.product?.image} alt={item.product?.name} onError={(e) => { e.target.src = '/collection_render.png'; }} />
+                          <div className="item-details">
+                            <h4>{item.product?.name}</h4>
+                            <p>{item.product?.specs || 'Bespoke parameters'}</p>
+                            <span>Quantity: {item.quantity} × ${parseFloat(item.price_at_purchase).toLocaleString()}</span>
+                          </div>
+                          
+                          {/* COLLAPSED CUSTOM DETAILS FOR CUSTOM ORDERS */}
+                          {item.customizations && item.customizations.length > 0 && (
+                            <div className="item-customization-specs">
+                              <span className="label"><i className="ph ph-wrench"></i> CUSTOM BLUEPRINT SPECIFICATIONS</span>
+                              <div className="specs-grid">
+                                <div><label>Foundation:</label> <span>{item.customizations[0].foundation}</span></div>
+                                <div><label>Geometry:</label> <span>{item.customizations[0].geometry}</span></div>
+                                <div><label>Metal:</label> <span>{item.customizations[0].primary_metal}</span></div>
+                                <div><label>Template:</label> <span>{item.customizations[0].template}</span></div>
+                                <div className="full-row"><label>Client narrative:</label> <p>"{item.customizations[0].narrative}"</p></div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    
+                    <div className="shipping-details">
+                      <label>SHIPPING DESTINATION</label>
+                      <p>{order.shipping_address}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
+  const renderAdminBookings = () => (
+    <div className="admin-list-view animate-fade">
+      <h3>Requested Consultations</h3>
+      {bookings.length === 0 ? (
+        <p className="no-data">No consultation sessions booked yet.</p>
+      ) : (
+        <div className="data-table-wrapper">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Client Name</th>
+                <th>Format Type</th>
+                <th>Booking Date</th>
+                <th>Time Slot</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {bookings.map((booking) => (
+                <tr key={booking.id}>
+                  <td>
+                    <strong>{booking.profile?.name || 'Valued Client'}</strong>
+                    <span className="sub">{booking.profile?.email}</span>
+                  </td>
+                  <td>{booking.type === 'atelier_visit' ? 'Showroom Visit' : 'Digital Zoom'}</td>
+                  <td>{new Date(booking.booking_date).toLocaleDateString()}</td>
+                  <td>{booking.booking_time}</td>
+                  <td><span className={`status-pill ${booking.status}`}>{booking.status}</span></td>
+                  <td>
+                    {booking.status === 'pending' && (
+                      <div className="action-buttons" style={{ display: 'flex', gap: '0.5rem' }}>
+                        <button className="confirm" onClick={() => handleBookingStatusChange(booking.id, 'confirmed', booking.user_id)}>CONFIRM</button>
+                        <button className="cancel" onClick={() => handleBookingStatusChange(booking.id, 'cancelled', booking.user_id)}>DECLINE</button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderAdminIssues = () => (
+    <div className="admin-list-view animate-fade">
+      <h3>Active Customer Issues</h3>
+      {issues.length === 0 ? (
+        <p className="no-data">No reported issues currently open.</p>
+      ) : (
+        <div className="issues-list">
+          {issues.map((issue) => (
+            <div key={issue.id} className={`issue-card ${issue.status}`}>
+              <header className="issue-card-header">
+                <div>
+                  <span className="issue-status-badge">{issue.status}</span>
+                  <h4>{issue.title}</h4>
+                </div>
+                <div className="issue-actions">
+                  <select 
+                    value={issue.status} 
+                    onChange={(e) => handleIssueStatusChange(issue.id, e.target.value)}
+                  >
+                    <option value="open">Open</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="resolved">Resolved</option>
+                  </select>
+                </div>
+              </header>
+              <p className="issue-description">"{issue.description}"</p>
+              <footer className="issue-card-footer">
+                <span>Client: {issue.profile?.email}</span>
+                <span>Report Reference: {issue.id.substring(0,8).toUpperCase()}</span>
+              </footer>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  const renderAdminBroadcast = () => (
+    <form className="admin-form-view animate-fade" onSubmit={handleSendBroadcast}>
+      <h3>Dispatch Sitewide Broadcast Announcement</h3>
+      <p className="intro">Sends an instant push notification alert to all registered profiles currently logged in.</p>
+      <div className="form-grid">
+        <div className="input-group full-width">
+          <label>ANNOUNCEMENT TITLE</label>
+          <input type="text" placeholder="e.g. Atelier Summer Lockout Period" value={broadcastTitle} onChange={(e) => setBroadcastTitle(e.target.value)} required />
+        </div>
+        <div className="input-group full-width">
+          <label>BROADCAST MESSAGE TEXT</label>
+          <textarea placeholder="Write announcement details..." value={broadcastMessage} onChange={(e) => setBroadcastMessage(e.target.value)} required />
+        </div>
+      </div>
+      <button type="submit" className="btn-primary-auth" disabled={broadcastLoading}>
+        {broadcastLoading ? 'DISPATCHING...' : 'DISPATCH BROADCAST'}
+      </button>
+    </form>
+  );
+
+  const renderAdminProducts = () => (
+    <div className="admin-list-view animate-fade">
+      <div className="section-header" style={{ border: 'none', padding: '0', marginBottom: '2rem' }}>
+        <h3>Design Blueprints & Showcase</h3>
+        <p className="no-data" style={{ fontStyle: 'normal', color: '#666', marginTop: '0.5rem' }}>
+          Manage the active product catalog. Mark exactly 3 designs as featured showcase items for "The Master's Archive" vault.
+        </p>
+      </div>
+
+      {adminProducts.length === 0 ? (
+        <p className="no-data">No product blueprints registered. Upload one to start.</p>
+      ) : (
+        <div className="data-table-wrapper">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Specs & Description</th>
+                <th>Price</th>
+                <th style={{ textAlign: 'center' }}>Showcase (Max 3)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {adminProducts.map((pdt) => (
+                <tr key={pdt.id}>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+                      <div style={{ width: '60px', height: '60px', overflow: 'hidden', border: '1px solid rgba(0,0,0,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#faf9f6', flexShrink: 0 }}>
+                        <img src={pdt.image} alt={pdt.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/collection_render.png'; }} />
+                      </div>
+                      <strong>{pdt.name}</strong>
+                    </div>
+                  </td>
+                  <td><span className="notif-type-tag">{pdt.category}</span></td>
+                  <td>
+                    <div style={{ fontSize: '0.8rem', color: '#666', fontWeight: '500' }}>{pdt.specs || 'N/A'}</div>
+                    <p style={{ fontSize: '0.75rem', color: '#888', margin: '0.3rem 0 0 0', maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {pdt.description}
+                    </p>
+                  </td>
+                  <td><strong>${parseFloat(pdt.price).toLocaleString()}</strong></td>
+                  <td style={{ textAlign: 'center' }}>
+                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                      <label className="switch-toggle-wrapper" style={{ position: 'relative', display: 'inline-block', width: '48px', height: '24px' }}>
+                        <input 
+                          type="checkbox" 
+                          checked={pdt.showcase} 
+                          onChange={(e) => handleToggleShowcase(pdt, e.target.checked)}
+                          style={{ opacity: 0, width: 0, height: 0 }}
+                        />
+                        <span className={`switch-slider ${pdt.showcase ? 'active' : ''}`} style={{
+                          position: 'absolute',
+                          cursor: 'pointer',
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          backgroundColor: pdt.showcase ? '#8c6239' : '#ccc',
+                          transition: '.4s',
+                          borderRadius: '24px'
+                        }}>
+                          <span className="switch-knob" style={{
+                            position: 'absolute',
+                            content: '""',
+                            height: '16px',
+                            width: '16px',
+                            left: pdt.showcase ? '28px' : '4px',
+                            bottom: '4px',
+                            backgroundColor: 'white',
+                            transition: '.4s',
+                            borderRadius: '50%'
+                          }}></span>
+                        </span>
+                      </label>
+                    </div>
+                  </td>
+                  <td>
+                    <div className="action-buttons" style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button className="confirm" style={{ background: '#f5f5f5', color: '#1a1a1a' }} onClick={() => startEditProduct(pdt)}>EDIT</button>
+                      <button className="cancel" style={{ background: 'rgba(217, 83, 79, 0.08)', color: '#d9534f' }} onClick={() => handleDeleteProduct(pdt.id)}>DELETE</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+
+  // CLIENT LAYOUT VIEWS
+  const renderClientLayout = () => {
+    if (activeTab === 'notifications') {
+      return (
+        <div className="client-notifications-tab animate-fade">
+          <header className="notifications-tab-header">
+            <span className="notifications-overline">SYSTEM DISPATCHES</span>
+            <h2>Atelier Alerts & Inbox</h2>
+            <p className="notifications-subtitle">Review, archive, and manage official transmissions regarding design updates, orders, and curations.</p>
+          </header>
+          
+          {notifications.length === 0 ? (
+            <div className="no-notifs">
+              <i className="ph ph-compass-draw"></i>
+              <p>No transmissions currently registered under this identity.</p>
+            </div>
+          ) : (
+            <div className="notifs-list">
+              {notifications.map(n => {
+                const isRead = n.notification_reads?.some(r => r.user_id === session.user.id);
+                return (
+                  <div key={n.id} className={`notif-card ${n.type} ${isRead ? 'read' : 'unread'}`}>
+                    <div className="notif-read-checkbox-wrapper">
+                      <input 
+                        type="checkbox" 
+                        id={`notif-check-${n.id}`}
+                        checked={!!isRead} 
+                        onChange={() => handleToggleRead(n, isRead)} 
+                        title="Toggle Read / Unread Status"
+                      />
+                    </div>
+                    <div className="notif-content" onClick={() => handleToggleRead(n, isRead)} style={{ cursor: 'pointer' }}>
+                      <div className="notif-meta-row">
+                        <span className="notif-type-tag">{n.type.toUpperCase()}</span>
+                        <span className="notif-date">{new Date(n.created_at).toLocaleDateString()} at {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                      </div>
+                      <h4>{n.title}</h4>
+                      <p>{n.message}</p>
+                    </div>
+                    <button className="btn-dismiss-trash" onClick={() => handleDeleteNotification(n)} title="Delete Notification">
+                      <i className="ph ph-trash"></i>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const completionScore = (() => {
+      let score = 0;
+      if (profile?.name) score += 25;
+      if (profile?.phone) score += 25;
+      if (profile?.birthday) score += 25;
+      if (profile?.avatar_url) score += 25;
+      return score;
+    })();
+
+    return (
+      <div className="profile-container animate-fade">
+        <div className="profile-main-content">
+          {/* HIDDEN FILE INPUT FOR INSTANT UPLOAD */}
+          <input 
+            type="file" 
+            ref={avatarInputRef} 
+            style={{ display: 'none' }} 
+            accept="image/*" 
+            onChange={handleDirectAvatarUpload} 
+          />
+
+          {/* DOSSIER HEADER SUMMARY CARD */}
+          <div className="dossier-summary-card">
+            {/* AVATAR WITH INTERACTIVE HOVER */}
+            <div className="dossier-avatar-container" onClick={() => avatarInputRef.current?.click()}>
+              <div className="dossier-avatar-wrapper">
+                {profile?.avatar_url ? (
+                  <img src={profile.avatar_url} alt={profile.name || 'Client Portrait'} className="dossier-avatar-img" />
+                ) : (
+                  <div className="dossier-avatar-placeholder">
+                    <i className="ph ph-user-focus"></i>
+                    <span>ADD PORTRAIT</span>
+                  </div>
+                )}
+                <div className="avatar-hover-overlay">
+                  <i className="ph ph-camera"></i>
+                  <span>UPLOAD</span>
+                </div>
+              </div>
+              <button className="edit-avatar-icon-btn" title="Upload Portrait" onClick={(e) => { e.stopPropagation(); avatarInputRef.current?.click(); }}>
+                <i className="ph ph-pencil-simple-line"></i>
+              </button>
+            </div>
+
+            {/* BRIEF & COMPLETION METRICS */}
+            <div className="dossier-brief-container">
+              <div className="dossier-brief-header">
+                <div className="dossier-meta-info">
+                  <span className="dossier-tag">CLIENT IDENTITY DOSSIER</span>
+                  <h2 className="dossier-name-heading">
+                    {profile?.name || 'Valued Client'}
+                    <button className="edit-dossier-inline-btn" onClick={() => setIsEditingProfile(prev => !prev)} title="Edit Profile Details">
+                      <i className={isEditingProfile ? "ph ph-x-circle" : "ph ph-note-pencil"}></i>
+                    </button>
+                  </h2>
+                  <span className="dossier-email">{profile?.email}</span>
+                </div>
+
+                {/* COMPLETION GAUGE */}
+                <div className="completion-gauge-wrapper">
+                  <div className="completion-percentage">{completionScore}%</div>
+                  <span className="completion-label">DOSSIER COMPLETION</span>
+                </div>
+              </div>
+
+              {/* PROGRESS BAR & CHECKLIST */}
+              <div className="completion-progress-section">
+                <div className="progress-track">
+                  <div className="progress-bar" style={{ width: `${completionScore}%` }}></div>
+                </div>
+                <div className="completion-checklist">
+                  <div className={`check-item ${profile?.name ? 'done' : ''}`}>
+                     <i className={profile?.name ? "ph ph-check-circle" : "ph ph-circle"}></i>
+                     <span>LEGAL NAME</span>
+                  </div>
+                  <div className={`check-item ${profile?.phone ? 'done' : ''}`}>
+                     <i className={profile?.phone ? "ph ph-check-circle" : "ph ph-circle"}></i>
+                     <span>PHONE LINE</span>
+                  </div>
+                  <div className={`check-item ${profile?.birthday ? 'done' : ''}`}>
+                     <i className={profile?.birthday ? "ph ph-check-circle" : "ph ph-circle"}></i>
+                     <span>NATAL ANNIVERSARY</span>
+                  </div>
+                  <div className={`check-item ${profile?.avatar_url ? 'done' : ''}`}>
+                     <i className={profile?.avatar_url ? "ph ph-check-circle" : "ph ph-circle"}></i>
+                     <span>PORTRAIT AVATAR</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* PERSONAL INFORMATION DETAILS OR FORM */}
+          <section className="dossier-section">
+            <div className="section-header">
+              <h2 className="section-title">Personal Details</h2>
+              <button className="edit-btn" onClick={() => setIsEditingProfile(prev => !prev)}>
+                {isEditingProfile ? 'CANCEL' : 'EDIT FIELDS'}
+              </button>
+            </div>
+            
+            {isEditingProfile ? (
+              <form className="edit-profile-form" onSubmit={handleProfileSave}>
+                <div className="info-grid">
+                  <div className="info-box input">
+                    <label>LEGAL NAME</label>
+                    <input type="text" value={personalName} onChange={(e) => setPersonalName(e.target.value)} required />
+                  </div>
+                  <div className="info-box input">
+                    <label>ATELIER ID (EMAIL)</label>
+                    <input type="email" value={profile?.email || ''} disabled style={{ opacity: 0.5 }} />
+                  </div>
+                  <div className="info-box input">
+                    <label>CONTACT PHONE</label>
+                    <input type="text" value={personalPhone} onChange={(e) => setPersonalPhone(e.target.value)} />
+                  </div>
+                  <div className="info-box input">
+                    <label>NATAL ANNIVERSARY</label>
+                    <input type="text" value={personalBirthday} onChange={(e) => setPersonalBirthday(e.target.value)} placeholder="September 14, 1992" />
+                  </div>
+                </div>
+                <button type="submit" className="btn-save" disabled={saveLoading}>
+                  {saveLoading ? 'SAVING SCHEMATICS...' : 'SAVE DOSSIER'}
+                </button>
+              </form>
+            ) : (
+              <div className="info-grid">
+                <div className="info-box clickable-info" onClick={() => setIsEditingProfile(true)}>
+                  <label>LEGAL NAME</label>
+                  <div className="value">
+                    <span>{profile?.name || 'Valued Client'}</span>
+                    <i className="ph ph-note-pencil edit-icon-hint"></i>
+                  </div>
+                </div>
+                <div className="info-box">
+                  <label>EMAIL ADDRESS</label>
+                  <div className="value">{profile?.email}</div>
+                </div>
+                <div className="info-box clickable-info" onClick={() => setIsEditingProfile(true)}>
+                  <label>CONTACT PHONE</label>
+                  <div className="value">
+                    <span>{profile?.phone || 'None Registered'}</span>
+                    <i className="ph ph-note-pencil edit-icon-hint"></i>
+                  </div>
+                </div>
+                <div className="info-box clickable-info" onClick={() => setIsEditingProfile(true)}>
+                  <label>NATAL ANNIVERSARY</label>
+                  <div className="value">
+                    <span>{profile?.birthday || 'None Registered'}</span>
+                    <i className="ph ph-note-pencil edit-icon-hint"></i>
+                  </div>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* SECURED DESTINATIONS */}
+          <section className="dossier-section animate-fade">
+            <div className="section-header">
+              <h2 className="section-title">Secured Destinations</h2>
+              <button className="add-btn" onClick={() => setShowAddressForm(prev => !prev)}>
+                <i className="ph ph-plus"></i>
+              </button>
+            </div>
+
+            {showAddressForm && (
+              <form onSubmit={handleAddAddress} style={{ background: '#fafafa', padding: '2rem', border: '1px solid rgba(0,0,0,0.05)', marginBottom: '2.5rem' }}>
+                <div className="info-grid" style={{ marginBottom: '1.5rem' }}>
+                  <div className="info-box input">
+                    <label>ADDRESS LABEL (E.G., HOME / OFFICE)</label>
+                    <input type="text" value={addrLabel} onChange={(e) => setAddrLabel(e.target.value)} placeholder="LONDON RESIDENCE" required />
+                  </div>
+                  <div className="info-box input">
+                    <label>POSTAL / ZIP CODE</label>
+                    <input type="text" value={addrPostal} onChange={(e) => setAddrPostal(e.target.value)} placeholder="SW1X 8PG" required />
+                  </div>
+                  <div className="info-box input" style={{ gridColumn: '1 / -1' }}>
+                    <label>ADDRESS LINE 1</label>
+                    <input type="text" value={addrLine1} onChange={(e) => setAddrLine1(e.target.value)} placeholder="42 Belgrave Square" required />
+                  </div>
+                  <div className="info-box input" style={{ gridColumn: '1 / -1' }}>
+                    <label>ADDRESS LINE 2 (OPTIONAL)</label>
+                    <input type="text" value={addrLine2} onChange={(e) => setAddrLine2(e.target.value)} placeholder="Knightsbridge" />
+                  </div>
+                  <div className="info-box input">
+                    <label>CITY</label>
+                    <input type="text" value={addrCity} onChange={(e) => setAddrCity(e.target.value)} placeholder="London" required />
+                  </div>
+                  <div className="info-box input">
+                    <label>COUNTRY</label>
+                    <input type="text" value={addrCountry} onChange={(e) => setAddrCountry(e.target.value)} required />
+                  </div>
+                </div>
+                <button type="submit" className="btn-save" disabled={addrLoading}>
+                  {addrLoading ? 'REGISTERING...' : 'REGISTER ADDRESS'}
+                </button>
+              </form>
+            )}
+
+            {shippingAddresses.length === 0 ? (
+              <p className="no-orders-msg" style={{ marginBottom: '2.5rem' }}>No shipping destinations registered.</p>
+            ) : (
+              <div className="destinations-grid animate-fade" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', marginBottom: '4rem' }}>
+                {shippingAddresses.map(addr => (
+                  <div key={addr.id} className={`destination-card ${addr.is_primary ? 'primary' : ''}`} style={{ border: addr.is_primary ? '1px solid rgba(140, 98, 57, 0.2)' : '1px solid rgba(0,0,0,0.05)', padding: '2rem', background: '#fff', position: 'relative' }}>
+                    {addr.is_primary && <div className="card-tag" style={{ position: 'absolute', top: '1rem', right: '1rem', fontSize: '0.55rem', letterSpacing: '0.05em', fontWeight: '700', color: '#8c6239', background: 'rgba(140, 98, 57, 0.05)', padding: '0.3rem 0.6rem' }}>PRIMARY</div>}
+                    <div className="dest-header" style={{ display: 'flex', alignItems: 'center', gap: '1rem', fontSize: '0.7rem', letterSpacing: '0.1em', fontWeight: '700', color: '#999', marginBottom: '1.5rem' }}>
+                      <i className="ph ph-house"></i>
+                      <span>{addr.label.toUpperCase()}</span>
+                    </div>
+                    <p style={{ fontSize: '0.9rem', lineHeight: '1.8', color: '#444', fontWeight: '500' }}>
+                      {addr.address_line1}<br />
+                      {addr.address_line2 && <>{addr.address_line2}<br /></>}
+                      {addr.city}, {addr.postal_code}<br />
+                      {addr.country}
+                    </p>
+                    <button onClick={() => handleDeleteAddress(addr.id)} style={{ color: '#d9534f', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', marginTop: '1.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <i className="ph ph-trash"></i> DELETE
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* ORDER HISTORY SCREEN WITH REPORT ISSUE */}
+          <section className="dossier-section">
+            <div className="section-header">
+              <h2 className="section-title">Order History & Archives</h2>
+            </div>
+            {orders.length === 0 ? (
+              <p className="no-orders-msg">No structural archives under this account.</p>
+            ) : (
+              <div className="orders-history-list">
+                {orders.map(order => (
+                  <div key={order.id} className="client-order-card">
+                    <div className="order-header-row">
+                      <div>
+                        <span className="order-hash">ORD-{order.id.substring(0,8).toUpperCase()}</span>
+                        <span className="order-date">{new Date(order.created_at).toLocaleDateString()}</span>
+                      </div>
+                      <div>
+                        <span className="amount-payed">${parseFloat(order.total_amount).toLocaleString()}</span>
+                        <span className={`status-pill ${order.status}`}>{order.status}</span>
+                      </div>
+                    </div>
+                    
+                    <div className="order-products-listing">
+                      {order.order_items?.map(item => (
+                        <div key={item.id} className="order-product-row">
+                          <img src={item.product?.image} alt={item.product?.name} onError={(e) => { e.target.src = '/collection_render.png'; }} />
+                          <div className="pdt-specs-col">
+                            <h4>{item.product?.name}</h4>
+                            <p>{item.product?.specs || 'Bespoke Blueprint'}</p>
+                            <span>Quantity: {item.quantity}</span>
+                          </div>
+                          
+                          {/* REPORT ISSUE BUTTON */}
+                          {order.status === 'delivered' && (
+                            <button className="btn-report-issue" onClick={() => openReportModal(item)}>
+                              <i className="ph ph-warning-circle"></i> REPORT ISSUE
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <aside className="profile-sidebar">
+          {/* MEMBER CARD */}
+          <div className="member-card">
+            <div className="card-grid-bg"></div>
+            <header className="member-header">
+              <span className="status-label">STATUS: ATELIER MEMBER</span>
+              <i className="ph ph-diamond member-logo"></i>
+            </header>
+            <h3 className="member-title">Atelier<br />Member</h3>
+            <div className="induction-box">
+              <label>INDUCTION DATE</label>
+              <div className="date">{new Date(profile?.created_at).toLocaleDateString()}</div>
+            </div>
+            <div className="member-preview">
+              <img src={profile?.avatar_url || "/profile/dossier_sketch.png"} alt="Membership Perk" onError={(e) => { e.target.src = "/profile/dossier_sketch.png"; }} />
+            </div>
+            <button className="btn-signout" onClick={async () => { await supabase.auth.signOut(); navigate('/'); }} style={{ borderTop: '1px solid rgba(255,255,255,0.1)', color: '#d9534f', fontSize: '0.65rem', padding: '1rem 0', width: '100%', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: '700', cursor: 'pointer', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+              <i className="ph ph-sign-out"></i> SIGN OUT OF ATELIER
+            </button>
+          </div>
+
+          {/* CURATORIAL PREFERENCES */}
+          <div className="preferences-card animate-fade">
+            <h3>Curatorial Preferences</h3>
+            <div className="pref-options-list">
+              <div className="pref-option">
+                <input 
+                  type="checkbox" 
+                  id="pref-early-access" 
+                  checked={profile?.pref_early_access ?? true} 
+                  onChange={(e) => handlePreferenceChange('pref_early_access', e.target.checked)} 
+                />
+                <div className="pref-details">
+                  <label htmlFor="pref-early-access">Early Access to Private Collections</label>
+                  <p>Be notified first when the master jeweler releases bespoke & limited run items.</p>
+                </div>
+              </div>
+
+              <div className="pref-option">
+                <input 
+                  type="checkbox" 
+                  id="pref-gazette" 
+                  checked={profile?.pref_gazette ?? true} 
+                  onChange={(e) => handlePreferenceChange('pref_gazette', e.target.checked)} 
+                />
+                <div className="pref-details">
+                  <label htmlFor="pref-gazette">Monthly Curated Style Gazette</label>
+                  <p>Receive direct dispatchments detailing architectural inspirations and sketches.</p>
+                </div>
+              </div>
+
+              <div className="pref-option">
+                <input 
+                  type="checkbox" 
+                  id="pref-artisan-announcements" 
+                  checked={profile?.pref_artisan_announcements ?? false} 
+                  onChange={(e) => handlePreferenceChange('pref_artisan_announcements', e.target.checked)} 
+                />
+                <div className="pref-details">
+                  <label htmlFor="pref-artisan-announcements">Third-Party Artisan Announcements</label>
+                  <p>Occasional messages regarding companion exhibitions and atelier events.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    );
+  };
 
   return (
     <div className="profile-page">
@@ -14,156 +1675,251 @@ const Profile = () => {
         <div className="dot-pattern"></div>
       </div>
 
-      <header className="profile-header animate-fade">
-        <div className="header-overline">PROFILE / TECHNICAL OVERVIEW</div>
-        <h1 className="profile-title">Client Dossier</h1>
-      </header>
+      {isAdmin && (
+        <header className="profile-header animate-fade">
+          <div className="header-overline">ADMINISTRATIVE CONTROL PORTAL</div>
+          <h1 className="profile-title">Atelier Portal</h1>
+        </header>
+      )}
 
-      <main className="profile-container animate-fade">
-        <div className="profile-main-content">
-          {/* PERSONAL INFORMATION */}
-          <section className="dossier-section">
-            <div className="section-header">
-              <h2 className="section-title">Personal Information</h2>
-              <button className="edit-btn">EDIT FIELDS</button>
-            </div>
-            <div className="info-grid">
-              <div className="info-box">
-                <label>LEGAL NAME</label>
-                <div className="value">{personalInfo.name}</div>
-              </div>
-              <div className="info-box">
-                <label>EMAIL ADDRESS</label>
-                <div className="value">{personalInfo.email}</div>
-              </div>
-              <div className="info-box">
-                <label>CONTACT FREQUENCY</label>
-                <div className="value">{personalInfo.phone}</div>
-              </div>
-              <div className="info-box">
-                <label>NATAL ANNIVERSARY</label>
-                <div className="value">{personalInfo.birthday}</div>
-              </div>
-            </div>
-          </section>
-
-          {/* SECURED DESTINATIONS */}
-          <section className="dossier-section">
-            <div className="section-header">
-              <h2 className="section-title">Secured Destinations</h2>
-              <button className="add-btn"><i className="ph ph-plus"></i></button>
-            </div>
-            <div className="destinations-grid">
-              <div className="destination-card primary">
-                <div className="card-tag">PRIMARY SHIPPING</div>
-                <div className="dest-header">
-                  <i className="ph ph-house"></i>
-                  <span>LONDON RESIDENCE</span>
-                </div>
-                <p>42 Belgrave Square<br />Knightsbridge, London<br />SW1X 8PG, United Kingdom</p>
-              </div>
-              <div className="destination-card">
-                <div className="dest-header">
-                  <i className="ph ph-buildings"></i>
-                  <span>ATELIER OFFICE</span>
-                </div>
-                <p>15 Bond Street<br />Mayfair, London<br />W1S 4PU, United Kingdom</p>
-              </div>
-            </div>
-          </section>
-
-          {/* VAULT SECURITY */}
-          <section className="dossier-section">
-            <div className="section-header">
-              <h2 className="section-title">Vault Security</h2>
-            </div>
-            <div className="security-list">
-              <div className="security-item">
-                <div className="security-info">
-                  <label>ACCESS CREDENTIALS</label>
-                  <div className="sub-value">Last updated 45 days ago</div>
-                </div>
-                <button className="btn-update">UPDATE CIPHER</button>
-              </div>
-              <div className="security-item">
-                <div className="security-info">
-                  <label>DUAL-FACTOR VERIFICATION</label>
-                  <div className="sub-value">Biometric & SMS sequence</div>
-                </div>
-                <div className="toggle-switch active">
-                  <div className="toggle-thumb"></div>
-                </div>
-              </div>
-            </div>
-          </section>
+      {loading ? (
+        <div className="loader-container">
+          <div className="spinner"></div>
+          <span className="load-tag">DECRYPTING DOSSIER DATA...</span>
         </div>
+      ) : isAdmin ? (
+        <main className="admin-portal-tabs-container">
+          {activeTab === 'dashboard' && renderAdminDashboard()}
+          {activeTab === 'upload' && renderAdminUpload()}
+          {activeTab === 'products' && renderAdminProducts()}
+          {activeTab === 'orders' && renderAdminOrders()}
+          {activeTab === 'bookings' && renderAdminBookings()}
+          {activeTab === 'issues' && renderAdminIssues()}
+          {activeTab === 'broadcast' && renderAdminBroadcast()}
+        </main>
+      ) : (
+        renderClientLayout()
+      )}
 
-        <aside className="profile-sidebar">
-          {/* ATELIER MEMBER CARD */}
-          <div className="member-card">
-            <div className="card-grid-bg"></div>
-            <header className="member-header">
-              <span className="status-label">STATUS: ELITE</span>
-              <i className="ph ph-diamond member-logo"></i>
+      {/* REPORT ISSUE MODAL (For clients) */}
+      {showIssueModal && (
+        <div className="checkout-overlay animate-fade">
+          <form className="checkout-modal" onSubmit={handleReportSubmit}>
+            <header className="modal-header">
+              <h3>Report Technical Issue</h3>
+              <button type="button" className="close-btn" onClick={() => setShowIssueModal(false)}>
+                <i className="ph ph-x"></i>
+              </button>
             </header>
-            <h3 className="member-title">Atelier<br />Member</h3>
-            <div className="induction-box">
-              <label>INDUCTION DATE</label>
-              <div className="date">12 / 05 / 2021</div>
-            </div>
-            <div className="member-preview">
-              <img src="/profile/dossier_sketch.png" alt="Membership Perk" />
-            </div>
-            <a href="#" className="benefits-link">
-              VIEW BENEFITS ARCHITECTURE
-              <i className="ph ph-arrow-right"></i>
-            </a>
-          </div>
+            
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+              <p style={{ fontSize: '0.8rem', color: '#666', fontStyle: 'italic' }}>
+                Filing an issue will dispatch a maintenance review for order item: {reportingOrderItem?.product?.name}
+              </p>
+              
+              <div className="input-group">
+                <label>ISSUE SUMMARY TITLE</label>
+                <input 
+                  type="text" 
+                  value={issueTitle} 
+                  onChange={(e) => setIssueTitle(e.target.value)} 
+                  placeholder="e.g. Sizing adjustment needed / stone settings loose" 
+                  required 
+                />
+              </div>
 
-          {/* CURATORIAL PREFERENCES */}
-          <div className="preferences-box">
-            <h3 className="pref-title">Curatorial Preferences</h3>
-            <div className="pref-list">
-              <label className="pref-item">
-                <input type="checkbox" defaultChecked />
-                <span className="checkbox-custom"></span>
-                <div className="pref-text">
-                  <span className="pref-name">EARLY ACCESS TO PRIVATE COLLECTIONS</span>
-                  <p className="pref-desc">Be the first to view architectural sketches before they enter the workshop.</p>
-                </div>
-              </label>
-              <label className="pref-item">
-                <input type="checkbox" defaultChecked />
-                <span className="checkbox-custom"></span>
-                <div className="pref-text">
-                  <span className="pref-name">MONTHLY CURATED STYLE GAZETTE</span>
-                  <p className="pref-desc">A digital lookbook of global design inspirations and technical breakdowns.</p>
-                </div>
-              </label>
-              <label className="pref-item">
-                <input type="checkbox" />
-                <span className="checkbox-custom"></span>
-                <div className="pref-text">
-                  <span className="pref-name">THIRD-PARTY ARTISAN ANNOUNCEMENTS</span>
-                  <p className="pref-desc">Collaborations with heritage watchmakers and independent sculptors.</p>
-                </div>
-              </label>
+              <div className="input-group">
+                <label>DETAILED DESCRIPTION</label>
+                <textarea 
+                  value={issueDesc} 
+                  onChange={(e) => setIssueDesc(e.target.value)} 
+                  placeholder="Please list exact physical or sizing parameters observed..." 
+                  style={{ minHeight: '120px' }}
+                  required 
+                />
+              </div>
             </div>
-            <div className="system-version">SYSTEM SCHEMATIC VERSION 4.2.0</div>
-          </div>
-        </aside>
-      </main>
 
-      <footer className="profile-footer">
-        <div className="footer-logo">R <span className="logo-x">×</span> SEANN</div>
-        <nav className="footer-links">
-          <a href="#">PRIVACY POLICY</a>
-          <a href="#">TERMS OF SERVICE</a>
-          <a href="#">SHIPPING & RETURNS</a>
-          <a href="#">SUSTAINABILITY</a>
-        </nav>
-        <div className="footer-copy">© 2024 Roseann Architectural Jewelry. All Rights Reserved.</div>
-      </footer>
+            <footer className="modal-footer">
+              <button type="button" className="btn-cancel" onClick={() => setShowIssueModal(false)} disabled={issueLoading}>
+                CANCEL
+              </button>
+              <button type="submit" className="btn-confirm" disabled={issueLoading}>
+                {issueLoading ? 'DISPATCHING INCIDENT...' : 'SUBMIT SERVICE CARD'}
+              </button>
+            </footer>
+          </form>
+        </div>
+      )}
+
+      {/* EDIT PRODUCT MODAL (For admins) */}
+      {editingProduct && (
+        <div className="checkout-overlay animate-fade">
+          <form className="checkout-modal" onSubmit={handleProductUpdate}>
+            <header className="modal-header">
+              <h3>Edit Design Blueprint</h3>
+              <button type="button" className="close-btn" onClick={() => setEditingProduct(null)}>
+                <i className="ph ph-x"></i>
+              </button>
+            </header>
+            
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', maxHeight: '70vh', overflowY: 'auto' }}>
+              <div className="input-group">
+                <label>DESIGN NAME</label>
+                <input 
+                  type="text" 
+                  value={editPdtName} 
+                  onChange={(e) => setEditPdtName(e.target.value)} 
+                  required 
+                />
+              </div>
+
+              <div className="input-group">
+                <label>BASE PRICE ($)</label>
+                <input 
+                  type="number" 
+                  value={editPdtPrice} 
+                  onChange={(e) => setEditPdtPrice(e.target.value)} 
+                  required 
+                />
+              </div>
+
+              <div className="input-group">
+                <label>SPECS LABEL</label>
+                <input 
+                  type="text" 
+                  value={editPdtSpecs} 
+                  onChange={(e) => setEditPdtSpecs(e.target.value)} 
+                />
+              </div>
+
+              <div className="input-group">
+                <label>CATALOG CATEGORY</label>
+                <select value={editPdtCategory} onChange={(e) => setEditPdtCategory(e.target.value)}>
+                  <option value="RINGS">RINGS</option>
+                  <option value="EARRINGS">EARRINGS</option>
+                  <option value="PENDANTS">PENDANTS</option>
+                  <option value="BRACELETS">BRACELETS</option>
+                </select>
+              </div>
+
+              <div className="input-group">
+                <label>DESIGN NARRATIVE DESCRIPTION</label>
+                <textarea 
+                  value={editPdtDesc} 
+                  onChange={(e) => setEditPdtDesc(e.target.value)} 
+                  style={{ minHeight: '100px' }}
+                  required 
+                />
+              </div>
+
+              <div className="input-group file-upload" style={{ gridColumn: '1 / -1' }}>
+                <label>PRODUCT MEDIA (PHOTOS & VIDEOS - MAX 6 TOTAL)</label>
+                
+                {/* Existing media manager */}
+                {existingMedia.length > 0 && (
+                  <div style={{ marginBottom: '1.5rem', width: '100%' }}>
+                    <span style={{ fontSize: '0.65rem', letterSpacing: '0.05em', color: '#8c6239', fontWeight: '700', display: 'block', marginBottom: '0.8rem' }}>EXISTING MEDIA</span>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '1rem' }}>
+                      {existingMedia.map((url, index) => {
+                        const isVideo = isVideoUrl(url);
+                        return (
+                          <div key={index} className="file-preview-card" style={{ border: '1px solid rgba(0,0,0,0.08)', padding: '0.8rem', background: '#faf9f6', display: 'flex', flexDirection: 'column', gap: '0.5rem', position: 'relative' }}>
+                            <button 
+                              type="button" 
+                              onClick={() => setExistingMedia(prev => prev.filter((_, i) => i !== index))}
+                              style={{ position: 'absolute', top: '4px', right: '4px', background: 'rgba(217, 83, 79, 0.1)', color: '#d9534f', border: 'none', borderRadius: '50%', width: '20px', height: '20px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: '700' }}
+                              title="Delete existing file"
+                            >
+                              ×
+                            </button>
+                            <div style={{ height: '70px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', overflow: 'hidden' }}>
+                              {isVideo ? (
+                                <div style={{ color: '#8c6239', textAlign: 'center' }}>
+                                  <i className="ph ph-video-camera" style={{ fontSize: '1.8rem' }}></i>
+                                  <div style={{ fontSize: '0.55rem', fontWeight: '700', marginTop: '0.2rem' }}>VIDEO</div>
+                                </div>
+                              ) : (
+                                <img src={url} alt={`Existing ${index + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                              )}
+                            </div>
+                            <span style={{ fontSize: '0.55rem', color: '#999', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '100%' }}>Saved File {index + 1}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Upload new media */}
+                <span style={{ fontSize: '0.65rem', letterSpacing: '0.05em', color: '#8c6239', fontWeight: '700', display: 'block', marginBottom: '0.8rem' }}>UPLOAD NEW MEDIA</span>
+                <input 
+                  type="file" 
+                  accept="image/*,video/*" 
+                  multiple 
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files);
+                    if (existingMedia.length + editPdtFiles.length + files.length > 6) {
+                      alert("A maximum of 6 files in total is allowed.");
+                      return;
+                    }
+                    setEditPdtFiles(prev => [...prev, ...files]);
+                  }} 
+                />
+                <p className="help-text">Attach new files (photos or videos) to the catalog blueprint.</p>
+                
+                {editPdtFiles.length > 0 && (
+                  <div className="selected-files-preview-list" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '1rem', marginTop: '1.5rem' }}>
+                    {editPdtFiles.map((file, index) => {
+                      const isVideo = file.type.startsWith('video/');
+                      const previewUrl = isVideo ? null : URL.createObjectURL(file);
+                      return (
+                        <div key={index} className="file-preview-card" style={{ border: '1px solid rgba(0,0,0,0.08)', padding: '0.8rem', background: '#faf9f6', display: 'flex', flexDirection: 'column', gap: '0.5rem', position: 'relative' }}>
+                          <button 
+                            type="button" 
+                            onClick={() => setEditPdtFiles(prev => prev.filter((_, i) => i !== index))}
+                            style={{ position: 'absolute', top: '4px', right: '4px', background: 'rgba(217, 83, 79, 0.1)', color: '#d9534f', border: 'none', borderRadius: '50%', width: '20px', height: '20px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: '700' }}
+                            title="Remove file"
+                          >
+                            ×
+                          </button>
+                          <div style={{ height: '70px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', overflow: 'hidden' }}>
+                            {isVideo ? (
+                              <div style={{ color: '#8c6239', textAlign: 'center' }}>
+                                <i className="ph ph-video-camera" style={{ fontSize: '1.8rem' }}></i>
+                                <div style={{ fontSize: '0.55rem', fontWeight: '700', marginTop: '0.2rem' }}>VIDEO</div>
+                              </div>
+                            ) : (
+                              <img src={previewUrl} alt={file.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            )}
+                          </div>
+                          <span style={{ fontSize: '0.6rem', color: '#666', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '100%' }}>{file.name}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <footer className="modal-footer">
+              <button type="button" className="btn-cancel" onClick={() => setEditingProduct(null)}>
+                CANCEL
+              </button>
+              <button type="submit" className="btn-confirm" disabled={uploadLoading}>
+                {uploadLoading ? 'SAVING BLUEPRINT...' : 'UPDATE BLUEPRINT'}
+              </button>
+            </footer>
+          </form>
+        </div>
+      )}
+
+      {activeTab !== 'notifications' && (
+        <footer className="profile-footer">
+          <div className="footer-logo">R <span className="logo-x">×</span> SEANN</div>
+          <div className="footer-copy">© 2024 Roseann Architectural Jewelry. All Rights Reserved.</div>
+        </footer>
+      )}
 
       <style>{`
         .profile-page {
@@ -171,8 +1927,7 @@ const Profile = () => {
           min-height: 100vh;
           background-color: #fff;
           color: #1a1a1a;
-          padding: 6rem 6rem 2rem;
-          overflow-x: hidden;
+          padding: 2rem 0;
         }
 
         .profile-grid-bg {
@@ -201,7 +1956,7 @@ const Profile = () => {
         }
 
         .profile-header {
-          margin-bottom: 5rem;
+          margin-bottom: 4rem;
           position: relative;
           z-index: 1;
         }
@@ -219,6 +1974,244 @@ const Profile = () => {
           font-family: var(--font-serif);
           font-weight: 400;
           margin: 0;
+        }
+
+        .loader-container {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 1.5rem;
+          padding: 8rem 0;
+        }
+
+        .load-tag {
+          font-size: 0.65rem;
+          letter-spacing: 0.2em;
+          color: #8c6239;
+          font-weight: 700;
+        }
+
+        /* REDESIGNED DOSSIER HEADER */
+        .dossier-summary-card {
+          display: flex;
+          gap: 3rem;
+          background: #fff;
+          border: 1px solid rgba(0, 0, 0, 0.08);
+          padding: 3rem;
+          margin-bottom: 4rem;
+          position: relative;
+        }
+
+        .dossier-avatar-container {
+          position: relative;
+          cursor: pointer;
+          flex-shrink: 0;
+        }
+
+        .dossier-avatar-wrapper {
+          position: relative;
+          width: 140px;
+          height: 140px;
+          border: 1px solid rgba(0, 0, 0, 0.1);
+          overflow: hidden;
+          background: #faf9f6;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .dossier-avatar-img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          transition: transform 0.5s ease;
+        }
+
+        .dossier-avatar-container:hover .dossier-avatar-img {
+          transform: scale(1.05);
+        }
+
+        .dossier-avatar-placeholder {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          color: #999;
+          gap: 0.5rem;
+          font-size: 0.8rem;
+        }
+
+        .dossier-avatar-placeholder i {
+          font-size: 2rem;
+          color: #8c6239;
+        }
+
+        .avatar-hover-overlay {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0, 0, 0, 0.4);
+          color: #fff;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          opacity: 0;
+          transition: opacity 0.3s ease;
+          gap: 0.5rem;
+          font-size: 0.7rem;
+          letter-spacing: 0.1em;
+        }
+
+        .dossier-avatar-container:hover .avatar-hover-overlay {
+          opacity: 1;
+        }
+
+        .edit-avatar-icon-btn {
+          position: absolute;
+          bottom: -8px;
+          right: -8px;
+          background: #1a1a1a;
+          color: #fff;
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          border-radius: 50%;
+          width: 32px;
+          height: 32px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+          transition: all 0.2s ease;
+          font-size: 0.95rem;
+          z-index: 2;
+        }
+
+        .edit-avatar-icon-btn:hover {
+          background: #8c6239;
+          transform: scale(1.05);
+        }
+
+        .dossier-brief-container {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+
+        .dossier-brief-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 2rem;
+        }
+
+        .dossier-tag {
+          font-size: 0.55rem;
+          letter-spacing: 0.2em;
+          color: #8c6239;
+          font-weight: 700;
+          display: block;
+          margin-bottom: 0.5rem;
+        }
+
+        .dossier-name-heading {
+          font-size: 2.4rem;
+          font-family: var(--font-serif);
+          font-weight: 400;
+          color: #1a1a1a;
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          margin: 0 0 0.3rem 0;
+        }
+
+        .edit-dossier-inline-btn {
+          font-size: 1.2rem;
+          color: #8c6239;
+          cursor: pointer;
+          transition: color 0.2s ease, transform 0.2s ease;
+          padding: 0.2rem;
+          display: inline-flex;
+          align-items: center;
+        }
+
+        .edit-dossier-inline-btn:hover {
+          color: #1a1a1a;
+          transform: scale(1.1);
+        }
+
+        .dossier-email {
+          font-size: 0.85rem;
+          color: #666;
+          font-weight: 500;
+        }
+
+        .completion-gauge-wrapper {
+          text-align: right;
+          flex-shrink: 0;
+        }
+
+        .completion-percentage {
+          font-size: 2.2rem;
+          font-family: var(--font-serif);
+          color: #8c6239;
+          font-weight: 500;
+          line-height: 1;
+        }
+
+        .completion-label {
+          font-size: 0.55rem;
+          letter-spacing: 0.15em;
+          color: #999;
+          font-weight: 700;
+          display: block;
+          margin-top: 0.4rem;
+        }
+
+        .completion-progress-section {
+          margin-top: 1.5rem;
+        }
+
+        .progress-track {
+          width: 100%;
+          height: 4px;
+          background: rgba(0, 0, 0, 0.05);
+          overflow: hidden;
+          margin-bottom: 1rem;
+        }
+
+        .progress-bar {
+          height: 100%;
+          background: #8c6239;
+          transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .completion-checklist {
+          display: flex;
+          gap: 2rem;
+          flex-wrap: wrap;
+        }
+
+        .check-item {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          font-size: 0.6rem;
+          letter-spacing: 0.1em;
+          font-weight: 700;
+          color: #aaa;
+          transition: color 0.3s ease;
+        }
+
+        .check-item.done {
+          color: #8c6239;
+        }
+
+        .check-item i {
+          font-size: 0.85rem;
         }
 
         .profile-container {
@@ -248,16 +2241,12 @@ const Profile = () => {
           font-weight: 400;
         }
 
-        .edit-btn, .add-btn {
+        .edit-btn {
           font-size: 0.65rem;
           letter-spacing: 0.15em;
           font-weight: 700;
           color: #8c6239;
           transition: opacity 0.2s;
-        }
-
-        .add-btn {
-          font-size: 1.2rem;
         }
 
         .info-grid {
@@ -270,6 +2259,33 @@ const Profile = () => {
           border: 1px solid rgba(0,0,0,0.05);
           padding: 1.5rem;
           background: #fff;
+        }
+
+        .clickable-info {
+          cursor: pointer;
+          transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .clickable-info:hover {
+          border-color: #8c6239;
+          box-shadow: 0 4px 12px rgba(140, 98, 57, 0.05);
+        }
+
+        .clickable-info .value {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          width: 100%;
+        }
+
+        .edit-icon-hint {
+          font-size: 0.85rem;
+          color: #ccc;
+          transition: color 0.2s;
+        }
+
+        .clickable-info:hover .edit-icon-hint {
+          color: #8c6239;
         }
 
         .info-box label {
@@ -287,128 +2303,149 @@ const Profile = () => {
           color: #1a1a1a;
         }
 
-        .destinations-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
+        .info-box.input input {
+          width: 100%;
+          border: none;
+          border-bottom: 1px solid rgba(0,0,0,0.1);
+          padding: 0.3rem 0;
+          outline: none;
+          font-size: 0.95rem;
+        }
+
+        .btn-save {
+          background: #1a1a1a;
+          color: #fff;
+          padding: 1rem 2rem;
+          font-size: 0.75rem;
+          letter-spacing: 0.1em;
+          font-weight: 700;
+          margin-top: 2rem;
+          cursor: pointer;
+        }
+
+        /* Order History client card */
+        .no-orders-msg {
+          color: #999;
+          font-style: italic;
+          font-size: 0.9rem;
+        }
+
+        .client-order-card {
+          border: 1px solid rgba(0,0,0,0.05);
+          background: #fff;
+          margin-bottom: 2rem;
+        }
+
+        .order-header-row {
+          display: flex;
+          justify-content: space-between;
+          background: #fbfbf9;
+          padding: 1.5rem 2rem;
+          border-bottom: 1px solid rgba(0,0,0,0.03);
+          font-size: 0.85rem;
+        }
+
+        .order-hash {
+          font-weight: 700;
+          letter-spacing: 0.05em;
+          margin-right: 1.5rem;
+        }
+
+        .order-date {
+          color: #888;
+        }
+
+        .amount-payed {
+          font-weight: 700;
+          color: #8c6239;
+          margin-right: 1.5rem;
+        }
+
+        .status-pill {
+          font-size: 0.6rem;
+          letter-spacing: 0.1em;
+          font-weight: 700;
+          text-transform: uppercase;
+          padding: 0.2rem 0.5rem;
+          border-radius: 2px;
+          background: #eef;
+          color: #33a;
+        }
+
+        .status-pill.delivered { background: #efe; color: #3a3; }
+        .status-pill.pending { background: #ffe; color: #a93; }
+        .status-pill.cancelled { background: #fee; color: #a33; }
+
+        .order-products-listing {
+          padding: 2rem;
+          display: flex;
+          flex-direction: column;
           gap: 2rem;
         }
 
-        .destination-card {
-          border: 1px solid rgba(0,0,0,0.05);
-          padding: 2rem;
-          position: relative;
-          background: #fff;
-        }
-
-        .destination-card.primary {
-          border-color: rgba(140, 98, 57, 0.2);
-        }
-
-        .card-tag {
-          position: absolute;
-          top: 1rem;
-          right: 1rem;
-          font-size: 0.55rem;
-          letter-spacing: 0.05em;
-          font-weight: 700;
-          color: #8c6239;
-          background: rgba(140, 98, 57, 0.05);
-          padding: 0.3rem 0.6rem;
-        }
-
-        .dest-header {
+        .order-product-row {
           display: flex;
           align-items: center;
-          gap: 1rem;
-          font-size: 0.7rem;
-          letter-spacing: 0.1em;
-          font-weight: 700;
-          color: #999;
-          margin-bottom: 1.5rem;
+          gap: 2rem;
         }
 
-        .destination-card p {
-          font-size: 0.9rem;
-          line-height: 1.8;
-          color: #444;
-          font-weight: 500;
+        .order-product-row img {
+          width: 80px;
+          height: 80px;
+          object-fit: cover;
+          border: 1px solid rgba(0,0,0,0.03);
+          background: #fafafa;
         }
 
-        .security-list {
-          display: flex;
-          flex-direction: column;
-          gap: 1.5rem;
+        .pdt-specs-col {
+          flex: 1;
         }
 
-        .security-item {
-          border: 1px dashed rgba(0,0,0,0.1);
-          padding: 1.5rem 2rem;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
+        .pdt-specs-col h4 {
+          font-family: var(--font-serif);
+          font-size: 1.3rem;
+          margin-bottom: 0.25rem;
         }
 
-        .security-item label {
-          display: block;
+        .pdt-specs-col p {
           font-size: 0.65rem;
           letter-spacing: 0.1em;
+          text-transform: uppercase;
+          color: #888;
           font-weight: 700;
           margin-bottom: 0.4rem;
         }
 
-        .sub-value {
-          font-size: 0.85rem;
-          font-style: italic;
-          color: #666;
+        .pdt-specs-col span {
+          font-size: 0.8rem;
+          color: #555;
         }
 
-        .btn-update {
-          background: #8c6239;
-          color: #fff;
-          padding: 0.8rem 1.5rem;
+        .btn-report-issue {
+          border: 1px dashed rgba(217, 83, 79, 0.3);
+          color: #d9534f;
+          padding: 0.8rem 1.2rem;
           font-size: 0.65rem;
           letter-spacing: 0.1em;
           font-weight: 700;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
           transition: all 0.3s;
         }
 
-        .toggle-switch {
-          width: 45px;
-          height: 24px;
-          background: #eee;
-          border-radius: 12px;
-          position: relative;
-          cursor: pointer;
-          transition: background 0.3s;
+        .btn-report-issue:hover {
+          background: #fff5f5;
         }
 
-        .toggle-switch.active {
-          background: #8c6239;
-        }
-
-        .toggle-thumb {
-          position: absolute;
-          top: 3px;
-          left: 3px;
-          width: 18px;
-          height: 18px;
-          background: #fff;
-          border-radius: 50%;
-          transition: transform 0.3s;
-        }
-
-        .toggle-switch.active .toggle-thumb {
-          transform: translateX(21px);
-        }
-
-        /* Sidebar Styles */
+        /* Member Card & Sidebar */
         .member-card {
           background: #1a1a1a;
           color: #fff;
           padding: 3rem;
           position: relative;
           overflow: hidden;
-          margin-bottom: 3rem;
         }
 
         .member-card .card-grid-bg {
@@ -422,6 +2459,7 @@ const Profile = () => {
             linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
           background-size: 30px 30px;
           opacity: 0.5;
+          pointer-events: none;
         }
 
         .member-header {
@@ -489,100 +2527,752 @@ const Profile = () => {
           filter: grayscale(0.5);
         }
 
-        .benefits-link {
+        /* Preferences Card */
+        .preferences-card {
+          margin-top: 3rem;
+          border: 1px solid rgba(0,0,0,0.05);
+          padding: 3rem;
+          background: #fff;
+        }
+
+        .preferences-card h3 {
+          font-family: var(--font-serif);
+          font-size: 1.8rem;
+          font-weight: 400;
+          margin-bottom: 2rem;
+          color: #1a1a1a;
+          border-bottom: 1px solid rgba(0,0,0,0.05);
+          padding-bottom: 0.8rem;
+        }
+
+        .pref-options-list {
+          display: flex;
+          flex-direction: column;
+          gap: 1.8rem;
+        }
+
+        .pref-option {
+          display: flex;
+          align-items: flex-start;
+          gap: 1rem;
+          cursor: pointer;
+        }
+
+        .pref-option input[type="checkbox"] {
+          margin-top: 0.25rem;
+          cursor: pointer;
+          accent-color: #8c6239;
+        }
+
+        .pref-details label {
+          font-size: 0.85rem;
+          font-weight: 600;
+          color: #1a1a1a;
+          cursor: pointer;
+          display: block;
+        }
+
+        .pref-details p {
+          font-size: 0.7rem;
+          color: #666;
+          margin-top: 0.35rem;
+          line-height: 1.5;
+        }
+            /* Redesigned Notifications Tray */
+        .client-notifications-tab {
+          max-width: 900px;
+          margin: 0 auto;
+          padding-bottom: 5rem;
+        }
+
+        .notifications-tab-header {
+          border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+          padding-bottom: 2rem;
+          margin-bottom: 3.5rem;
+        }
+
+        .notifications-overline {
+          font-size: 0.55rem;
+          letter-spacing: 0.25em;
+          color: #8c6239;
+          font-weight: 700;
+          display: block;
+          margin-bottom: 0.8rem;
+        }
+
+        .client-notifications-tab h2 {
+          font-size: 3rem;
+          font-family: var(--font-serif);
+          font-weight: 400;
+          margin: 0 0 0.8rem 0;
+          color: #1a1a1a;
+        }
+
+        .notifications-subtitle {
+          font-size: 0.9rem;
+          color: #666;
+          line-height: 1.6;
+        }
+
+        .no-notifs {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          padding: 6rem 0;
+          border: 1px dashed rgba(0,0,0,0.1);
+          color: #999;
+          font-size: 0.95rem;
+          gap: 1rem;
+        }
+
+        .no-notifs i {
+          font-size: 3rem;
+          color: #8c6239;
+          opacity: 0.5;
+        }
+
+        .notifs-list {
+          display: flex;
+          flex-direction: column;
+          gap: 1.5rem;
+        }
+
+        .notif-card {
+          border: 1px solid rgba(0, 0, 0, 0.08);
+          background: #fff;
+          padding: 2rem;
+          display: flex;
+          align-items: flex-start;
+          gap: 1.5rem;
+          border-left: 4px solid #8c6239;
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .notif-card.unread {
+          opacity: 1;
+          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+        }
+
+        .notif-card.read {
+          opacity: 0.55;
+          background-color: #fafafa;
+          border-left-color: #ccc;
+        }
+
+        .notif-card.read:hover {
+          opacity: 0.85;
+        }
+
+        .notif-read-checkbox-wrapper {
+          display: flex;
+          align-items: center;
+          height: 1.4rem;
+        }
+
+        .notif-read-checkbox-wrapper input[type="checkbox"] {
+          width: 16px;
+          height: 16px;
+          accent-color: #8c6239;
+          cursor: pointer;
+        }
+
+        .notif-content {
+          flex: 1;
+        }
+
+        .notif-meta-row {
           display: flex;
           align-items: center;
           gap: 1rem;
-          font-size: 0.65rem;
+          margin-bottom: 0.6rem;
+        }
+
+        .notif-type-tag {
+          font-size: 0.5rem;
           letter-spacing: 0.1em;
           font-weight: 700;
-          color: rgba(255,255,255,0.6);
-          transition: color 0.3s;
-          position: relative;
-        }
-
-        .benefits-link:hover {
           color: #8c6239;
+          background: rgba(140, 98, 57, 0.06);
+          padding: 0.2rem 0.5rem;
+          border-radius: 2px;
         }
 
-        .preferences-box {
+        .notif-date {
+          font-size: 0.65rem;
+          color: #999;
+          font-weight: 500;
+        }
+
+        .notif-content h4 {
+          font-size: 1.25rem;
+          font-family: var(--font-serif);
+          font-weight: 400;
+          margin-bottom: 0.5rem;
+          color: #1a1a1a;
+        }
+
+        .notif-content p {
+          font-size: 0.9rem;
+          color: #555;
+          line-height: 1.6;
+        }
+
+        .btn-dismiss-trash {
+          font-size: 1.1rem;
+          color: #bbb;
+          transition: color 0.2s ease, transform 0.2s ease;
+          cursor: pointer;
+          align-self: center;
+          padding: 0.5rem;
+        }
+
+        .btn-dismiss-trash:hover {
+          color: #d9534f;
+          transform: scale(1.1);
+        }
+
+        /* ADMIN PORTAL PANEL */
+        .admin-portal-tabs-container {
+          position: relative;
+          z-index: 1;
+        }
+
+        .metrics-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 2rem;
+          margin-bottom: 4rem;
+        }
+
+        .metric-card {
+          background: #fff;
+          border: 1px solid rgba(0,0,0,0.05);
+          padding: 2.5rem;
+          box-shadow: 0 10px 30px rgba(0,0,0,0.01);
+        }
+
+        .metric-label {
+          font-size: 0.6rem;
+          letter-spacing: 0.15em;
+          color: #8c6239;
+          font-weight: 700;
+          display: block;
+          margin-bottom: 0.8rem;
+        }
+
+        .metric-value {
+          font-size: 2.2rem;
+          font-family: var(--font-serif);
+          color: #111;
+          margin-bottom: 0.5rem;
+        }
+
+        .metric-sub {
+          font-size: 0.7rem;
+          color: #999;
+        }
+
+        .analytics-charts-grid {
+          display: grid;
+          grid-template-columns: 1.2fr 0.8fr;
+          gap: 3rem;
+          margin-bottom: 4rem;
+        }
+
+        .chart-box {
           background: #fff;
           border: 1px solid rgba(0,0,0,0.05);
           padding: 3rem;
         }
 
-        .pref-title {
-          font-size: 1.8rem;
-          font-family: var(--font-serif);
-          font-weight: 400;
-          margin-bottom: 2.5rem;
+        .chart-box h3 {
+          font-size: 1.1rem;
+          font-weight: 600;
+          letter-spacing: 0.05em;
+          margin-bottom: 2rem;
+          border-bottom: 1px solid rgba(0,0,0,0.03);
+          padding-bottom: 1rem;
         }
 
-        .pref-list {
-          display: flex;
-          flex-direction: column;
-          gap: 2rem;
+        /* Admin Forms */
+        .admin-form-view {
+          background: #fff;
+          border: 1px solid rgba(0,0,0,0.05);
+          padding: 4rem;
+          max-width: 800px;
+        }
+
+        .admin-form-view h3 {
+          font-size: 2.2rem;
+          font-family: var(--font-serif);
+          margin-bottom: 1rem;
+        }
+
+        .admin-form-view .intro {
+          font-size: 0.95rem;
+          color: #666;
           margin-bottom: 3rem;
         }
 
-        .pref-item {
+        .form-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 3rem 2rem;
+          margin-bottom: 4rem;
+        }
+
+        .input-group {
           display: flex;
-          gap: 1.5rem;
-          cursor: pointer;
+          flex-direction: column;
+          gap: 0.8rem;
         }
 
-        .pref-item input {
-          display: none;
+        .input-group.full-width {
+          grid-column: 1 / -1;
         }
 
-        .checkbox-custom {
-          width: 18px;
-          height: 18px;
-          border: 1px solid #1a1a1a;
-          flex-shrink: 0;
-          position: relative;
-          transition: all 0.3s;
+        .input-group label {
+          font-size: 0.65rem;
+          letter-spacing: 0.15em;
+          color: #8c6239;
+          font-weight: 700;
+          text-transform: uppercase;
         }
 
-        .pref-item input:checked + .checkbox-custom {
-          background: #8c6239;
+        .input-group input[type="text"],
+        .input-group input[type="number"],
+        .input-group select,
+        .input-group textarea {
+          width: 100%;
+          background: #fff;
+          border: 1px solid rgba(0, 0, 0, 0.08);
+          padding: 1.2rem;
+          font-family: inherit;
+          font-size: 0.9rem;
+          outline: none;
+          transition: border-color 0.3s;
+          color: #1a1a1a;
+        }
+
+        .input-group input[type="text"]:focus,
+        .input-group input[type="number"]:focus,
+        .input-group select:focus,
+        .input-group textarea:focus {
           border-color: #8c6239;
         }
 
-        .pref-item input:checked + .checkbox-custom::after {
-          content: '✓';
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          color: #fff;
-          font-size: 0.7rem;
+        .input-group textarea {
+          min-height: 120px;
+          resize: vertical;
         }
 
-        .pref-name {
-          display: block;
-          font-size: 0.7rem;
-          letter-spacing: 0.05em;
-          font-weight: 700;
-          margin-bottom: 0.5rem;
-          line-height: 1.4;
+        .input-group.file-upload input[type="file"] {
+          border: 1px dashed rgba(0,0,0,0.15);
+          padding: 2rem;
+          text-align: center;
+          width: 100%;
+          cursor: pointer;
+          background: #fafafa;
+          font-size: 0.85rem;
+          color: #666;
+          transition: all 0.3s;
         }
 
-        .pref-desc {
-          font-size: 0.8rem;
-          color: #888;
-          line-height: 1.6;
+        .input-group.file-upload input[type="file"]:hover {
+          background: #f4f4f4;
+          border-color: #8c6239;
+        }
+
+        .help-text {
+          font-size: 0.7rem;
+          color: #999;
+          margin-top: 0.5rem;
           font-style: italic;
         }
 
-        .system-version {
-          font-size: 0.55rem;
+        .btn-primary-auth {
+          width: 100%;
+          background: #1a1a1a;
+          color: #fff;
+          padding: 1.5rem;
+          font-size: 0.8rem;
           letter-spacing: 0.15em;
-          color: #ccc;
           font-weight: 700;
-          text-align: center;
+          cursor: pointer;
+          border: none;
+          transition: all 0.3s;
+          text-transform: uppercase;
+          margin-top: 2rem;
+        }
+
+        .btn-primary-auth:hover {
+          background: #333;
+          transform: translateY(-2px);
+        }
+
+        .btn-primary-auth:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+
+        /* Admin lists */
+        .admin-list-view h3 {
+          font-size: 2.2rem;
+          font-family: var(--font-serif);
+          margin-bottom: 3rem;
+        }
+
+        .no-data {
+          color: #999;
+          font-style: italic;
+          font-size: 0.95rem;
+        }
+
+        .order-card-wrapper {
+          border: 1px solid rgba(0,0,0,0.05);
+          background: #fff;
+          margin-bottom: 2rem;
+        }
+
+        .order-summary-card {
+          display: grid;
+          grid-template-columns: 1.2fr 2fr 1.5fr 1.5fr 1.8fr;
+          padding: 2rem;
+          align-items: center;
+          cursor: pointer;
+        }
+
+        .order-summary-card:hover {
+          background-color: #fdfdfc;
+        }
+
+        .order-meta {
+          display: flex;
+          flex-direction: column;
+          gap: 0.3rem;
+        }
+
+        .order-meta .order-id {
+          font-weight: 700;
+          font-size: 0.95rem;
+        }
+
+        .order-meta .order-date {
+          font-size: 0.7rem;
+          color: #999;
+        }
+
+        .client-meta label, .total-meta label, .status-meta label {
+          display: block;
+          font-size: 0.6rem;
+          letter-spacing: 0.1em;
+          color: #999;
+          font-weight: 700;
+          text-transform: uppercase;
+          margin-bottom: 0.3rem;
+        }
+
+        .client-meta span {
+          font-size: 0.9rem;
+          font-weight: 500;
+        }
+
+        .total-meta span {
+          font-weight: 700;
+          color: #8c6239;
+        }
+
+        .status-meta select {
+          border: none;
+          background: none;
+          font-size: 0.9rem;
+          font-weight: 600;
+          border-bottom: 1px solid #1a1a1a;
+          outline: none;
+          cursor: pointer;
+        }
+
+        .tags-meta {
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 1.5rem;
+        }
+
+        .custom-badge {
+          background-color: rgba(140, 98, 57, 0.08);
+          color: #8c6239;
+          font-size: 0.55rem;
+          letter-spacing: 0.05em;
+          font-weight: 700;
+          padding: 0.3rem 0.6rem;
+          border-radius: 2px;
+        }
+
+        .expand-icon {
+          font-size: 1rem;
+          color: #aaa;
+          transition: transform 0.3s;
+        }
+
+        .expand-icon.open {
+          transform: rotate(180deg);
+        }
+
+        .order-expanded-details {
+          border-top: 1px solid rgba(0,0,0,0.05);
+          padding: 3rem;
+          background: #fbfbf9;
+        }
+
+        .items-header {
+          font-size: 0.65rem;
+          letter-spacing: 0.15em;
+          color: #8c6239;
+          font-weight: 700;
+          margin-bottom: 2rem;
+          border-bottom: 1px solid rgba(140, 98, 57, 0.1);
+          padding-bottom: 0.5rem;
+        }
+
+        .order-detail-item {
+          display: flex;
+          align-items: flex-start;
+          gap: 2rem;
+          margin-bottom: 2.5rem;
+          flex-wrap: wrap;
+        }
+
+        .order-detail-item img {
+          width: 80px;
+          height: 80px;
+          object-fit: cover;
+          border: 1px solid rgba(0,0,0,0.05);
+          background: #fff;
+        }
+
+        .order-detail-item .item-details {
+          flex: 1;
+          min-width: 250px;
+        }
+
+        .order-detail-item h4 {
+          font-family: var(--font-serif);
+          font-size: 1.3rem;
+          margin-bottom: 0.3rem;
+        }
+
+        .order-detail-item p {
+          font-size: 0.75rem;
+          color: #666;
+          margin-bottom: 0.5rem;
+        }
+
+        .order-detail-item span {
+          font-size: 0.85rem;
+          font-weight: 600;
+          color: #8c6239;
+        }
+
+        /* Dropdown custom order specs */
+        .item-customization-specs {
+          width: 100%;
+          background: #fff;
+          border: 1px solid rgba(0,0,0,0.05);
+          padding: 2rem;
+          margin-top: 1.5rem;
+        }
+
+        .item-customization-specs .label {
+          font-size: 0.65rem;
+          letter-spacing: 0.1em;
+          color: #8c6239;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          margin-bottom: 1.5rem;
+          border-bottom: 1px solid rgba(0,0,0,0.03);
+          padding-bottom: 0.5rem;
+        }
+
+        .specs-grid {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 1.5rem;
+        }
+
+        .specs-grid label {
+          display: block;
+          font-size: 0.55rem;
+          letter-spacing: 0.05em;
+          color: #999;
+          font-weight: 700;
+          text-transform: uppercase;
+          margin-bottom: 0.25rem;
+        }
+
+        .specs-grid span {
+          font-size: 0.9rem;
+          font-weight: 600;
+          color: #111;
+        }
+
+        .specs-grid .full-row {
+          grid-column: 1 / -1;
+        }
+
+        .specs-grid p {
+          font-size: 0.85rem;
+          font-style: italic;
+          color: #555;
+          line-height: 1.5;
+        }
+
+        .shipping-details {
+          border-top: 1px dashed rgba(0,0,0,0.08);
           padding-top: 2rem;
+        }
+
+        .shipping-details label {
+          font-size: 0.6rem;
+          letter-spacing: 0.1em;
+          color: #999;
+          font-weight: 700;
+          display: block;
+          margin-bottom: 0.5rem;
+        }
+
+        .shipping-details p {
+          font-size: 0.9rem;
+          line-height: 1.6;
+          color: #444;
+        }
+
+        /* Data table styles */
+        .data-table-wrapper {
+          background: #fff;
+          border: 1px solid rgba(0,0,0,0.05);
+          overflow-x: auto;
+        }
+
+        .data-table {
+          width: 100%;
+          border-collapse: collapse;
+          text-align: left;
+        }
+
+        .data-table th, .data-table td {
+          padding: 1.5rem 2rem;
+          border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .data-table th {
+          font-size: 0.65rem;
+          letter-spacing: 0.1em;
+          color: #8c6239;
+          font-weight: 700;
+          text-transform: uppercase;
+        }
+
+        .data-table td strong {
+          display: block;
+          font-size: 0.95rem;
+        }
+
+        .data-table td .sub {
+          font-size: 0.7rem;
+          color: #888;
+        }
+
+        .action-buttons button {
+          font-size: 0.6rem;
+          letter-spacing: 0.05em;
+          font-weight: 700;
+          padding: 0.5rem 1rem;
+          border-radius: 2px;
+          cursor: pointer;
+        }
+
+        .action-buttons button.confirm {
+          background: #efe;
+          color: #3a3;
+        }
+
+        .action-buttons button.cancel {
+          background: #fee;
+          color: #a33;
+        }
+
+        /* Issues lists */
+        .issues-list {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 2rem;
+        }
+
+        .issue-card {
+          background: #fff;
+          border: 1px solid rgba(0,0,0,0.05);
+          padding: 2.5rem;
+          border-top: 3px solid #d9534f;
+        }
+
+        .issue-card.in_progress { border-top-color: #f0ad4e; }
+        .issue-card.resolved { border-top-color: #5cb85c; }
+
+        .issue-card-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          margin-bottom: 1.5rem;
+        }
+
+        .issue-status-badge {
+          display: inline-block;
+          font-size: 0.55rem;
+          letter-spacing: 0.1em;
+          font-weight: 700;
+          text-transform: uppercase;
+          padding: 0.15rem 0.4rem;
+          margin-bottom: 0.5rem;
+          background: #fee;
+          color: #a33;
+        }
+
+        .issue-card.in_progress .issue-status-badge { background: #fef5e6; color: #a63; }
+        .issue-card.resolved .issue-status-badge { background: #efe; color: #3a3; }
+
+        .issue-card-header h4 {
+          font-family: var(--font-serif);
+          font-size: 1.4rem;
+        }
+
+        .issue-card-header select {
+          border: none;
+          background: none;
+          font-size: 0.75rem;
+          font-weight: 700;
+          border-bottom: 1px solid #d9534f;
+          outline: none;
+          cursor: pointer;
+        }
+
+        .issue-description {
+          font-size: 0.9rem;
+          color: #555;
+          line-height: 1.6;
+          margin-bottom: 2rem;
+          font-style: italic;
+        }
+
+        .issue-card-footer {
+          display: flex;
+          justify-content: space-between;
+          font-size: 0.7rem;
+          color: #999;
           border-top: 1px solid rgba(0,0,0,0.03);
+          padding-top: 1rem;
         }
 
         /* Footer */
@@ -597,7 +3287,7 @@ const Profile = () => {
           font-family: var(--font-serif);
           font-size: 2.5rem;
           letter-spacing: 0.4em;
-          margin-bottom: 3rem;
+          margin-bottom: 1.5rem;
         }
 
         .logo-x {
@@ -606,20 +3296,6 @@ const Profile = () => {
           color: #8c6239;
           vertical-align: middle;
           margin: 0 -0.5rem;
-        }
-
-        .footer-links {
-          display: flex;
-          justify-content: center;
-          gap: 3rem;
-          margin-bottom: 4rem;
-        }
-
-        .footer-links a {
-          font-size: 0.7rem;
-          font-weight: 700;
-          letter-spacing: 0.1em;
-          color: #666;
         }
 
         .footer-copy {
@@ -635,17 +3311,27 @@ const Profile = () => {
           .profile-sidebar {
             order: -1;
           }
+          .issues-list {
+            grid-template-columns: 1fr;
+          }
+          .analytics-charts-grid {
+            grid-template-columns: 1fr;
+          }
         }
 
         @media (max-width: 768px) {
-          .profile-page {
-            padding: 4rem 2rem;
-          }
           .profile-title {
             font-size: 3rem;
           }
-          .info-grid, .destinations-grid {
+          .info-grid {
             grid-template-columns: 1fr;
+          }
+          .order-summary-card {
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+          }
+          .specs-grid {
+            grid-template-columns: 1fr 1fr;
           }
         }
       `}</style>

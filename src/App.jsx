@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { supabase } from './supabaseClient';
 import Navbar from './components/Navbar';
 import SplashScreen from './components/SplashScreen';
 import Home from './pages/Home';
@@ -10,32 +11,188 @@ import Wishlist from './pages/Wishlist';
 import Cart from './pages/Cart';
 import Auth from './pages/Auth';
 import Profile from './pages/Profile';
+import ProductDetail from './pages/ProductDetail';
 import './App.css';
 
 function App() {
   const [showSplash, setShowSplash] = useState(true);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   return (
     <Router>
-      {showSplash && <SplashScreen onFinish={() => setShowSplash(false)} />}
-      
-      {!showSplash && (
-        <div className="app-container animate-fade">
-          <Navbar isLoggedIn={isLoggedIn} />
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/bespoke" element={<Bespoke />} />
-            <Route path="/collections" element={<Collections />} />
-            <Route path="/heritage" element={<Heritage />} />
-            <Route path="/wishlist" element={<Wishlist />} />
-            <Route path="/cart" element={<Cart />} />
-            <Route path="/auth" element={<Auth onLogin={() => setIsLoggedIn(true)} />} />
-            <Route path="/profile" element={<Profile />} />
-          </Routes>
-        </div>
+      {showSplash ? (
+        <SplashScreen onFinish={() => setShowSplash(false)} />
+      ) : (
+        <AppContent />
       )}
     </Router>
+  );
+}
+
+function AppContent() {
+  const [session, setSession] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [cartCount, setCartCount] = useState(0);
+  const [wishlistCount, setWishlistCount] = useState(0);
+  const [notificationCount, setNotificationCount] = useState(0);
+  const location = useLocation();
+
+  const fetchCounts = async (userId) => {
+    if (!userId) {
+      setCartCount(0);
+      setWishlistCount(0);
+      setNotificationCount(0);
+      return;
+    }
+    try {
+      // 1. Get Cart quantity sum
+      const { data: cartData, error: cartError } = await supabase
+        .from('cart_items')
+        .select('quantity')
+        .eq('user_id', userId);
+
+      if (!cartError && cartData) {
+        const total = cartData.reduce((acc, item) => acc + (item.quantity || 0), 0);
+        setCartCount(total);
+      } else {
+        setCartCount(0);
+      }
+
+      // 2. Get Wishlist items count
+      const { count: wlCount, error: wlError } = await supabase
+        .from('wishlist_items')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', userId);
+
+      if (!wlError) {
+        setWishlistCount(wlCount || 0);
+      } else {
+        setWishlistCount(0);
+      }
+
+      // 3. Get Unread Notifications count
+      const { data: notifs, error: notifError } = await supabase
+        .from('notifications')
+        .select(`
+          id,
+          user_id,
+          notification_reads(user_id)
+        `)
+        .or(`user_id.eq.${userId},user_id.is.null`);
+
+      if (!notifError && notifs) {
+        const unread = notifs.filter(n => {
+          const reads = n.notification_reads || [];
+          return !reads.some(r => r.user_id === userId);
+        });
+        setNotificationCount(unread.length);
+      } else {
+        setNotificationCount(0);
+      }
+    } catch (err) {
+      console.error('Error fetching counts:', err);
+    }
+  };
+
+  useEffect(() => {
+    // Check active session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      if (session) {
+        fetchProfile(session.user.id);
+        fetchCounts(session.user.id);
+      } else {
+        setLoading(false);
+      }
+    });
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      if (session) {
+        fetchProfile(session.user.id);
+        fetchCounts(session.user.id);
+      } else {
+        setProfile(null);
+        setCartCount(0);
+        setWishlistCount(0);
+        setNotificationCount(0);
+        setLoading(false);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      if (session?.user?.id) {
+        fetchCounts(session.user.id);
+      }
+    };
+    window.addEventListener('cart-updated', handleUpdate);
+    window.addEventListener('wishlist-updated', handleUpdate);
+    window.addEventListener('notifications-updated', handleUpdate);
+    return () => {
+      window.removeEventListener('cart-updated', handleUpdate);
+      window.removeEventListener('wishlist-updated', handleUpdate);
+      window.removeEventListener('notifications-updated', handleUpdate);
+    };
+  }, [session]);
+
+  const fetchProfile = async (userId) => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .single();
+      
+      if (error) throw error;
+      setProfile(data);
+    } catch (err) {
+      console.error('Error loading user profile:', err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const isAdmin = profile?.role === 'admin';
+  const showAdminLayout = isAdmin && location.pathname === '/profile';
+
+  if (loading) {
+    return (
+      <div className="app-loading">
+        <div className="spinner"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`app-container ${showAdminLayout ? 'admin-layout' : ''} animate-fade`}>
+      <Navbar isLoggedIn={!!session} profile={profile} cartCount={cartCount} wishlistCount={wishlistCount} notificationCount={notificationCount} />
+      
+      <div className="main-content-layout">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/bespoke" element={<Bespoke profile={profile} />} />
+          <Route path="/collections" element={<Collections profile={profile} />} />
+          <Route path="/heritage" element={<Heritage />} />
+          <Route path="/wishlist" element={<Wishlist />} />
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/product/:id" element={<ProductDetail profile={profile} />} />
+          <Route 
+            path="/auth" 
+            element={session ? <Navigate to="/profile" replace /> : <Auth onLogin={() => {}} />} 
+          />
+          <Route 
+            path="/profile" 
+            element={session ? <Profile session={session} profile={profile} onProfileUpdate={fetchProfile} /> : <Navigate to="/auth" replace />} 
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </div>
+    </div>
   );
 }
 

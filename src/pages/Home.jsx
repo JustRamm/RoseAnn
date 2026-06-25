@@ -1,6 +1,37 @@
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { supabase } from '../supabaseClient';
 
 const Home = () => {
+  const [sellerProducts, setSellerProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    fetchSellerProducts();
+  }, []);
+
+  const fetchSellerProducts = async () => {
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .not('seller_id', 'is', null) // Only show products uploaded by the seller
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setSellerProducts(data || []);
+    } catch (err) {
+      console.error('Error fetching seller products:', err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const hasUploads = sellerProducts.length > 0;
+  const signatureList = sellerProducts.slice(0, 4);
+
   return (
     <div className="home-scroller animate-fade">
       {/* Hero Section */}
@@ -13,7 +44,7 @@ const Home = () => {
           </p>
           <div className="hero-actions">
             <Link to="/collections" className="btn btn-primary">Explore The Atelier</Link>
-            <button className="btn btn-secondary">Bespoke Inquiry</button>
+            <Link to="/bespoke" className="btn btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>Bespoke Inquiry</Link>
           </div>
         </div>
 
@@ -32,30 +63,36 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Atelier Collection Section */}
-      <section className="atelier-collection">
-        <h2 className="section-title">The Atelier Collection</h2>
-        <div className="atelier-grid">
-          <div className="atelier-main">
-            <img src="/solstice_pendant.png" alt="The Solstice Pendant" />
-            <div className="product-tag">
-              <span className="label">NEW ARRIVAL</span>
-              <span className="name">The Solstice Pendant</span>
-              <button className="btn-link">SHOP PIECE</button>
+      {/* Dynamic Atelier Collection Section - Hidden if no seller uploads exist */}
+      {hasUploads && (
+        <section className="atelier-collection">
+          <h2 className="section-title">The Atelier Collection</h2>
+          <div className="atelier-grid">
+            <div className="atelier-main" onClick={() => navigate(`/product/${sellerProducts[0].id}`)} style={{ cursor: 'pointer' }}>
+              <img src={sellerProducts[0].image} alt={sellerProducts[0].name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+              <div className="product-tag">
+                <span className="label">NEW ARRIVAL</span>
+                <span className="name">{sellerProducts[0].name}</span>
+                <button className="btn-link" onClick={(e) => { e.stopPropagation(); navigate(`/product/${sellerProducts[0].id}`); }}>SHOP PIECE</button>
+              </div>
+            </div>
+            <div className="atelier-side">
+              {sellerProducts[1] && (
+                <div className="side-item" onClick={() => navigate(`/product/${sellerProducts[1].id}`)} style={{ cursor: 'pointer' }}>
+                  <img src={sellerProducts[1].image} alt={sellerProducts[1].name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                  <div className="item-name">{sellerProducts[1].name}</div>
+                </div>
+              )}
+              {sellerProducts[2] && (
+                <div className="side-item" onClick={() => navigate(`/product/${sellerProducts[2].id}`)} style={{ cursor: 'pointer' }}>
+                  <img src={sellerProducts[2].image} alt={sellerProducts[2].name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                  <div className="item-name">{sellerProducts[2].name}</div>
+                </div>
+              )}
             </div>
           </div>
-          <div className="atelier-side">
-            <div className="side-item">
-              <img src="/geometric_studs.png" alt="Geometric Studs" />
-              <div className="item-name">Geometric Studs</div>
-            </div>
-            <div className="side-item">
-              <img src="/precision_bands.png" alt="Precision Bands" />
-              <div className="item-name">Precision Bands</div>
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Bespoke Journey Section */}
       <section className="bespoke-journey">
@@ -92,53 +129,45 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Signature Series Section */}
-      <section className="signature-series">
-        <div className="series-header">
-          <div className="header-left">
-            <div className="overline">CURATED PIECES</div>
-            <h2 className="series-title">Signature Series</h2>
-          </div>
-          <div className="header-right">
-            <button className="nav-btn"><i className="ph ph-caret-left"></i></button>
-            <button className="nav-btn"><i className="ph ph-caret-right"></i></button>
-          </div>
-        </div>
-        <div className="series-grid">
-          <div className="series-card">
-            <img src="/nexus_ring.png" alt="The Nexus Ring" />
-            <div className="card-info">
-              <h3>The Nexus Ring</h3>
-              <p>18K YELLOW GOLD / 2.0CT</p>
-              <span className="price">$12,400</span>
+      {/* Dynamic Curated Signature Series - Hidden if no seller uploads exist */}
+      {hasUploads && (
+        <section className="signature-series">
+          <div className="series-header">
+            <div className="header-left">
+              <div className="overline">CURATED PIECES</div>
+              <h2 className="series-title">Signature Series</h2>
             </div>
           </div>
-          <div className="series-card">
-            <img src="/tension_drop.png" alt="Tension Drop Earrings" />
-            <div className="card-info">
-              <h3>Tension Drop Earrings</h3>
-              <p>PLATINUM / ASSCHER CUT</p>
-              <span className="price">$8,900</span>
-            </div>
+          <div className="series-grid">
+            {signatureList.map((item, idx) => (
+              <div key={idx} className="series-card" onClick={() => navigate(`/product/${item.id}`)} style={{ cursor: 'pointer' }}>
+                <img src={item.image} alt={item.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                <div className="card-info">
+                  <h3>{item.name}</h3>
+                  <p>{item.specs || item.description || 'Exclusive Seller Design'}</p>
+                  <span className="price">${parseFloat(item.price || 15000).toLocaleString()}</span>
+                </div>
+              </div>
+            ))}
           </div>
-          <div className="series-card">
-            <img src="/crystalline_cuff.png" alt="Crystalline Cuff" />
-            <div className="card-info">
-              <h3>Crystalline Cuff</h3>
-              <p>WHITE GOLD / PAVÉ SET</p>
-              <span className="price">$15,200</span>
-            </div>
+        </section>
+      )}
+
+      {/* Holding message if no seller uploads yet */}
+      {!hasUploads && !loading && (
+        <section className="holding-notice-section" style={{ padding: '6rem 3rem', textAlignment: 'center', background: '#fcfcfc', border: '1px dashed rgba(0,0,0,0.05)', margin: '0 3rem' }}>
+          <div style={{ maxWidth: '600px', margin: '0 auto', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '1.5rem', alignItems: 'center' }}>
+            <i className="ph ph-compass-draw" style={{ fontSize: '3rem', color: '#8c6239', opacity: 0.6 }}></i>
+            <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '2.5rem', fontWeight: '400' }}>Atelier Blueprint Catalog Offline</h2>
+            <p style={{ color: '#666', fontSize: '0.95rem', lineHeight: '1.6' }}>
+              The digital showcase is currently under maintenance. Our master artisans are updating structural plans. Please log in or initiate a Bespoke Inquiry below to compile custom configurations.
+            </p>
+            <Link to="/bespoke" className="btn btn-primary" style={{ padding: '1rem 2rem', textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: '0.8rem', fontWeight: '700' }}>
+              BEGIN BESPOKE BLUEPRINT
+            </Link>
           </div>
-          <div className="series-card">
-            <img src="/vector_band.png" alt="The Vector Band" />
-            <div className="card-info">
-              <h3>The Vector Band</h3>
-              <p>ROSE GOLD / MATTE FINISH</p>
-              <span className="price">$3,600</span>
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Footer */}
       <footer className="footer">
@@ -151,11 +180,6 @@ const Home = () => {
         </div>
         <div className="footer-bottom">
           <p>© 2024 ROSEANN. ARCHITECTURAL PRECISION IN FINE JEWELRY.</p>
-          <div className="footer-social">
-            <i className="ph ph-globe"></i>
-            <i className="ph ph-share-network"></i>
-            <i className="ph ph-map-pin"></i>
-          </div>
         </div>
       </footer>
 
@@ -253,11 +277,13 @@ const Home = () => {
           justify-content: center;
           align-items: center;
           padding: 2rem;
+          overflow: hidden;
         }
 
         .side-item img {
           max-width: 80%;
-          height: auto;
+          height: 160px;
+          object-fit: contain;
         }
 
         .item-name {
@@ -380,29 +406,10 @@ const Home = () => {
           font-weight: 400;
         }
 
-        .nav-btn {
-          width: 48px;
-          height: 48px;
-          border-radius: 50%;
-          border: 1px solid rgba(0,0,0,0.1);
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          margin-left: 1rem;
-          color: #888;
-          transition: all 0.3s;
-          background: transparent;
-        }
-
-        .nav-btn:hover {
-          border-color: #8c6239;
-          color: #8c6239;
-        }
-
         .series-grid {
           display: grid;
           grid-template-columns: repeat(4, 1fr);
-          gap: 1.5rem; /* Tighter gap matching screenshot */
+          gap: 1.5rem;
         }
 
         .series-card {
@@ -489,14 +496,6 @@ const Home = () => {
           font-size: 0.65rem;
           letter-spacing: 0.15em;
           color: #999;
-        }
-
-        .footer-social {
-          display: flex;
-          justify-content: center;
-          gap: 2rem;
-          color: #8c6239;
-          font-size: 1.1rem;
         }
       `}</style>
     </div>

@@ -1,11 +1,25 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { supabase } from '../supabaseClient';
 
-const Bespoke = () => {
+const Bespoke = ({ profile }) => {
   const [step, setStep] = useState('intake'); // 'intake' or 'process'
   const [foundation, setFoundation] = useState('ROSE GOLD');
   const [geometry, setGeometry] = useState('OVAL');
+  const [narrative, setNarrative] = useState('');
+  
   const [template, setTemplate] = useState('CLASSICAL');
   const [metal, setMetal] = useState('rose');
+  const [loading, setLoading] = useState(false);
+
+  // Booking Modal State
+  const [showBookingModal, setShowBookingModal] = useState(false);
+  const [bookingDate, setBookingDate] = useState('');
+  const [bookingTime, setBookingTime] = useState('10:00 AM');
+  const [bookingType, setBookingType] = useState('atelier_visit');
+  const [bookingLoading, setBookingLoading] = useState(false);
+
+  const navigate = useNavigate();
 
   const foundations = [
     { name: 'ROSE GOLD', detail: '18K ROSE' },
@@ -21,6 +35,127 @@ const Bespoke = () => {
     { name: 'HEART', icon: 'ph-heart' },
     { name: 'PEAR', icon: 'ph-triangle' }
   ];
+
+  const handleIntakeSubmit = (e) => {
+    e.preventDefault();
+    setStep('process');
+  };
+
+  const handleFinalizeBespoke = async () => {
+    setLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        alert('Please login or create an identity to queue your custom commission.');
+        navigate('/auth');
+        return;
+      }
+
+      // 1. Create a dynamic product catalog row for the custom order
+      const description = `Bespoke Design Commission: ${geometry} geometry resting on a ${foundation} core. Configured in ${template} template with ${metal} finish. Custom client parameters: "${narrative || 'None specified'}".`;
+      const specs = `BESPOKE CONFIGURATION • ${foundation} • ${geometry}`;
+      
+      const { data: customProduct, error: productError } = await supabase
+        .from('products')
+        .insert({
+          name: `Custom Commission (${geometry})`,
+          price: 15000.00, // Custom bespoke flat base rate
+          description,
+          specs,
+          category: 'RINGS',
+          stock_status: 'bespoke_only',
+          image: '/bespoke/diamond_ring_sketch.png'
+        })
+        .select()
+        .single();
+
+      if (productError) throw productError;
+
+      // 2. Save Customization specifications
+      const { data: customization, error: customError } = await supabase
+        .from('customizations')
+        .insert({
+          user_id: session.user.id,
+          foundation,
+          geometry,
+          primary_metal: metal,
+          template,
+          narrative,
+          reference_image: '/bespoke/diamond_ring_sketch.png'
+        })
+        .select()
+        .single();
+
+      if (customError) throw customError;
+
+      // 3. Place custom product inside client's cart
+      const { error: cartError } = await supabase
+        .from('cart_items')
+        .insert({
+          user_id: session.user.id,
+          product_id: customProduct.id,
+          quantity: 1
+        });
+
+      if (cartError) throw cartError;
+
+      alert('Bespoke blueprints compiled. Added custom commission to your basket review.');
+      navigate('/cart');
+    } catch (err) {
+      console.error('Error finalising bespoke item:', err.message);
+      alert('Could not submit bespoke configuration. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBookingSubmit = async (e) => {
+    e.preventDefault();
+    if (!bookingDate) {
+      alert('Please select a booking date.');
+      return;
+    }
+    setBookingLoading(true);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        alert('Please log in to schedule an appointment.');
+        navigate('/auth');
+        return;
+      }
+
+      const { error } = await supabase
+        .from('bookings')
+        .insert({
+          user_id: session.user.id,
+          booking_date: bookingDate,
+          booking_time: bookingTime,
+          type: bookingType,
+          status: 'pending'
+        });
+
+      if (error) throw error;
+
+      // Create booking notification for client
+      await supabase
+        .from('notifications')
+        .insert({
+          user_id: session.user.id,
+          title: 'Consultation Requested',
+          message: `Your booking for ${bookingDate} at ${bookingTime} (${bookingType === 'atelier_visit' ? 'Atelier Visit' : 'Digital Lookbook Review'}) is pending validation.`,
+          type: 'standard'
+        });
+
+      alert('Appointment slot requested. Master jewelers will review availability and update status.');
+      setShowBookingModal(false);
+    } catch (err) {
+      console.error('Booking submission error:', err.message);
+      alert('Failed to request appointment slot: ' + err.message);
+    } finally {
+      setBookingLoading(false);
+    }
+  };
 
   const renderIntake = () => (
     <div className="bespoke-intake-wrapper animate-fade">
@@ -41,7 +176,7 @@ const Bespoke = () => {
               <img src="/bespoke/diamond_ring_sketch.png" alt="Reference Sketch" />
               <div className="upload-overlay">
                 <i className="ph ph-upload-simple"></i>
-                <span>DROP INSPIRATION IMAGES OR VIDEOS HERE</span>
+                <span>BLUEPRINTS LOCKED FOR EDITING</span>
               </div>
             </div>
           </div>
@@ -57,7 +192,7 @@ const Bespoke = () => {
           </div>
         </div>
 
-        <div className="bespoke-form">
+        <form className="bespoke-form" onSubmit={handleIntakeSubmit}>
           <section className="form-step">
             <div className="step-header">
               <span className="step-num">01</span>
@@ -66,6 +201,7 @@ const Bespoke = () => {
             <div className="selection-grid foundations">
               {foundations.map(f => (
                 <button 
+                  type="button"
                   key={f.name}
                   className={`selection-card ${foundation === f.name ? 'active' : ''}`}
                   onClick={() => setFoundation(f.name)}
@@ -85,6 +221,7 @@ const Bespoke = () => {
             <div className="selection-grid geometries">
               {geometries.map(g => (
                 <button 
+                  type="button"
                   key={g.name}
                   className={`selection-card geo ${geometry === g.name ? 'active' : ''}`}
                   onClick={() => setGeometry(g.name)}
@@ -102,7 +239,12 @@ const Bespoke = () => {
               <span className="step-title">NARRATIVE & CONSTRAINTS</span>
             </div>
             <div className="textarea-wrapper">
-              <textarea placeholder="DESCRIBE THE INTENT, THE OCCASION, AND ANY SPECIFIC DESIGN ELEMENTS YOU WISH TO INCORPORATE..."></textarea>
+              <textarea 
+                placeholder="DESCRIBE THE INTENT, THE OCCASION, AND ANY SPECIFIC DESIGN ELEMENTS YOU WISH TO INCORPORATE..."
+                value={narrative}
+                onChange={(e) => setNarrative(e.target.value)}
+                required
+              />
               <div className="blueprint-decoration"></div>
             </div>
           </section>
@@ -112,9 +254,14 @@ const Bespoke = () => {
               <span className="label">EXPECTED LEAD TIME</span>
               <span className="value">8 - 12 Weeks from Blueprint Approval</span>
             </div>
-            <button className="btn-submit" onClick={() => setStep('process')}>SUBMIT INQUIRY</button>
+            <div className="action-button-row" style={{ display: 'flex', gap: '1.5rem' }}>
+              <button type="button" className="btn-outline" onClick={() => setShowBookingModal(true)}>
+                BOOK ATELIER VISIT
+              </button>
+              <button type="submit" className="btn-submit">SUBMIT INQUIRY</button>
+            </div>
           </div>
-        </div>
+        </form>
       </main>
     </div>
   );
@@ -151,12 +298,14 @@ const Bespoke = () => {
             <span className="control-label">SELECT TEMPLATE</span>
             <div className="template-btns">
               <button 
+                type="button"
                 className={`template-btn ${template === 'CLASSICAL' ? 'active' : ''}`}
                 onClick={() => setTemplate('CLASSICAL')}
               >
                 CLASSICAL
               </button>
               <button 
+                type="button"
                 className={`template-btn ${template === 'GEOMETRIC' ? 'active' : ''}`}
                 onClick={() => setTemplate('GEOMETRIC')}
               >
@@ -168,16 +317,22 @@ const Bespoke = () => {
           <section className="control-group">
             <span className="control-label">PRIMARY METAL</span>
             <div className="metal-swatches">
-              <button className={`swatch rose ${metal === 'rose' ? 'active' : ''}`} onClick={() => setMetal('rose')}></button>
-              <button className={`swatch yellow ${metal === 'yellow' ? 'active' : ''}`} onClick={() => setMetal('yellow')}></button>
-              <button className={`swatch white ${metal === 'white' ? 'active' : ''}`} onClick={() => setMetal('white')}></button>
+              <button type="button" className={`swatch rose ${metal === 'rose' ? 'active' : ''}`} onClick={() => setMetal('rose')}></button>
+              <button type="button" className={`swatch yellow ${metal === 'yellow' ? 'active' : ''}`} onClick={() => setMetal('yellow')}></button>
+              <button type="button" className={`swatch white ${metal === 'white' ? 'active' : ''}`} onClick={() => setMetal('white')}></button>
             </div>
           </section>
 
-          <button className="btn-phase-next">
-            NEXT PHASE: THE MANIFESTATION
-            <i className="ph ph-arrow-right"></i>
-          </button>
+          {profile?.role === 'admin' ? (
+            <div className="admin-pdt-preview-badge" style={{ fontSize: '0.75rem', color: '#8c6239', fontWeight: '700', letterSpacing: '0.1em', marginTop: '1rem', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '1rem', textAlign: 'center', width: '100%' }}>
+              ADMIN PORTAL VIEW: CUSTOMIZATIONS READONLY
+            </div>
+          ) : (
+            <button className="btn-phase-next" onClick={handleFinalizeBespoke} disabled={loading}>
+              {loading ? 'FINALISING BLUEPRINT...' : 'NEXT PHASE: QUEUE DESIGN TO CART'}
+              <i className="ph ph-arrow-right"></i>
+            </button>
+          )}
         </div>
       </main>
     </div>
@@ -188,6 +343,69 @@ const Bespoke = () => {
       <div className="bespoke-grid-bg"></div>
       
       {step === 'intake' ? renderIntake() : renderProcess()}
+
+      {/* Appointment Scheduler Modal */}
+      {showBookingModal && (
+        <div className="checkout-overlay animate-fade">
+          <form className="checkout-modal" onSubmit={handleBookingSubmit}>
+            <header className="modal-header">
+              <h3>Schedule Atelier Consultation</h3>
+              <button type="button" className="close-btn" onClick={() => setShowBookingModal(false)}>
+                <i className="ph ph-x"></i>
+              </button>
+            </header>
+            
+            <div className="modal-body" style={{ display: 'flex', flex: '1', flexDirection: 'column', gap: '1.5rem' }}>
+              <div className="input-group">
+                <label>CONSULTATION FORMAT</label>
+                <select 
+                  value={bookingType} 
+                  onChange={(e) => setBookingType(e.target.value)}
+                  style={{ width: '100%', padding: '1rem 0', border: 'none', borderBottom: '1px solid rgba(0,0,0,0.08)', outline: 'none', background: 'none' }}
+                >
+                  <option value="atelier_visit">Private Showroom Atelier Visit (In Person)</option>
+                  <option value="digital_lookbook">Digital Blueprint & Material Consultation (Zoom)</option>
+                </select>
+              </div>
+
+              <div className="input-group">
+                <label>CHOOSE DATE</label>
+                <input 
+                  type="date" 
+                  value={bookingDate} 
+                  onChange={(e) => setBookingDate(e.target.value)}
+                  style={{ width: '100%', padding: '1rem 0', border: 'none', borderBottom: '1px solid rgba(0,0,0,0.08)', outline: 'none', background: 'none' }}
+                  required
+                />
+              </div>
+
+              <div className="input-group">
+                <label>AVAILABLE SLOTS</label>
+                <select 
+                  value={bookingTime} 
+                  onChange={(e) => setBookingTime(e.target.value)}
+                  style={{ width: '100%', padding: '1rem 0', border: 'none', borderBottom: '1px solid rgba(0,0,0,0.08)', outline: 'none', background: 'none' }}
+                >
+                  <option value="10:00 AM">10:00 AM - Architectural Foundations</option>
+                  <option value="11:30 AM">11:30 AM - Gemstone Geometry</option>
+                  <option value="01:00 PM">01:00 PM - Structural Tension Drafts</option>
+                  <option value="02:30 PM">02:30 PM - Gold Alloy Customization</option>
+                  <option value="04:00 PM">04:00 PM - Final Curation Review</option>
+                </select>
+              </div>
+            </div>
+
+            <footer className="modal-footer">
+              <button type="button" className="btn-cancel" onClick={() => setShowBookingModal(false)} disabled={bookingLoading}>
+                CANCEL
+              </button>
+              <button type="submit" className="btn-confirm" disabled={bookingLoading}>
+                {bookingLoading ? 'RESERVING SLOT...' : 'REQUEST SLOT'}
+              </button>
+            </footer>
+          </form>
+        </div>
+      )}
 
       <footer className="simple-footer">
         <div className="footer-logo">ROSE ARCHITECTURAL JEWELRY</div>
@@ -227,7 +445,6 @@ const Bespoke = () => {
           z-index: 0;
         }
 
-        /* INTAKE STYLES */
         .bespoke-header {
           text-align: center;
           position: relative;
@@ -459,6 +676,7 @@ const Bespoke = () => {
           justify-content: space-between;
           align-items: center;
           margin-top: 4rem;
+          width: 100%;
         }
 
         .lead-time {
@@ -630,7 +848,104 @@ const Bespoke = () => {
           transform: translateY(-2px);
         }
 
-        /* FOOTER STYLES */
+        .checkout-overlay {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0, 0, 0, 0.4);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 200;
+          backdrop-filter: blur(5px);
+        }
+
+        .checkout-modal {
+          background: #fff;
+          max-width: 550px;
+          width: 90%;
+          padding: 3rem;
+          box-shadow: 0 40px 100px rgba(0,0,0,0.1);
+          border: 1px solid rgba(140, 98, 57, 0.1);
+          display: flex;
+          flex-direction: column;
+          gap: 2rem;
+        }
+
+        .modal-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border-bottom: 1px solid rgba(0,0,0,0.05);
+          padding-bottom: 1rem;
+        }
+
+        .modal-header h3 {
+          font-size: 1.8rem;
+          font-family: var(--font-serif);
+        }
+
+        .close-btn {
+          font-size: 1.25rem;
+          color: #999;
+          transition: color 0.3s;
+          background: none;
+          border: none;
+          cursor: pointer;
+        }
+
+        .close-btn:hover {
+          color: #1a1a1a;
+        }
+
+        .modal-body label {
+          font-size: 0.65rem;
+          letter-spacing: 0.1em;
+          font-weight: 700;
+          color: #8c6239;
+        }
+
+        .modal-footer {
+          display: flex;
+          justify-content: flex-end;
+          gap: 1.5rem;
+          border-top: 1px solid rgba(0,0,0,0.05);
+          padding-top: 1.5rem;
+        }
+
+        .btn-cancel {
+          font-size: 0.75rem;
+          letter-spacing: 0.1em;
+          color: #666;
+          font-weight: 700;
+          background: none;
+          border: none;
+          cursor: pointer;
+        }
+
+        .btn-confirm {
+          background: #8c6239;
+          color: #fff;
+          padding: 1rem 2rem;
+          font-size: 0.75rem;
+          letter-spacing: 0.1em;
+          font-weight: 700;
+          border: none;
+          cursor: pointer;
+          transition: all 0.3s;
+        }
+
+        .btn-confirm:hover {
+          background: #734d2b;
+        }
+
+        .btn-confirm:disabled, .btn-cancel:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+
         .simple-footer {
           padding: 8rem 6rem 4rem;
           text-align: center;
