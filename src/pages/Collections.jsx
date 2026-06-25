@@ -1,16 +1,23 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import Footer from '../components/Footer';
 
 const Collections = ({ profile }) => {
   const navigate = useNavigate();
   const [activeCategory, setActiveCategory] = useState('ALL');
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const cardsPerPage = 10;
 
   useEffect(() => {
     fetchProducts();
   }, []);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeCategory]);
 
   const fetchProducts = async () => {
     try {
@@ -36,6 +43,11 @@ const Collections = ({ profile }) => {
   const filteredProducts = products.filter(
     (p) => (activeCategory === 'ALL' || p.category === activeCategory) && p.stock_status !== 'sold'
   );
+
+  const indexOfLastProduct = currentPage * cardsPerPage;
+  const indexOfFirstProduct = indexOfLastProduct - cardsPerPage;
+  const paginatedProducts = filteredProducts.slice(indexOfFirstProduct, indexOfLastProduct);
+  const totalPages = Math.ceil(filteredProducts.length / cardsPerPage);
 
   const handleAddToCart = async (product) => {
     try {
@@ -114,7 +126,7 @@ const Collections = ({ profile }) => {
 
   return (
     <div className="collections-page animate-fade">
-      <nav className="filter-nav" style={{ marginTop: '2rem' }}>
+      <nav className="filter-nav" style={{ marginTop: '0rem' }}>
         {categories.map(cat => (
           <button 
             key={cat} 
@@ -133,8 +145,8 @@ const Collections = ({ profile }) => {
         </div>
       ) : (
         <div className="product-grid">
-          {filteredProducts.length > 0 ? (
-            filteredProducts.map(product => (
+          {paginatedProducts.length > 0 ? (
+            paginatedProducts.map(product => (
               <div key={product.id} className="product-card">
                 <div className="product-image-wrapper" onClick={() => navigate(`/product/${product.id}`)} style={{ cursor: 'pointer' }}>
                   <img src={product.image} alt={product.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
@@ -172,38 +184,48 @@ const Collections = ({ profile }) => {
         </div>
       )}
 
-      <section className="journey-cta">
-        <div className="overline">PERSONAL CONSULTATION</div>
-        <h2 className="cta-title">Begin Your Design Journey</h2>
-        <p className="cta-desc">
-          Our master jewelers and architects collaborate to bring your vision to life. Schedule a bespoke session at our atelier.
-        </p>
-        <div className="cta-actions">
-          <button className="btn btn-primary">BOOK ATELIER VISIT</button>
-          <button className="btn btn-secondary">DIGITAL LOOKBOOK</button>
-        </div>
-      </section>
+      {totalPages > 1 && (
+        <div className="pagination-container">
+          <button 
+            className="pagination-btn prev" 
+            disabled={currentPage === 1}
+            onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+          >
+            ← PREVIOUS
+          </button>
+          
+          <div className="pagination-numbers">
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map(num => (
+              <button
+                key={num}
+                className={`pagination-number-btn ${currentPage === num ? 'active' : ''}`}
+                onClick={() => setCurrentPage(num)}
+              >
+                {num}
+              </button>
+            ))}
+          </div>
 
-      <footer className="simple-footer">
-        <div className="footer-logo">ROSE</div>
-        <div className="footer-nav">
-          <a href="#">Customization</a>
-          <a href="#">Contact</a>
-          <a href="#">Technical Specifications</a>
-          <a href="#">Privacy</a>
-          <a href="#">Sustainability</a>
+          <button 
+            className="pagination-btn next" 
+            disabled={currentPage === totalPages}
+            onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+          >
+            NEXT →
+          </button>
         </div>
-        <div className="footer-copyright">
-          © 2024 ROSE ARCHITECTURAL JEWELRY. ALL RIGHTS RESERVED.
-        </div>
-      </footer>
+      )}
+
+
+
+      <Footer />
 
       <style>{`
         .collections-page {
           display: flex;
           flex-direction: column;
           gap: 6rem;
-          padding-top: 4rem;
+          padding-top: 1.5rem;
         }
 
         .collections-header {
@@ -276,8 +298,8 @@ const Collections = ({ profile }) => {
 
         .product-grid {
           display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 4rem 2rem;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 3rem 1.5rem;
           padding: 0 3rem;
         }
 
@@ -313,7 +335,7 @@ const Collections = ({ profile }) => {
         }
 
         .product-header h3 {
-          font-size: 2rem;
+          font-size: 1.4rem;
           font-family: var(--font-serif);
           font-weight: 400;
         }
@@ -391,71 +413,69 @@ const Collections = ({ profile }) => {
           opacity: 0.5;
         }
 
-        .journey-cta {
-          background-color: #f6f5f2;
-          padding: 8rem 3rem;
-          text-align: center;
+
+
+        .pagination-container {
           display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 1.5rem;
-          margin: 0 -3rem;
-        }
-
-        .cta-title {
-          font-size: 4rem;
-          font-weight: 400;
-        }
-
-        .cta-desc {
-          max-width: 600px;
-          line-height: 1.7;
-          color: #666;
-          margin-bottom: 2rem;
-        }
-
-        .cta-actions {
-          display: flex;
-          gap: 1.5rem;
-        }
-
-        .simple-footer {
-          padding: 6rem 3rem;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 4rem;
-          text-align: center;
-        }
-
-        .footer-logo {
-          font-family: var(--font-serif);
-          font-size: 3rem;
-          letter-spacing: 0.2em;
-          color: var(--text-dark);
-        }
-
-        .footer-nav {
-          display: flex;
-          gap: 2.5rem;
-          flex-wrap: wrap;
           justify-content: center;
+          align-items: center;
+          gap: 2rem;
+          margin-top: 4rem;
+          padding: 2rem 0;
+          border-top: 1px solid rgba(0,0,0,0.05);
         }
 
-        .footer-nav a {
-          font-size: 0.85rem;
-          color: #555;
-          transition: color 0.3s;
+        .pagination-btn {
+          font-size: 0.7rem;
+          letter-spacing: 0.15em;
+          font-weight: 700;
+          color: #1a1a1a;
+          background: transparent;
+          border: 1px solid rgba(0,0,0,0.15);
+          padding: 0.8rem 1.8rem;
+          cursor: pointer;
+          transition: all 0.3s;
         }
 
-        .footer-nav a:hover {
-          color: var(--accent-color);
+        .pagination-btn:hover:not(:disabled) {
+          border-color: #8c6239;
+          color: #8c6239;
+          transform: translateY(-1px);
         }
 
-        .footer-copyright {
+        .pagination-btn:disabled {
+          opacity: 0.3;
+          cursor: not-allowed;
+        }
+
+        .pagination-numbers {
+          display: flex;
+          gap: 0.5rem;
+        }
+
+        .pagination-number-btn {
           font-size: 0.75rem;
-          color: #999;
-          letter-spacing: 0.1em;
+          font-weight: 600;
+          width: 36px;
+          height: 36px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border: 1px solid transparent;
+          background: transparent;
+          color: #777;
+          cursor: pointer;
+          transition: all 0.3s;
+        }
+
+        .pagination-number-btn:hover {
+          color: #1a1a1a;
+        }
+
+        .pagination-number-btn.active {
+          color: #fff;
+          background: #8c6239;
+          border-color: #8c6239;
         }
 
         @media (max-width: 1024px) {

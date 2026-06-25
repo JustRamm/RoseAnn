@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import Footer from '../components/Footer';
 
 const Home = () => {
   const [sellerProducts, setSellerProducts] = useState([]);
@@ -170,18 +171,7 @@ const Home = () => {
       )}
 
       {/* Footer */}
-      <footer className="footer">
-        <div className="footer-logo">ROSEANN</div>
-        <div className="footer-links">
-          <a href="#">SUSTAINABILITY</a>
-          <a href="#">TECHNICAL DRAWINGS</a>
-          <a href="#">CONCIERGE</a>
-          <a href="#">LEGAL</a>
-        </div>
-        <div className="footer-bottom">
-          <p>© 2024 ROSEANN. ARCHITECTURAL PRECISION IN FINE JEWELRY.</p>
-        </div>
-      </footer>
+      <Footer />
 
       <style>{`
         .home-scroller {
@@ -451,52 +441,7 @@ const Home = () => {
           color: #8c6239;
         }
 
-        /* Footer */
-        .footer {
-          margin-top: 6rem;
-          padding-top: 6rem;
-          border-top: 1px solid rgba(0,0,0,0.05);
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 4rem;
-          text-align: center;
-        }
 
-        .footer-logo {
-          font-family: 'Playfair Display', serif;
-          font-size: 2rem;
-          letter-spacing: 0.2em;
-          color: #8c6239;
-        }
-
-        .footer-links {
-          display: flex;
-          gap: 3rem;
-        }
-
-        .footer-links a {
-          font-size: 0.7rem;
-          letter-spacing: 0.2em;
-          color: #888;
-          font-weight: 600;
-        }
-
-        .footer-bottom {
-          width: 100%;
-          display: flex;
-          flex-direction: column;
-          gap: 2rem;
-          padding: 4rem 0;
-          background-color: rgba(0,0,0,0.02);
-          margin: 0 -4rem -2.5rem;
-        }
-
-        .footer-bottom p {
-          font-size: 0.65rem;
-          letter-spacing: 0.15em;
-          color: #999;
-        }
       `}</style>
     </div>
   );

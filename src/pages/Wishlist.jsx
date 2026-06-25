@@ -207,7 +207,7 @@ const Wishlist = () => {
 
       <style>{`
         .wishlist-page {
-          padding: 6rem 6rem 0;
+          padding: 1.5rem 6rem 0;
           color: #1a1a1a;
           background: #fff;
         }

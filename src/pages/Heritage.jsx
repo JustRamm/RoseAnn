@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
+import Footer from '../components/Footer';
 
 const Heritage = () => {
   const [showcaseProducts, setShowcaseProducts] = useState([]);
@@ -119,25 +120,13 @@ const Heritage = () => {
       </section>
 
 
-      <footer className="simple-footer">
-        <div className="footer-logo">ROSE</div>
-        <div className="footer-nav">
-          <a href="#">Customization</a>
-          <a href="#">Contact</a>
-          <a href="#">Technical Specifications</a>
-          <a href="#">Privacy</a>
-          <a href="#">Sustainability</a>
-        </div>
-        <div className="footer-copyright">
-          © 2024 ROSE ARCHITECTURAL JEWELRY. ALL RIGHTS RESERVED.
-        </div>
-      </footer>
+      <Footer />
 
       <style>{`
         .heritage-page {
           position: relative;
           min-height: 100vh;
-          padding-top: 4rem;
+          padding-top: 1.5rem;
           color: #1a1a1a;
           background-color: #fff;
           overflow-x: hidden;
@@ -189,6 +178,8 @@ const Heritage = () => {
           grid-template-columns: 1fr 1.2fr;
           gap: 6rem;
           align-items: center;
+          padding-top: 2rem;
+          padding-bottom: 6rem;
         }
 
         .archive-badge {
@@ -422,40 +413,7 @@ const Heritage = () => {
           transform: translateY(-3px);
         }
 
-        /* Footer Styles */
-        .simple-footer {
-          padding: 8rem 6rem 4rem;
-          text-align: center;
-          background: #fff;
-        }
 
-        .footer-logo {
-          font-family: var(--font-serif);
-          font-size: 3rem;
-          letter-spacing: 0.2em;
-          color: #1a1a1a;
-          margin-bottom: 4rem;
-        }
-
-        .footer-nav {
-          display: flex;
-          justify-content: center;
-          gap: 3rem;
-          margin-bottom: 6rem;
-        }
-
-        .footer-nav a {
-          font-size: 0.85rem;
-          color: #666;
-        }
-
-        .footer-copyright {
-          font-size: 0.75rem;
-          color: #999;
-          letter-spacing: 0.1em;
-          border-top: 1px solid rgba(0,0,0,0.05);
-          padding-top: 4rem;
-        }
 
         @media (max-width: 1024px) {
           section {

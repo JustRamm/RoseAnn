@@ -477,7 +477,7 @@ const Cart = () => {
           min-height: 100vh;
           background-color: #fff;
           color: #1a1a1a;
-          padding: 6rem 4rem 2rem;
+          padding: 1.5rem 4rem 2rem;
           overflow-x: hidden;
         }
 

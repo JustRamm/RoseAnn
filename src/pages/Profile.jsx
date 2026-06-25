@@ -81,6 +81,18 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [broadcastMessage, setBroadcastMessage] = useState('');
   const [broadcastLoading, setBroadcastLoading] = useState(false);
 
+  // Admin Pricing state
+  const [pricing, setPricing] = useState([]);
+  const [editingPriceId, setEditingPriceId] = useState(null);
+  const [editPriceVal, setEditPriceVal] = useState('');
+  const [priceSaveLoading, setPriceSaveLoading] = useState(false);
+  const [newPriceId, setNewPriceId] = useState('');
+  const [newPriceName, setNewPriceName] = useState('');
+  const [newPriceCategory, setNewPriceCategory] = useState('metal');
+  const [newPriceVal, setNewPriceVal] = useState('');
+  const [newPriceUnit, setNewPriceUnit] = useState('gram');
+  const [priceAddLoading, setPriceAddLoading] = useState(false);
+
   useEffect(() => {
     if (session) {
       loadData();
@@ -149,6 +161,15 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             .from('wishlist_items')
             .select('product_id, product:products(id, name)');
           setAllWishlistData(wishData || []);
+        }
+
+        if (activeTab === 'dashboard' || activeTab === 'pricing') {
+          const { data: prc } = await supabase
+            .from('bespoke_pricing')
+            .select('*')
+            .order('category', { ascending: true })
+            .order('name', { ascending: true });
+          setPricing(prc || []);
         }
       } else {
         // Client: Load customer orders
@@ -730,6 +751,66 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       alert('Broadcast dispatch failed.');
     } finally {
       setBroadcastLoading(false);
+    }
+  };
+
+  const handleUpdatePrice = async (priceId) => {
+    setPriceSaveLoading(true);
+    try {
+      const { error } = await supabase
+        .from('bespoke_pricing')
+        .update({ price_per_unit: parseFloat(editPriceVal) })
+        .eq('id', priceId);
+      
+      if (error) throw error;
+      
+      setPricing(prev => prev.map(p => p.id === priceId ? { ...p, price_per_unit: parseFloat(editPriceVal) } : p));
+      setEditingPriceId(null);
+      alert('Pricing updated successfully.');
+    } catch (err) {
+      console.error('Error updating price:', err.message);
+      alert('Failed to update price: ' + err.message);
+    } finally {
+      setPriceSaveLoading(false);
+    }
+  };
+
+  const handleAddPrice = async (e) => {
+    e.preventDefault();
+    if (!newPriceId || !newPriceName || !newPriceVal) {
+      alert('Please fill in all fields.');
+      return;
+    }
+    setPriceAddLoading(true);
+    try {
+      const { error } = await supabase
+        .from('bespoke_pricing')
+        .insert({
+          id: newPriceId,
+          name: newPriceName,
+          category: newPriceCategory,
+          price_per_unit: parseFloat(newPriceVal),
+          unit: newPriceUnit
+        });
+      
+      if (error) throw error;
+      
+      const { data } = await supabase
+        .from('bespoke_pricing')
+        .select('*')
+        .order('category', { ascending: true })
+        .order('name', { ascending: true });
+      
+      setPricing(data || []);
+      setNewPriceId('');
+      setNewPriceName('');
+      setNewPriceVal('');
+      alert('New pricing configuration registered.');
+    } catch (err) {
+      console.error('Error adding price:', err.message);
+      alert('Failed to add price: ' + err.message);
+    } finally {
+      setPriceAddLoading(false);
     }
   };
 
@@ -1506,6 +1587,194 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     </form>
   );
 
+  const renderAdminPricing = () => (
+    <div className="admin-list-view animate-fade">
+      <div className="section-header" style={{ border: 'none', padding: '0', marginBottom: '2rem' }}>
+        <h3>Atelier Live Index Pricing</h3>
+        <p className="no-data" style={{ fontStyle: 'normal', color: '#666', marginTop: '0.5rem' }}>
+          Configure live rates for metal foundations, stone geometry options, and jewelry framing setups.
+        </p>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '3rem', alignItems: 'start' }}>
+        {/* Pricing List Table */}
+        <div className="data-table-wrapper">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Item Configuration</th>
+                <th>Category</th>
+                <th>Rate (₹)</th>
+                <th>Unit</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pricing.map((p) => {
+                const isEditing = editingPriceId === p.id;
+                return (
+                  <tr key={p.id}>
+                    <td>
+                      <strong>{p.name}</strong>
+                      <span className="sub" style={{ fontSize: '0.6rem', letterSpacing: '0.05em' }}>ID: {p.id}</span>
+                    </td>
+                    <td style={{ textTransform: 'uppercase', fontSize: '0.7rem', fontWeight: '700', color: '#8c6239' }}>
+                      {p.category}
+                    </td>
+                    <td>
+                      {isEditing ? (
+                        <input
+                          type="number"
+                          value={editPriceVal}
+                          onChange={(e) => setEditPriceVal(e.target.value)}
+                          style={{
+                            width: '100px',
+                            padding: '0.4rem',
+                            border: '1px solid #8c6239',
+                            outline: 'none',
+                            fontSize: '0.9rem',
+                            fontFamily: 'inherit'
+                          }}
+                          autoFocus
+                        />
+                      ) : (
+                        <span style={{ fontWeight: '600' }}>₹{parseFloat(p.price_per_unit).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                      )}
+                    </td>
+                    <td style={{ textTransform: 'lowercase', fontSize: '0.75rem', color: '#666' }}>
+                      per {p.unit}
+                    </td>
+                    <td>
+                      {isEditing ? (
+                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                          <button
+                            onClick={() => handleUpdatePrice(p.id)}
+                            disabled={priceSaveLoading}
+                            style={{
+                              background: '#efe',
+                              color: '#3a3',
+                              border: 'none',
+                              padding: '0.4rem 0.8rem',
+                              fontSize: '0.65rem',
+                              fontWeight: '700',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            SAVE
+                          </button>
+                          <button
+                            onClick={() => setEditingPriceId(null)}
+                            style={{
+                              background: '#fee',
+                              color: '#a33',
+                              border: 'none',
+                              padding: '0.4rem 0.8rem',
+                              fontSize: '0.65rem',
+                              fontWeight: '700',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => {
+                            setEditingPriceId(p.id);
+                            setEditPriceVal(p.price_per_unit);
+                          }}
+                          style={{
+                            background: 'none',
+                            border: '1px solid rgba(0,0,0,0.1)',
+                            padding: '0.4rem 0.8rem',
+                            fontSize: '0.65rem',
+                            fontWeight: '700',
+                            color: '#8c6239',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s'
+                          }}
+                        >
+                          EDIT
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Add Pricing Option Form */}
+        <form className="admin-form-view" onSubmit={handleAddPrice} style={{ padding: '2.5rem', width: '100%' }}>
+          <h4 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.4rem', marginBottom: '1.5rem' }}>Register New Option</h4>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
+            <div className="input-group">
+              <label>UNIQUE IDENTIFIER (ID)</label>
+              <input
+                type="text"
+                placeholder="e.g. metal_14k_gold"
+                value={newPriceId}
+                onChange={(e) => setNewPriceId(e.target.value)}
+                required
+                style={{ fontSize: '0.8rem', padding: '0.8rem' }}
+              />
+            </div>
+            <div className="input-group">
+              <label>OPTION NAME</label>
+              <input
+                type="text"
+                placeholder="e.g. 14K Gold"
+                value={newPriceName}
+                onChange={(e) => setNewPriceName(e.target.value)}
+                required
+                style={{ fontSize: '0.8rem', padding: '0.8rem' }}
+              />
+            </div>
+            <div className="input-group">
+              <label>CATEGORY</label>
+              <select
+                value={newPriceCategory}
+                onChange={(e) => setNewPriceCategory(e.target.value)}
+                style={{ fontSize: '0.8rem', padding: '0.8rem' }}
+              >
+                <option value="metal">Metal</option>
+                <option value="stone">Stone / Geometry</option>
+                <option value="type">Jewelry Frame Type</option>
+                <option value="other">Other Cost / Markup</option>
+              </select>
+            </div>
+            <div className="input-group">
+              <label>PRICE RATE (₹)</label>
+              <input
+                type="number"
+                placeholder="e.g. 4200"
+                value={newPriceVal}
+                onChange={(e) => setNewPriceVal(e.target.value)}
+                required
+                style={{ fontSize: '0.8rem', padding: '0.8rem' }}
+              />
+            </div>
+            <div className="input-group">
+              <label>UNIT</label>
+              <select
+                value={newPriceUnit}
+                onChange={(e) => setNewPriceUnit(e.target.value)}
+                style={{ fontSize: '0.8rem', padding: '0.8rem' }}
+              >
+                <option value="gram">Per Gram</option>
+                <option value="piece">Per Piece</option>
+              </select>
+            </div>
+            <button type="submit" className="btn-primary-auth" style={{ marginTop: '1rem', padding: '1rem' }} disabled={priceAddLoading}>
+              {priceAddLoading ? 'REGISTERING...' : 'REGISTER OPTION'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+
   const renderAdminProducts = () => (
     <div className="admin-list-view animate-fade">
       <div className="section-header" style={{ border: 'none', padding: '0', marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1.5rem' }}>
@@ -2158,6 +2427,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           {activeTab === 'bookings' && renderAdminBookings()}
           {activeTab === 'issues' && renderAdminIssues()}
           {activeTab === 'broadcast' && renderAdminBroadcast()}
+          {activeTab === 'pricing' && renderAdminPricing()}
         </main>
       ) : (
         renderClientLayout()
@@ -3263,7 +3533,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           background: #fff;
           border: 1px solid rgba(0,0,0,0.05);
           padding: 4rem;
-          max-width: 800px;
+          width: 100%;
         }
 
         .admin-form-view h3 {

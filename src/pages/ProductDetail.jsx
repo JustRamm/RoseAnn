@@ -272,7 +272,7 @@ const ProductDetail = ({ profile }) => {
         .product-detail-page {
           max-width: 1200px;
           margin: 0 auto;
-          padding: 4rem 2rem;
+          padding: 1.5rem 2rem 4rem;
           color: var(--text-dark);
           position: relative;
         }

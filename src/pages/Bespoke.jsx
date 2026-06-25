@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import Footer from '../components/Footer';
 
 const Bespoke = ({ profile }) => {
   const [step, setStep] = useState('intake'); // 'intake' or 'process'
@@ -21,6 +22,72 @@ const Bespoke = ({ profile }) => {
 
   const [jewelryType, setJewelryType] = useState('RING'); // 'RING', 'PENDANT', 'BRACELET', 'EARRING'
   const [referenceFiles, setReferenceFiles] = useState([]); // Array of File objects (max 3)
+  
+  const [size, setSize] = useState('6'); // Default Ring size
+  const [metalWeight, setMetalWeight] = useState(2.5); // Default weight in grams
+  const [pricingRules, setPricingRules] = useState([]);
+
+  useEffect(() => {
+    const fetchPricing = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('bespoke_pricing')
+          .select('*');
+        if (!error && data) {
+          setPricingRules(data);
+        }
+      } catch (err) {
+        console.error('Error loading bespoke pricing rules:', err.message);
+      }
+    };
+    fetchPricing();
+  }, []);
+
+  const calculatePrice = () => {
+    if (!pricingRules || pricingRules.length === 0) return 15000; // Base default bespoke price
+
+    // 1. Metal price
+    let metalKey = 'metal_rose_gold';
+    if (foundation === 'PLATINUM') metalKey = 'metal_platinum';
+    else if (foundation === 'YELLOW GOLD') metalKey = 'metal_yellow_gold';
+    else if (foundation === 'WHITE GOLD') metalKey = 'metal_white_gold';
+    const metalRule = pricingRules.find(r => r.id === metalKey);
+    const metalPrice = metalRule ? parseFloat(metalRule.price_per_unit) : 5500;
+
+    // 2. Stone/Shape price
+    let stoneKey = 'stone_oval';
+    if (geometry === 'BRILLIANT') stoneKey = 'stone_brilliant';
+    else if (geometry === 'EMERALD') stoneKey = 'stone_emerald';
+    else if (geometry === 'HEART') stoneKey = 'stone_heart';
+    else if (geometry === 'PEAR') stoneKey = 'stone_pear';
+    const stoneRule = pricingRules.find(r => r.id === stoneKey);
+    const stonePrice = stoneRule ? parseFloat(stoneRule.price_per_unit) : 45000;
+
+    // 3. Category setting price
+    let typeKey = 'type_ring';
+    if (jewelryType === 'PENDANT') typeKey = 'type_pendant';
+    else if (jewelryType === 'BRACELET') typeKey = 'type_bracelet';
+    else if (jewelryType === 'EARRING') typeKey = 'type_earring';
+    const typeRule = pricingRules.find(r => r.id === typeKey);
+    const typePrice = typeRule ? parseFloat(typeRule.price_per_unit) : 12000;
+
+    return (metalPrice * parseFloat(metalWeight)) + stonePrice + typePrice;
+  };
+
+  const handleJewelryTypeChange = (typeVal) => {
+    setJewelryType(typeVal);
+    if (typeVal === 'RING') setSize('6');
+    else if (typeVal === 'PENDANT') setSize('18"');
+    else if (typeVal === 'BRACELET') setSize('7"');
+    else if (typeVal === 'EARRING') setSize('Stud Post');
+  };
+
+  const getSizeOptions = () => {
+    if (jewelryType === 'RING') return ['5', '6', '7', '8', '9', '10'];
+    if (jewelryType === 'PENDANT') return ['16"', '18"', '20"', '22"'];
+    if (jewelryType === 'BRACELET') return ['6"', '6.5"', '7"', '7.5"', '8"'];
+    return ['Small Hoop', 'Medium Hoop', 'Large Hoop', 'Stud Post'];
+  };
 
   const handleReferenceFilesChange = (e) => {
     const files = Array.from(e.target.files);
@@ -90,14 +157,14 @@ const Bespoke = ({ profile }) => {
       const firstImage = refUrls[0] || '/diamond_ring_sketch.png';
 
       // 1. Create a dynamic product catalog row for the custom order
-      const description = `Bespoke Design Commission: ${geometry} geometry resting on a ${foundation} core. Configured in ${template} template with ${metal} finish. Custom client parameters: "${narrative || 'None specified'}".`;
-      const specs = `BESPOKE CONFIGURATION • ${foundation} • ${geometry}`;
+      const description = `Bespoke Design Commission: ${geometry} geometry resting on a ${foundation} core. Configured in ${template} template with ${metal} finish. Chosen size: ${size}. Chosen weight: ${metalWeight}g. Custom client parameters: "${narrative || 'None specified'}".`;
+      const specs = `BESPOKE CONFIGURATION • ${foundation} • ${geometry} • Size: ${size} • Weight: ${metalWeight}g`;
       
       const { data: customProduct, error: productError } = await supabase
         .from('products')
         .insert({
           name: `Custom Commission (${geometry})`,
-          price: 15000.00, // Custom bespoke flat base rate
+          price: calculatePrice(),
           description,
           specs,
           category: jewelryType === 'RING' ? 'RINGS' : jewelryType === 'PENDANT' ? 'PENDANTS' : jewelryType === 'BRACELET' ? 'BRACELETS' : 'EARRINGS',
@@ -122,7 +189,10 @@ const Bespoke = ({ profile }) => {
           narrative,
           reference_image: firstImage,
           jewelry_type: jewelryType,
-          reference_images: refUrls
+          reference_images: refUrls,
+          chosen_size: size,
+          metal_weight: parseFloat(metalWeight),
+          calculated_price: calculatePrice()
         })
         .select()
         .single();
@@ -200,7 +270,10 @@ const Bespoke = ({ profile }) => {
           narrative,
           reference_image: firstImage,
           jewelry_type: jewelryType,
-          reference_images: refUrls
+          reference_images: refUrls,
+          chosen_size: size,
+          metal_weight: parseFloat(metalWeight),
+          calculated_price: calculatePrice()
         })
         .select()
         .single();
@@ -242,7 +315,7 @@ const Bespoke = ({ profile }) => {
   };
 
   const renderIntake = () => (
-    <div className="bespoke-intake-wrapper animate-fade" style={{ paddingTop: '2rem' }}>
+    <div className="bespoke-intake-wrapper animate-fade" style={{ paddingTop: '0.5rem' }}>
       <main className="bespoke-main">
         <div className="bespoke-sidebar">
           <div className="figure-box">
@@ -343,7 +416,7 @@ const Bespoke = ({ profile }) => {
                   type="button"
                   key={c.val}
                   className={`selection-card ${jewelryType === c.val ? 'active' : ''}`}
-                  onClick={() => setJewelryType(c.val)}
+                  onClick={() => handleJewelryTypeChange(c.val)}
                   style={{ minHeight: '60px', padding: '1rem' }}
                 >
                   <span className="card-name" style={{ fontSize: '0.7rem' }}>{c.name}</span>
@@ -395,6 +468,56 @@ const Bespoke = ({ profile }) => {
           <section className="form-step">
             <div className="step-header">
               <span className="step-num">04</span>
+              <span className="step-title">FRAME SIZING</span>
+            </div>
+            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+              {getSizeOptions().map(s => (
+                <button 
+                  type="button"
+                  key={s}
+                  className={`selection-card ${size === s ? 'active' : ''}`}
+                  onClick={() => setSize(s)}
+                  style={{ minWidth: '70px', padding: '1rem', minHeight: '50px' }}
+                >
+                  <span className="card-name" style={{ fontSize: '0.75rem' }}>{s}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="form-step">
+            <div className="step-header">
+              <span className="step-num">05</span>
+              <span className="step-title">METAL MASS (GRAMS)</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.9rem', fontWeight: '600' }}>{metalWeight} grams</span>
+                <span style={{ fontSize: '0.65rem', color: '#999', letterSpacing: '0.05em' }}>MIN: 0.5g / MAX: 15.0g</span>
+              </div>
+              <input 
+                type="range" 
+                min="0.5" 
+                max="15.0" 
+                step="0.1" 
+                value={metalWeight} 
+                onChange={(e) => setMetalWeight(parseFloat(e.target.value))} 
+                style={{ 
+                  width: '100%', 
+                  accentColor: '#8c6239', 
+                  cursor: 'pointer',
+                  height: '4px',
+                  background: 'rgba(0,0,0,0.05)',
+                  border: 'none',
+                  outline: 'none'
+                }} 
+              />
+            </div>
+          </section>
+
+          <section className="form-step">
+            <div className="step-header">
+              <span className="step-num">06</span>
               <span className="step-title">NARRATIVE & CONSTRAINTS</span>
             </div>
             <div className="textarea-wrapper">
@@ -407,6 +530,31 @@ const Bespoke = ({ profile }) => {
               <div className="blueprint-decoration"></div>
             </div>
           </section>
+
+          <div className="price-verification-panel" style={{ 
+            background: '#fcfaf7', 
+            border: '1px solid rgba(140, 98, 57, 0.2)', 
+            padding: '2rem', 
+            margin: '3rem 0',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '1rem'
+          }}>
+            <div style={{ fontSize: '0.65rem', fontWeight: '700', color: '#8c6239', letterSpacing: '0.15em' }}>
+              ESTIMATED ACQUISITION VALUE
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <span style={{ fontSize: '2.5rem', fontFamily: 'var(--font-serif)', color: '#8c6239' }}>
+                ₹{calculatePrice().toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              </span>
+              <span style={{ fontSize: '0.7rem', color: '#999', letterSpacing: '0.05em' }}>
+                VAT & Atelier Fee Included
+              </span>
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#666', lineHeight: '1.6', borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '1rem' }}>
+              Based on: {metalWeight}g of {foundation} ({geometry} Geometry on a {jewelryType} Frame). Prices are synced from the live gold and stone index.
+            </div>
+          </div>
 
           <div className="form-footer">
             <div className="lead-time">
@@ -561,25 +709,13 @@ const Bespoke = ({ profile }) => {
         </div>
       )}
 
-      <footer className="simple-footer">
-        <div className="footer-logo">ROSE ARCHITECTURAL JEWELRY</div>
-        <div className="footer-nav">
-          <a href="#">Customization</a>
-          <a href="#">Contact</a>
-          <a href="#">Technical Specifications</a>
-          <a href="#">Privacy</a>
-          <a href="#">Sustainability</a>
-        </div>
-        <div className="footer-copyright">
-          © 2024 ROSE ARCHITECTURAL JEWELRY. ALL RIGHTS RESERVED.
-        </div>
-      </footer>
+      <Footer />
 
       <style>{`
         .bespoke-page {
           position: relative;
           min-height: 100vh;
-          padding-top: 4rem;
+          padding-top: 1.5rem;
           color: #1a1a1a;
           background-color: #fff;
           overflow-x: hidden;
@@ -1100,41 +1236,7 @@ const Bespoke = ({ profile }) => {
           cursor: not-allowed;
         }
 
-        .simple-footer {
-          padding: 8rem 6rem 4rem;
-          text-align: center;
-          background: #fff;
-          position: relative;
-          z-index: 1;
-        }
 
-        .footer-logo {
-          font-family: var(--font-serif);
-          font-size: 2.5rem;
-          letter-spacing: 0.2em;
-          color: #1a1a1a;
-          margin-bottom: 4rem;
-        }
-
-        .footer-nav {
-          display: flex;
-          justify-content: center;
-          gap: 3rem;
-          margin-bottom: 6rem;
-        }
-
-        .footer-nav a {
-          font-size: 0.85rem;
-          color: #666;
-        }
-
-        .footer-copyright {
-          font-size: 0.75rem;
-          color: #999;
-          letter-spacing: 0.1em;
-          border-top: 1px solid rgba(0,0,0,0.05);
-          padding-top: 4rem;
-        }
 
         @media (max-width: 1024px) {
           .bespoke-main, .process-main {

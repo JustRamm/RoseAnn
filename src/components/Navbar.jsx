@@ -60,6 +60,12 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
           >
             <i className="ph ph-megaphone"></i> Broadcast
           </Link>
+          <Link 
+            to="/profile?tab=pricing" 
+            className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'pricing' ? 'active' : ''}
+          >
+            <i className="ph ph-coins"></i> Pricing
+          </Link>
         </nav>
  
         <div className="sidebar-footer">
@@ -77,7 +83,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
       <Link to="/" className="logo">ROSEANN</Link>
       <nav className="nav">
         <Link to="/collections" className={location.pathname === '/collections' ? 'active' : ''}>Collections</Link>
-        <Link to="/bespoke" className={location.pathname === '/bespoke' ? 'active' : ''}>Bespoke</Link>
+        <Link to="/bespoke" className={location.pathname === '/bespoke' ? 'active' : ''}>Customisation</Link>
         <Link to="/heritage" className={location.pathname === '/heritage' ? 'active' : ''}>Heritage</Link>
       </nav>
       <div className="icons">
