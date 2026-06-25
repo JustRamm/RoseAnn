@@ -46,6 +46,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [addrPostal, setAddrPostal] = useState('');
   const [addrCountry, setAddrCountry] = useState('United Kingdom');
   const [addrLoading, setAddrLoading] = useState(false);
+  const [editingAddressId, setEditingAddressId] = useState(null);
 
   // General state for dynamic listings
   const [loading, setLoading] = useState(true);
@@ -295,25 +296,56 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     }
   };
 
-  const handleAddAddress = async (e) => {
+  const startEditAddress = (addr) => {
+    setEditingAddressId(addr.id);
+    setAddrLabel(addr.label);
+    setAddrLine1(addr.address_line1);
+    setAddrLine2(addr.address_line2 || '');
+    setAddrCity(addr.city);
+    setAddrPostal(addr.postal_code);
+    setAddrCountry(addr.country);
+    setShowAddressForm(true);
+  };
+
+  const handleSaveAddress = async (e) => {
     e.preventDefault();
     if (!addrLabel || !addrLine1 || !addrCity || !addrPostal) return;
     setAddrLoading(true);
     try {
-      const { error } = await supabase
-        .from('shipping_addresses')
-        .insert({
-          user_id: session.user.id,
-          label: addrLabel,
-          address_line1: addrLine1,
-          address_line2: addrLine2,
-          city: addrCity,
-          postal_code: addrPostal,
-          country: addrCountry,
-          is_primary: shippingAddresses.length === 0 // primary if it's the first address
-        });
+      if (editingAddressId) {
+        // Edit existing address
+        const { error } = await supabase
+          .from('shipping_addresses')
+          .update({
+            label: addrLabel,
+            address_line1: addrLine1,
+            address_line2: addrLine2,
+            city: addrCity,
+            postal_code: addrPostal,
+            country: addrCountry
+          })
+          .eq('id', editingAddressId);
 
-      if (error) throw error;
+        if (error) throw error;
+        alert('Shipping destination updated.');
+      } else {
+        // Insert new address
+        const { error } = await supabase
+          .from('shipping_addresses')
+          .insert({
+            user_id: session.user.id,
+            label: addrLabel,
+            address_line1: addrLine1,
+            address_line2: addrLine2,
+            city: addrCity,
+            postal_code: addrPostal,
+            country: addrCountry,
+            is_primary: shippingAddresses.length === 0
+          });
+
+        if (error) throw error;
+        alert('Secured shipping destination added.');
+      }
 
       // Reload addresses
       const { data: addrs } = await supabase
@@ -329,10 +361,11 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       setAddrLine2('');
       setAddrCity('');
       setAddrPostal('');
+      setEditingAddressId(null);
       setShowAddressForm(false);
-      alert('Secured shipping destination added.');
     } catch (err) {
-      console.error('Error adding address:', err.message);
+      console.error('Error saving address:', err.message);
+      alert('Failed to save address: ' + err.message);
     } finally {
       setAddrLoading(false);
     }
@@ -350,6 +383,42 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       setShippingAddresses(prev => prev.filter(a => a.id !== addrId));
     } catch (err) {
       console.error('Error deleting address:', err.message);
+    }
+  };
+
+  const handleUpdateOrderAddress = async (orderId, currentAddress) => {
+    const newAddr = prompt("Update shipping destination for this order:", currentAddress);
+    if (!newAddr || newAddr.trim() === "") return;
+    
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({ shipping_address: newAddr.trim() })
+        .eq('id', orderId);
+      
+      if (error) throw error;
+      alert('Order shipping address updated.');
+      loadData();
+    } catch (err) {
+      console.error('Error updating order address:', err.message);
+      alert('Failed to update order address: ' + err.message);
+    }
+  };
+
+  const handleCancelOrder = async (orderId) => {
+    if (!confirm('Are you sure you want to cancel this order? This action cannot be undone.')) return;
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({ status: 'cancelled' })
+        .eq('id', orderId);
+      
+      if (error) throw error;
+      alert('Order has been cancelled.');
+      loadData();
+    } catch (err) {
+      console.error('Error cancelling order:', err.message);
+      alert('Failed to cancel order: ' + err.message);
     }
   };
 
@@ -1505,13 +1574,27 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           <section className="dossier-section animate-fade">
             <div className="section-header">
               <h2 className="section-title">Secured Destinations</h2>
-              <button className="add-btn" onClick={() => setShowAddressForm(prev => !prev)}>
-                <i className="ph ph-plus"></i>
+              <button className="add-btn" onClick={() => {
+                if (showAddressForm) {
+                  setEditingAddressId(null);
+                  setAddrLabel('');
+                  setAddrLine1('');
+                  setAddrLine2('');
+                  setAddrCity('');
+                  setAddrPostal('');
+                  setAddrCountry('United Kingdom');
+                }
+                setShowAddressForm(prev => !prev);
+              }}>
+                <i className={showAddressForm ? "ph ph-minus" : "ph ph-plus"}></i>
               </button>
             </div>
 
             {showAddressForm && (
-              <form onSubmit={handleAddAddress} style={{ background: '#fafafa', padding: '2rem', border: '1px solid rgba(0,0,0,0.05)', marginBottom: '2.5rem' }}>
+              <form onSubmit={handleSaveAddress} style={{ background: '#fafafa', padding: '2rem', border: '1px solid rgba(0,0,0,0.05)', marginBottom: '2.5rem' }}>
+                <h4 style={{ fontSize: '0.8rem', letterSpacing: '0.1em', fontWeight: '700', color: '#8c6239', marginBottom: '1.5rem' }}>
+                  {editingAddressId ? 'EDIT DESTINATION SCHEMATICS' : 'REGISTER NEW DESTINATION'}
+                </h4>
                 <div className="info-grid" style={{ marginBottom: '1.5rem' }}>
                   <div className="info-box input">
                     <label>ADDRESS LABEL (E.G., HOME / OFFICE)</label>
@@ -1538,9 +1621,25 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                     <input type="text" value={addrCountry} onChange={(e) => setAddrCountry(e.target.value)} required />
                   </div>
                 </div>
-                <button type="submit" className="btn-save" disabled={addrLoading}>
-                  {addrLoading ? 'REGISTERING...' : 'REGISTER ADDRESS'}
-                </button>
+                <div style={{ display: 'flex', gap: '1rem' }}>
+                  <button type="submit" className="btn-save" style={{ flex: '1' }} disabled={addrLoading}>
+                    {editingAddressId ? (addrLoading ? 'UPDATING...' : 'UPDATE ADDRESS') : (addrLoading ? 'REGISTERING...' : 'REGISTER ADDRESS')}
+                  </button>
+                  {editingAddressId && (
+                    <button type="button" className="btn-save" style={{ background: '#666', flex: '0.3' }} onClick={() => {
+                      setEditingAddressId(null);
+                      setAddrLabel('');
+                      setAddrLine1('');
+                      setAddrLine2('');
+                      setAddrCity('');
+                      setAddrPostal('');
+                      setAddrCountry('United Kingdom');
+                      setShowAddressForm(false);
+                    }}>
+                      CANCEL
+                    </button>
+                  )}
+                </div>
               </form>
             )}
 
@@ -1561,9 +1660,14 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                       {addr.city}, {addr.postal_code}<br />
                       {addr.country}
                     </p>
-                    <button onClick={() => handleDeleteAddress(addr.id)} style={{ color: '#d9534f', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', marginTop: '1.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <i className="ph ph-trash"></i> DELETE
-                    </button>
+                    <div style={{ display: 'flex', gap: '1.5rem', marginTop: '1.5rem' }}>
+                      <button onClick={() => startEditAddress(addr)} style={{ background: 'none', border: 'none', color: '#8c6239', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', padding: '0' }}>
+                        <i className="ph ph-note-pencil"></i> EDIT
+                      </button>
+                      <button onClick={() => handleDeleteAddress(addr.id)} style={{ background: 'none', border: 'none', color: '#d9534f', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', padding: '0' }}>
+                        <i className="ph ph-trash"></i> DELETE
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1611,6 +1715,24 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                         </div>
                       ))}
                     </div>
+
+                    {/* ORDER ACTIONS */}
+                    {order.status !== 'delivered' && order.status !== 'cancelled' && (
+                      <div className="order-actions-row" style={{ display: 'flex', gap: '1.5rem', marginTop: '1.5rem', borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '1.5rem' }}>
+                        <button 
+                          onClick={() => handleUpdateOrderAddress(order.id, order.shipping_address)} 
+                          style={{ background: 'none', border: 'none', color: '#8c6239', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', padding: '0' }}
+                        >
+                          <i className="ph ph-note-pencil"></i> EDIT SHIPPING DESTINATION
+                        </button>
+                        <button 
+                          onClick={() => handleCancelOrder(order.id)} 
+                          style={{ background: 'none', border: 'none', color: '#d9534f', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', padding: '0' }}
+                        >
+                          <i className="ph ph-x-circle"></i> CANCEL ORDER
+                        </button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

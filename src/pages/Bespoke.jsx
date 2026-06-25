@@ -16,7 +16,7 @@ const Bespoke = ({ profile }) => {
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [bookingDate, setBookingDate] = useState('');
   const [bookingTime, setBookingTime] = useState('10:00 AM');
-  const [bookingType, setBookingType] = useState('atelier_visit');
+  const [bookingType, setBookingType] = useState('digital_lookbook');
   const [bookingLoading, setBookingLoading] = useState(false);
 
   const navigate = useNavigate();
@@ -358,14 +358,9 @@ const Bespoke = ({ profile }) => {
             <div className="modal-body" style={{ display: 'flex', flex: '1', flexDirection: 'column', gap: '1.5rem' }}>
               <div className="input-group">
                 <label>CONSULTATION FORMAT</label>
-                <select 
-                  value={bookingType} 
-                  onChange={(e) => setBookingType(e.target.value)}
-                  style={{ width: '100%', padding: '1rem 0', border: 'none', borderBottom: '1px solid rgba(0,0,0,0.08)', outline: 'none', background: 'none' }}
-                >
-                  <option value="atelier_visit">Private Showroom Atelier Visit (In Person)</option>
-                  <option value="digital_lookbook">Digital Blueprint & Material Consultation (Zoom)</option>
-                </select>
+                <div style={{ padding: '1rem 0', fontSize: '0.8rem', fontWeight: '700', color: '#8c6239', letterSpacing: '0.05em' }}>
+                  DIGITAL BLUEPRINT & MATERIAL REVIEW (ZOOM)
+                </div>
               </div>
 
               <div className="input-group">

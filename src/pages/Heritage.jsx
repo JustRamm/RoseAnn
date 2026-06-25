@@ -118,34 +118,6 @@ const Heritage = () => {
         </div>
       </section>
 
-      {/* Section 4: The Mayfair Atelier */}
-      <section className="atelier-section">
-        <div className="atelier-grid">
-          <div className="atelier-image">
-            <img src="/mayfair_atelier.png" alt="Mayfair Atelier" />
-          </div>
-          <div className="atelier-content">
-            <div className="overline">PHYSICAL SPACE</div>
-            <h2 className="section-title">The Mayfair Atelier</h2>
-            <p>
-              Experience the technical mastery in person. Our flagship space is a 
-              physical extension of our philosophy—a minimalist sanctuary where 
-              engineering and art converge.
-            </p>
-            <div className="atelier-info">
-              <div className="info-item">
-                <i className="ph ph-map-pin"></i>
-                <span>24 New Bond Street, Mayfair, London</span>
-              </div>
-              <div className="info-item">
-                <i className="ph ph-clock"></i>
-                <span>By Private Appointment Only</span>
-              </div>
-            </div>
-            <button className="btn-atelier">SCHEDULE CONSULTATION</button>
-          </div>
-        </div>
-      </section>
 
       <footer className="simple-footer">
         <div className="footer-logo">ROSE</div>

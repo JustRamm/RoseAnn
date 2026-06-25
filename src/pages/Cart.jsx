@@ -308,8 +308,8 @@ const Cart = () => {
                     <i className="ph ph-layout" style={{ fontSize: '2rem', color: '#8c6239' }}></i>
                   </div>
                   <span className="service-id">SERVICE A3</span>
-                  <h4 className="service-name">Showroom Viewing</h4>
-                  <p className="service-desc">Private appointment for final tactile inspection.</p>
+                  <h4 className="service-name">Digital Preview</h4>
+                  <p className="service-desc">Virtual walkthrough and high-res blueprint verification.</p>
                 </div>
               </div>
             </section>
