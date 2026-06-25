@@ -1060,7 +1060,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                     <div className="items-list">
                       {order.order_items?.map((item) => (
                         <div key={item.id} className="order-detail-item">
-                          <img src={item.product?.image} alt={item.product?.name} onError={(e) => { e.target.src = '/collection_render.png'; }} />
+                          <img src={item.product?.image} alt={item.product?.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                           <div className="item-details">
                             <h4>{item.product?.name}</h4>
                             <p>{item.product?.specs || 'Bespoke parameters'}</p>
@@ -1231,7 +1231,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
                       <div style={{ width: '60px', height: '60px', overflow: 'hidden', border: '1px solid rgba(0,0,0,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#faf9f6', flexShrink: 0 }}>
-                        <img src={pdt.image} alt={pdt.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/collection_render.png'; }} />
+                        <img src={pdt.image} alt={pdt.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                       </div>
                       <strong>{pdt.name}</strong>
                     </div>
@@ -1595,7 +1595,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                     <div className="order-products-listing">
                       {order.order_items?.map(item => (
                         <div key={item.id} className="order-product-row">
-                          <img src={item.product?.image} alt={item.product?.name} onError={(e) => { e.target.src = '/collection_render.png'; }} />
+                          <img src={item.product?.image} alt={item.product?.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                           <div className="pdt-specs-col">
                             <h4>{item.product?.name}</h4>
                             <p>{item.product?.specs || 'Bespoke Blueprint'}</p>
@@ -1632,7 +1632,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
               <div className="date">{new Date(profile?.created_at).toLocaleDateString()}</div>
             </div>
             <div className="member-preview">
-              <img src={profile?.avatar_url || "/profile/dossier_sketch.png"} alt="Membership Perk" onError={(e) => { e.target.src = "/profile/dossier_sketch.png"; }} />
+              <img src={profile?.avatar_url || "/diamond_ring_sketch.png"} alt="Membership Perk" onError={(e) => { e.target.src = "/diamond_ring_sketch.png"; }} />
             </div>
             <button className="btn-signout" onClick={async () => { await supabase.auth.signOut(); navigate('/'); }} style={{ borderTop: '1px solid rgba(255,255,255,0.1)', color: '#d9534f', fontSize: '0.65rem', padding: '1rem 0', width: '100%', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: '700', cursor: 'pointer', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
               <i className="ph ph-sign-out"></i> SIGN OUT OF ATELIER

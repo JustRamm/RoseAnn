@@ -234,7 +234,7 @@ const Cart = () => {
               <div key={item.id} className="cart-item-card">
                 <div className="item-image-box">
                   <span className="item-fig">FIG. {index + 1 < 10 ? `0${index + 1}` : index + 1} / ATELIER</span>
-                  <img src={item.product?.image} alt={item.product?.name} onError={(e) => { e.target.src = '/collection_render.png'; }} />
+                  <img src={item.product?.image} alt={item.product?.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                 </div>
                 
                 <div className="item-details-box">

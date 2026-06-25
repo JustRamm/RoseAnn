@@ -101,8 +101,8 @@ const Auth = ({ onLogin }) => {
     }
   }, [isTransitioning]);
 
-  const loginImage = "/bespoke/diamond_ring_sketch.png";
-  const signupImage = "/collection_render.png";
+  const loginImage = "/mayfair_atelier.png";
+  const signupImage = "/schema_009.png";
 
   return (
     <div className="auth-page">

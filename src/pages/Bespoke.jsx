@@ -64,7 +64,7 @@ const Bespoke = ({ profile }) => {
           specs,
           category: 'RINGS',
           stock_status: 'bespoke_only',
-          image: '/bespoke/diamond_ring_sketch.png'
+          image: '/diamond_ring_sketch.png'
         })
         .select()
         .single();
@@ -81,7 +81,7 @@ const Bespoke = ({ profile }) => {
           primary_metal: metal,
           template,
           narrative,
-          reference_image: '/bespoke/diamond_ring_sketch.png'
+          reference_image: '/diamond_ring_sketch.png'
         })
         .select()
         .single();
@@ -173,7 +173,7 @@ const Bespoke = ({ profile }) => {
           <div className="figure-box">
             <span className="fig-label">FIG. 01_REFERENCE</span>
             <div className="upload-placeholder">
-              <img src="/bespoke/diamond_ring_sketch.png" alt="Reference Sketch" />
+              <img src="/diamond_ring_sketch.png" alt="Reference Sketch" />
               <div className="upload-overlay">
                 <i className="ph ph-upload-simple"></i>
                 <span>BLUEPRINTS LOCKED FOR EDITING</span>
@@ -187,7 +187,7 @@ const Bespoke = ({ profile }) => {
               "The beauty of the bespoke lies in the balance between the structural integrity and the emotional narrative."
             </p>
             <div className="note-image">
-              <img src="/bespoke/bespoke_craftsman.png" alt="Process" />
+              <img src="/bespoke_craftsman.png" alt="Process" />
             </div>
           </div>
         </div>
@@ -289,7 +289,7 @@ const Bespoke = ({ profile }) => {
             <span className="blueprint-id">TECHNICAL BLUEPRINT V1.02</span>
           </div>
           <div className="blueprint-content">
-            <img src="/bespoke/diamond_ring_sketch.png" alt="Technical Blueprint" />
+            <img src="/diamond_ring_sketch.png" alt="Technical Blueprint" />
           </div>
         </div>
 

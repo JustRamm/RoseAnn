@@ -45,7 +45,7 @@ const Heritage = () => {
         </div>
         <div className="hero-visuals">
           <div className="visual-card sketch">
-            <img src="/heritage/engineering_sketch.png" alt="Engineering Sketch" />
+            <img src="/diamond_ring_sketch.png" alt="Engineering Sketch" />
           </div>
           <div className="visual-card execution">
             <img src="/diamond_ring_sketch.png" alt="Final Execution" />
@@ -58,7 +58,7 @@ const Heritage = () => {
       <section className="genesis-section">
         <div className="genesis-grid">
           <div className="genesis-image">
-            <img src="/heritage/julian_roseann.png" alt="Julian Roseann" />
+            <img src="/bespoke_craftsman.png" alt="Julian Roseann" />
           </div>
           <div className="genesis-content">
             <h2 className="section-title">The Genesis: Julian Roseann</h2>
@@ -100,7 +100,7 @@ const Heritage = () => {
             showcaseProducts.map((pdt, index) => (
               <div key={pdt.id} className={`schema-card ${index === 1 ? 'center' : ''}`}>
                 <div className="schema-image">
-                  <img src={pdt.image} alt={pdt.name} onError={(e) => { e.target.src = '/collection_render.png'; }} />
+                  <img src={pdt.image} alt={pdt.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                 </div>
                 <div className="schema-info">
                   <div className="schema-header">
@@ -122,7 +122,7 @@ const Heritage = () => {
       <section className="atelier-section">
         <div className="atelier-grid">
           <div className="atelier-image">
-            <img src="/heritage/mayfair_atelier.png" alt="Mayfair Atelier" />
+            <img src="/mayfair_atelier.png" alt="Mayfair Atelier" />
           </div>
           <div className="atelier-content">
             <div className="overline">PHYSICAL SPACE</div>
