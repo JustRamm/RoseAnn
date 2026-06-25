@@ -242,16 +242,7 @@ const Bespoke = ({ profile }) => {
   };
 
   const renderIntake = () => (
-    <div className="bespoke-intake-wrapper animate-fade">
-      <header className="bespoke-header">
-        <div className="overline">THE ATELIER EXPERIENCE</div>
-        <h1 className="bespoke-title">Bespoke Intake</h1>
-        <p className="bespoke-intro">
-          Translate your vision into a structural masterpiece. Our master jewelers 
-          collaborate with you to define every facet of your legacy.
-        </p>
-      </header>
-
+    <div className="bespoke-intake-wrapper animate-fade" style={{ paddingTop: '2rem' }}>
       <main className="bespoke-main">
         <div className="bespoke-sidebar">
           <div className="figure-box">

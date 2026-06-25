@@ -114,17 +114,7 @@ const Collections = ({ profile }) => {
 
   return (
     <div className="collections-page animate-fade">
-      <header className="collections-header">
-        <div className="overline">FOUNDATIONS OF ELEGANCE</div>
-        <h1 className="collections-title">Architectural {activeCategory === 'ALL' ? 'Collection' : activeCategory.charAt(0) + activeCategory.slice(1).toLowerCase()}</h1>
-        <p className="collections-intro">
-          Inspired by the skeletal strength of gothic arches and the precision of modern industrial design. 
-          Each piece in this collection is a study of structure, balancing the ethereal lightness of 
-          diamonds with the grounded strength of architectural gold.
-        </p>
-      </header>
-
-      <nav className="filter-nav">
+      <nav className="filter-nav" style={{ marginTop: '2rem' }}>
         {categories.map(cat => (
           <button 
             key={cat} 
