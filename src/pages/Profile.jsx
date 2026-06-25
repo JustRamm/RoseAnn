@@ -55,6 +55,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [issues, setIssues] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [allWishlistData, setAllWishlistData] = useState([]); // Admin analytics: wishlisted items
+  const [analyticsTimeframe, setAnalyticsTimeframe] = useState('total');
 
   // Expanded card trackers
   const [expandedOrderId, setExpandedOrderId] = useState(null);
@@ -853,25 +854,97 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     }
   };
 
-  // CALCULATE ADMIN ANALYTICS METRICS (For dashboard tab)
-  const totalSales = orders.reduce((sum, o) => sum + (o.status !== 'cancelled' ? parseFloat(o.total_amount || 0) : 0), 0);
-  const pendingBookings = bookings.filter(b => b.status === 'pending').length;
-  const openIssues = issues.filter(i => i.status !== 'resolved').length;
-  const activeProductsCount = adminProducts.length;
+  // CALCULATE ADMIN ANALYTICS METRICS (For dashboard tab, with timeframe filters)
+  const getFilteredData = () => {
+    const now = new Date();
+    let cutoff = null;
+    
+    if (analyticsTimeframe === 'monthly') {
+      cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    } else if (analyticsTimeframe === '6months') {
+      cutoff = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000);
+    } else if (analyticsTimeframe === 'yearly') {
+      cutoff = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+    }
+    
+    const filteredOrders = cutoff 
+      ? orders.filter(o => new Date(o.created_at) >= cutoff)
+      : orders;
+      
+    const filteredBookings = cutoff
+      ? bookings.filter(b => new Date(b.booking_date) >= cutoff)
+      : bookings;
+      
+    const filteredIssues = cutoff
+      ? issues.filter(i => new Date(i.created_at) >= cutoff)
+      : issues;
+      
+    return { filteredOrders, filteredBookings, filteredIssues };
+  };
 
-  // Real sales tracking per month (computed from orders)
-  const monthlySalesData = (() => {
+  const { filteredOrders, filteredBookings, filteredIssues } = getFilteredData();
+
+  const totalSales = filteredOrders.reduce((sum, o) => sum + (o.status !== 'cancelled' ? parseFloat(o.total_amount || 0) : 0), 0);
+  const pendingBookings = filteredBookings.filter(b => b.status === 'pending').length;
+  const openIssues = filteredIssues.filter(i => i.status !== 'resolved').length;
+  const activeProductsCount = adminProducts.length;
+  const totalOrdersCount = filteredOrders.length;
+
+  // Dynamic sales tracking based on timeframe selection (computed from orders)
+  const salesChartData = (() => {
+    const now = new Date();
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const salesByMonth = {};
-    orders.forEach(o => {
-      if (o.status === 'cancelled') return;
-      const d = new Date(o.created_at);
-      const key = `${d.getFullYear()}-${d.getMonth()}`;
-      if (!salesByMonth[key]) salesByMonth[key] = { month: monthNames[d.getMonth()], amount: 0, sortKey: d.getTime() };
-      salesByMonth[key].amount += parseFloat(o.total_amount || 0);
-    });
-    const sorted = Object.values(salesByMonth).sort((a, b) => a.sortKey - b.sortKey);
-    return sorted.length > 0 ? sorted.slice(-6) : [{ month: 'Now', amount: 0 }];
+    
+    if (analyticsTimeframe === 'monthly') {
+      // Group by 4 weekly periods for the last 30 days
+      const weeks = [
+        { label: 'Wk 1', start: new Date(now.getTime() - 28 * 24 * 60 * 60 * 1000), end: new Date(now.getTime() - 21 * 24 * 60 * 60 * 1000), amount: 0 },
+        { label: 'Wk 2', start: new Date(now.getTime() - 21 * 24 * 60 * 60 * 1000), end: new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000), amount: 0 },
+        { label: 'Wk 3', start: new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000), end: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000), amount: 0 },
+        { label: 'Wk 4', start: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000), end: now, amount: 0 }
+      ];
+      
+      orders.forEach(o => {
+        if (o.status === 'cancelled') return;
+        const oDate = new Date(o.created_at);
+        weeks.forEach(w => {
+          if (oDate >= w.start && oDate <= w.end) {
+            w.amount += parseFloat(o.total_amount || 0);
+          }
+        });
+      });
+      return weeks.map(w => ({ month: w.label, amount: w.amount }));
+    } else {
+      // Group by month for 6 months, yearly, or all time
+      const salesByMonth = {};
+      let cutoff = null;
+      if (analyticsTimeframe === '6months') {
+        cutoff = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000);
+      } else if (analyticsTimeframe === 'yearly') {
+        cutoff = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+      }
+      
+      orders.forEach(o => {
+        if (o.status === 'cancelled') return;
+        const d = new Date(o.created_at);
+        if (!cutoff || d >= cutoff) {
+          const key = `${d.getFullYear()}-${d.getMonth()}`;
+          if (!salesByMonth[key]) {
+            salesByMonth[key] = { month: monthNames[d.getMonth()], amount: 0, sortKey: d.getTime() };
+          }
+          salesByMonth[key].amount += parseFloat(o.total_amount || 0);
+        }
+      });
+      const sorted = Object.values(salesByMonth).sort((a, b) => a.sortKey - b.sortKey);
+      
+      if (analyticsTimeframe === '6months') {
+        return sorted.length > 0 ? sorted.slice(-6) : [{ month: 'Now', amount: 0 }];
+      } else if (analyticsTimeframe === 'yearly') {
+        return sorted.length > 0 ? sorted.slice(-12) : [{ month: 'Now', amount: 0 }];
+      } else {
+        return sorted.length > 0 ? sorted : [{ month: 'Now', amount: 0 }];
+      }
+    }
   })();
 
   // Real popular categories (computed from products)
@@ -908,21 +981,71 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   // RENDER ADMIN TABS
   const renderAdminDashboard = () => (
     <div className="admin-dashboard-view animate-fade">
+      {/* Analytics Filter Header */}
+      <div className="dashboard-filter-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2.5rem', borderBottom: '1px solid rgba(0,0,0,0.05)', paddingBottom: '1.5rem', flexWrap: 'wrap', gap: '1.5rem' }}>
+        <div>
+          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '2.4rem', fontWeight: '400', margin: 0 }}>Atelier Analytics</h2>
+          <p style={{ margin: '0.3rem 0 0 0', fontSize: '0.8rem', color: '#666' }}>Real-time workshop activity and sales metrics</p>
+        </div>
+        <div className="timeframe-buttons" style={{ display: 'flex', gap: '0.3rem', background: '#f5f5f3', padding: '0.3rem', borderRadius: '4px' }}>
+          {[
+            { id: 'monthly', label: 'MONTHLY' },
+            { id: '6months', label: '6 MONTHS' },
+            { id: 'yearly', label: 'YEARLY' },
+            { id: 'total', label: 'TOTAL (ALL TIME)' }
+          ].map(t => (
+            <button
+              key={t.id}
+              onClick={() => setAnalyticsTimeframe(t.id)}
+              style={{
+                border: 'none',
+                background: analyticsTimeframe === t.id ? '#1a1a1a' : 'transparent',
+                color: analyticsTimeframe === t.id ? '#fff' : '#666',
+                padding: '0.5rem 1rem',
+                fontSize: '0.6rem',
+                fontWeight: '700',
+                letterSpacing: '0.1em',
+                cursor: 'pointer',
+                borderRadius: '3px',
+                transition: 'all 0.3s'
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="metrics-grid">
         <div className="metric-card">
           <span className="metric-label">TOTAL WORKSHOP SALES</span>
           <div className="metric-value">₹{totalSales.toLocaleString('en-IN')}</div>
-          <span className="metric-sub">Cumulative order valuations</span>
+          <span className="metric-sub">
+            {analyticsTimeframe === 'monthly' && 'Last 30 days revenue'}
+            {analyticsTimeframe === '6months' && 'Last 6 months revenue'}
+            {analyticsTimeframe === 'yearly' && 'Last 1 year revenue'}
+            {analyticsTimeframe === 'total' && 'All-time cumulative sales'}
+          </span>
         </div>
         <div className="metric-card">
           <span className="metric-label">PENDING APPOINTMENTS</span>
           <div className="metric-value">{pendingBookings}</div>
-          <span className="metric-sub">Awaiting confirmation</span>
+          <span className="metric-sub">
+            {analyticsTimeframe === 'monthly' && 'Requested in last 30 days'}
+            {analyticsTimeframe === '6months' && 'Requested in last 6 months'}
+            {analyticsTimeframe === 'yearly' && 'Requested in last year'}
+            {analyticsTimeframe === 'total' && 'Awaiting validation'}
+          </span>
         </div>
         <div className="metric-card">
           <span className="metric-label">OPEN CLIENT ISSUES</span>
           <div className="metric-value">{openIssues}</div>
-          <span className="metric-sub">Unresolved troubleshooting requests</span>
+          <span className="metric-sub">
+            {analyticsTimeframe === 'monthly' && 'Filed in last 30 days'}
+            {analyticsTimeframe === '6months' && 'Filed in last 6 months'}
+            {analyticsTimeframe === 'yearly' && 'Filed in last year'}
+            {analyticsTimeframe === 'total' && 'Awaiting repair review'}
+          </span>
         </div>
         <div className="metric-card">
           <span className="metric-label">ACTIVE PRODUCTS</span>
@@ -931,24 +1054,34 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         </div>
         <div className="metric-card">
           <span className="metric-label">TOTAL ORDERS</span>
-          <div className="metric-value">{orders.length}</div>
-          <span className="metric-sub">All time order count</span>
+          <div className="metric-value">{totalOrdersCount}</div>
+          <span className="metric-sub">
+            {analyticsTimeframe === 'monthly' && 'Orders in last 30 days'}
+            {analyticsTimeframe === '6months' && 'Orders in last 6 months'}
+            {analyticsTimeframe === 'yearly' && 'Orders in last year'}
+            {analyticsTimeframe === 'total' && 'All time order count'}
+          </span>
         </div>
       </div>
 
       <div className="analytics-charts-grid">
-        {/* CHART 1: MONTHLY SALES DEVELOPMENT */}
+        {/* CHART 1: SALES DEVELOPMENT */}
         <div className="chart-box">
-          <h3>Monthly Sales Development</h3>
+          <h3>
+            {analyticsTimeframe === 'monthly' && 'Weekly Sales (Last 30 Days)'}
+            {analyticsTimeframe === '6months' && 'Monthly Sales (Last 6 Months)'}
+            {analyticsTimeframe === 'yearly' && 'Monthly Sales (Last Year)'}
+            {analyticsTimeframe === 'total' && 'Monthly Sales (All Time)'}
+          </h3>
           <div className="chart-wrapper">
             {(() => {
-              const maxAmount = Math.max(...monthlySalesData.map(d => d.amount), 1);
+              const maxAmount = Math.max(...salesChartData.map(d => d.amount), 1);
               const chartW = 440;
               const chartH = 150;
               const padL = 50;
               const padT = 20;
-              const points = monthlySalesData.map((d, i) => {
-                const x = padL + (i / Math.max(monthlySalesData.length - 1, 1)) * chartW;
+              const points = salesChartData.map((d, i) => {
+                const x = padL + (i / Math.max(salesChartData.length - 1, 1)) * chartW;
                 const y = padT + chartH - (d.amount / maxAmount) * chartH;
                 return { x, y, ...d };
               });
