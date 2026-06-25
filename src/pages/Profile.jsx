@@ -1816,12 +1816,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         <div className="dot-pattern"></div>
       </div>
 
-      {isAdmin && (
-        <header className="profile-header animate-fade">
-          <div className="header-overline">ADMINISTRATIVE CONTROL PORTAL</div>
-          <h1 className="profile-title">Atelier Portal</h1>
-        </header>
-      )}
+
 
       {loading ? (
         <div className="loader-container">
@@ -2055,7 +2050,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         </div>
       )}
 
-      {activeTab !== 'notifications' && (
+      {!isAdmin && activeTab !== 'notifications' && (
         <footer className="profile-footer">
           <div className="footer-logo">R <span className="logo-x">×</span> SEANN</div>
           <div className="footer-copy">© 2024 Roseann Architectural Jewelry. All Rights Reserved.</div>
