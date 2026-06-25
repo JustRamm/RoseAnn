@@ -1352,11 +1352,33 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
   const renderAdminProducts = () => (
     <div className="admin-list-view animate-fade">
-      <div className="section-header" style={{ border: 'none', padding: '0', marginBottom: '2rem' }}>
-        <h3>Design Blueprints & Showcase</h3>
-        <p className="no-data" style={{ fontStyle: 'normal', color: '#666', marginTop: '0.5rem' }}>
-          Manage the active product catalog. Mark exactly 3 designs as featured showcase items for "The Master's Archive" vault.
-        </p>
+      <div className="section-header" style={{ border: 'none', padding: '0', marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1.5rem' }}>
+        <div>
+          <h3>Design Blueprints & Showcase</h3>
+          <p className="no-data" style={{ fontStyle: 'normal', color: '#666', marginTop: '0.5rem' }}>
+            Manage the active product catalog. Mark exactly 3 designs as featured showcase items for "The Master's Archive" vault.
+          </p>
+        </div>
+        <button 
+          onClick={() => navigate('/profile?tab=upload')}
+          style={{
+            background: '#1a1a1a',
+            color: '#fff',
+            border: 'none',
+            padding: '0.8rem 1.5rem',
+            fontSize: '0.7rem',
+            fontWeight: '700',
+            letterSpacing: '0.15em',
+            cursor: 'pointer',
+            textTransform: 'uppercase',
+            transition: 'background-color 0.3s',
+            whiteSpace: 'nowrap'
+          }}
+          onMouseEnter={(e) => e.target.style.backgroundColor = '#333'}
+          onMouseLeave={(e) => e.target.style.backgroundColor = '#1a1a1a'}
+        >
+          ADD NEW
+        </button>
       </div>
 
       {adminProducts.length === 0 ? (

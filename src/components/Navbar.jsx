@@ -31,22 +31,16 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
             <i className="ph ph-layout"></i> Dashboard
           </Link>
           <Link 
-            to="/profile?tab=upload" 
-            className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'upload' ? 'active' : ''}
-          >
-            <i className="ph ph-upload-simple"></i> Upload Product
-          </Link>
-          <Link 
             to="/profile?tab=products" 
             className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'products' ? 'active' : ''}
           >
-            <i className="ph ph-tag"></i> Product Listing
+            <i className="ph ph-tag"></i> Product
           </Link>
           <Link 
             to="/profile?tab=orders" 
             className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'orders' ? 'active' : ''}
           >
-            <i className="ph ph-package"></i> Client Orders
+            <i className="ph ph-package"></i> Orders
           </Link>
           <Link 
             to="/profile?tab=bookings" 
