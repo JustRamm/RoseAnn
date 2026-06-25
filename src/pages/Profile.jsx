@@ -172,6 +172,14 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           .order('created_at', { ascending: false });
         setShippingAddresses(addrs || []);
 
+        // Client: Load bookings
+        const { data: clientBks } = await supabase
+          .from('bookings')
+          .select('*')
+          .eq('user_id', session.user.id)
+          .order('booking_date', { ascending: true });
+        setBookings(clientBks || []);
+
         // Client: Load notifications
         const { data: notifs } = await supabase
           .from('notifications')
@@ -547,6 +555,56 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         });
     } catch (err) {
       console.error(err.message);
+    }
+  };
+
+  const handlePostponeBooking = async (booking) => {
+    const newDate = prompt("Enter new postponed Date (YYYY-MM-DD):", booking.booking_date);
+    if (!newDate) return;
+    const newTime = prompt("Enter new postponed Time (e.g. 02:00 PM):", booking.booking_time);
+    if (!newTime) return;
+    const contactInfo = prompt("Enter contact info / instructions for the client:", "Atelier Desk: +91 9061892761");
+    if (!contactInfo) return;
+
+    try {
+      // 1. Update bookings table in Supabase
+      const { error: bookingError } = await supabase
+        .from('bookings')
+        .update({ 
+          status: 'postponed',
+          postponed_date: newDate,
+          postponed_time: newTime,
+          contact_info: contactInfo
+        })
+        .eq('id', booking.id);
+
+      if (bookingError) throw bookingError;
+
+      // Update local state reactively
+      setBookings(prev => prev.map(b => b.id === booking.id ? { 
+        ...b, 
+        status: 'postponed',
+        postponed_date: newDate,
+        postponed_time: newTime,
+        contact_info: contactInfo
+      } : b));
+
+      // 2. Dispatch customized notification to this user
+      const message = `Your consultation booking has been postponed. New Schedule: ${newDate} at ${newTime}. Contact: ${contactInfo}.`;
+      const { error: notifError } = await supabase
+        .from('notifications')
+        .insert({
+          user_id: booking.user_id,
+          title: 'Consultation Postponed',
+          message: message,
+          type: 'standard'
+        });
+
+      if (notifError) throw notifError;
+      alert('Consultation postponed successfully and user notified.');
+    } catch (err) {
+      console.error('Error postponing booking:', err.message);
+      alert('Failed to postpone consultation: ' + err.message);
     }
   };
 
@@ -1193,13 +1251,35 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                     <span className="sub">{booking.profile?.email}</span>
                   </td>
                   <td>{booking.type === 'atelier_visit' ? 'Showroom Visit' : 'Digital Zoom'}</td>
-                  <td>{new Date(booking.booking_date).toLocaleDateString()}</td>
-                  <td>{booking.booking_time}</td>
-                  <td><span className={`status-pill ${booking.status}`}>{booking.status}</span></td>
                   <td>
-                    {booking.status === 'pending' && (
+                    {new Date(booking.booking_date).toLocaleDateString()}
+                    {booking.status === 'postponed' && booking.postponed_date && (
+                      <div style={{ fontSize: '0.7rem', color: '#8c6239', fontWeight: '700', marginTop: '0.3rem' }}>
+                        POSTPONED: {new Date(booking.postponed_date).toLocaleDateString()}
+                      </div>
+                    )}
+                  </td>
+                  <td>
+                    {booking.booking_time}
+                    {booking.status === 'postponed' && booking.postponed_time && (
+                      <div style={{ fontSize: '0.7rem', color: '#8c6239', fontWeight: '700', marginTop: '0.3rem' }}>
+                        NEW TIME: {booking.postponed_time}
+                      </div>
+                    )}
+                  </td>
+                  <td>
+                    <span className={`status-pill ${booking.status}`}>{booking.status}</span>
+                    {booking.status === 'postponed' && booking.contact_info && (
+                      <div style={{ fontSize: '0.65rem', color: '#666', marginTop: '0.3rem', whiteSpace: 'normal', maxWidth: '150px' }}>
+                        Contact: {booking.contact_info}
+                      </div>
+                    )}
+                  </td>
+                  <td>
+                    {(booking.status === 'pending' || booking.status === 'postponed') && (
                       <div className="action-buttons" style={{ display: 'flex', gap: '0.5rem' }}>
                         <button className="confirm" onClick={() => handleBookingStatusChange(booking.id, 'confirmed', booking.user_id)}>CONFIRM</button>
+                        <button className="confirm" style={{ backgroundColor: '#8c6239' }} onClick={() => handlePostponeBooking(booking)}>POSTPONE</button>
                         <button className="cancel" onClick={() => handleBookingStatusChange(booking.id, 'cancelled', booking.user_id)}>DECLINE</button>
                       </div>
                     )}
@@ -1731,6 +1811,50 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                         >
                           <i className="ph ph-x-circle"></i> CANCEL ORDER
                         </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* CONSULTATION BOOKINGS */}
+          <section className="dossier-section animate-fade">
+            <div className="section-header">
+              <h2 className="section-title">Consultations & Appointments</h2>
+            </div>
+            {bookings.length === 0 ? (
+              <p className="no-orders-msg" style={{ marginBottom: '2.5rem' }}>No consultation requests registered under this identity.</p>
+            ) : (
+              <div className="client-bookings-list" style={{ display: 'flex', flexDirection: 'column', gap: '2rem', marginBottom: '4rem' }}>
+                {bookings.map((booking) => (
+                  <div key={booking.id} className={`client-booking-card ${booking.status}`} style={{ border: '1px solid rgba(0,0,0,0.05)', padding: '2rem', background: '#fff', position: 'relative' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+                      <div>
+                        <span style={{ fontSize: '0.6rem', letterSpacing: '0.15em', fontWeight: '700', color: '#8c6239', textTransform: 'uppercase', display: 'block', marginBottom: '0.5rem' }}>
+                          {booking.type === 'atelier_visit' ? 'Showroom Visit' : 'Digital Zoom'}
+                        </span>
+                        <h4 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.4rem', margin: '0 0 0.4rem 0', fontWeight: '400' }}>
+                          {new Date(booking.booking_date).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                        </h4>
+                        <span style={{ fontSize: '0.8rem', color: '#666', display: 'block', fontWeight: '500' }}>
+                          Requested Slot: {booking.booking_time}
+                        </span>
+                      </div>
+                      <span className={`status-pill ${booking.status}`}>{booking.status}</span>
+                    </div>
+
+                    {booking.status === 'postponed' && (
+                      <div className="postponed-callout" style={{ background: 'rgba(140, 98, 57, 0.04)', borderLeft: '3px solid #8c6239', padding: '1.5rem', marginTop: '1.5rem' }}>
+                        <h5 style={{ margin: 0, fontSize: '0.7rem', letterSpacing: '0.15em', color: '#8c6239', fontWeight: '700', textTransform: 'uppercase' }}>
+                          POSTPONED BY MASTER JEWELER
+                        </h5>
+                        <p style={{ margin: '0.6rem 0 0 0', fontSize: '0.85rem', color: '#333', lineHeight: '1.7', fontWeight: '500' }}>
+                          <strong>New Proposed Date:</strong> {booking.postponed_date ? new Date(booking.postponed_date).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : 'N/A'}<br />
+                          <strong>New Proposed Time:</strong> {booking.postponed_time || 'N/A'}<br />
+                          <strong>Contact Info / Instructions:</strong> {booking.contact_info || 'N/A'}
+                        </p>
                       </div>
                     )}
                   </div>
@@ -2509,7 +2633,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         }
 
         .status-pill.delivered { background: #efe; color: #3a3; }
+        .status-pill.confirmed { background: #efe; color: #3a3; }
         .status-pill.pending { background: #ffe; color: #a93; }
+        .status-pill.postponed { background: #fef5e6; color: #a63; }
         .status-pill.cancelled { background: #fee; color: #a33; }
 
         .order-products-listing {
