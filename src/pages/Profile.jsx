@@ -53,6 +53,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [bookings, setBookings] = useState([]);
   const [issues, setIssues] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [allWishlistData, setAllWishlistData] = useState([]); // Admin analytics: wishlisted items
 
   // Expanded card trackers
   const [expandedOrderId, setExpandedOrderId] = useState(null);
@@ -138,6 +139,14 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             .select('*')
             .order('created_at', { ascending: false });
           setAdminProducts(pdts || []);
+        }
+
+        if (activeTab === 'dashboard') {
+          // Admin: Load all wishlist entries for analytics
+          const { data: wishData } = await supabase
+            .from('wishlist_items')
+            .select('product_id, product:products(id, name)');
+          setAllWishlistData(wishData || []);
         }
       } else {
         // Client: Load customer orders
@@ -718,36 +727,56 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   };
 
   // CALCULATE ADMIN ANALYTICS METRICS (For dashboard tab)
-  const totalSales = orders.reduce((sum, o) => sum + (o.status !== 'cancelled' ? parseFloat(o.total_amount) : 0), 0);
+  const totalSales = orders.reduce((sum, o) => sum + (o.status !== 'cancelled' ? parseFloat(o.total_amount || 0) : 0), 0);
   const pendingBookings = bookings.filter(b => b.status === 'pending').length;
   const openIssues = issues.filter(i => i.status !== 'resolved').length;
-  const activeProductsCount = 10; // Seed catalog default + seller uploads
+  const activeProductsCount = adminProducts.length;
 
-  // Mock sales tracking per month (for SVG chart)
-  const monthlySalesData = [
-    { month: 'Jan', amount: 48000 },
-    { month: 'Feb', amount: 56000 },
-    { month: 'Mar', amount: 82000 },
-    { month: 'Apr', amount: 65000 },
-    { month: 'May', amount: 110000 },
-    { month: 'Jun', amount: totalSales > 0 ? totalSales : 95000 }
-  ];
+  // Real sales tracking per month (computed from orders)
+  const monthlySalesData = (() => {
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const salesByMonth = {};
+    orders.forEach(o => {
+      if (o.status === 'cancelled') return;
+      const d = new Date(o.created_at);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      if (!salesByMonth[key]) salesByMonth[key] = { month: monthNames[d.getMonth()], amount: 0, sortKey: d.getTime() };
+      salesByMonth[key].amount += parseFloat(o.total_amount || 0);
+    });
+    const sorted = Object.values(salesByMonth).sort((a, b) => a.sortKey - b.sortKey);
+    return sorted.length > 0 ? sorted.slice(-6) : [{ month: 'Now', amount: 0 }];
+  })();
 
-  // Mock popular categories (for SVG Donut chart)
-  const popularCategories = [
-    { name: 'RINGS', percentage: 55, color: '#8c6239' },
-    { name: 'EARRINGS', percentage: 25, color: '#aa825d' },
-    { name: 'PENDANTS', percentage: 12, color: '#d3b293' },
-    { name: 'BRACELETS', percentage: 8, color: '#edd6c0' }
-  ];
+  // Real popular categories (computed from products)
+  const categoryColors = { 'RINGS': '#8c6239', 'EARRINGS': '#aa825d', 'PENDANTS': '#d3b293', 'BRACELETS': '#edd6c0' };
+  const popularCategories = (() => {
+    const catCount = {};
+    adminProducts.forEach(p => {
+      const cat = (p.category || 'OTHER').toUpperCase();
+      catCount[cat] = (catCount[cat] || 0) + 1;
+    });
+    const total = adminProducts.length || 1;
+    return Object.entries(catCount)
+      .map(([name, count]) => ({
+        name,
+        percentage: Math.round((count / total) * 100),
+        color: categoryColors[name] || '#cbb89e'
+      }))
+      .sort((a, b) => b.percentage - a.percentage);
+  })();
 
-  // Mock wishlisted ranking items (for SVG horizontal progress)
-  const wishlistedItems = [
-    { name: 'Column Solitaire', count: 42 },
-    { name: 'Trilithon Pavilion', count: 34 },
-    { name: 'Solstice Pendant', count: 28 },
-    { name: 'Axis Solitaire', count: 19 }
-  ];
+  // Real wishlisted ranking items (computed from wishlist_items)
+  const wishlistedItems = (() => {
+    const countMap = {};
+    allWishlistData.forEach(w => {
+      const pName = w.product?.name || 'Unknown';
+      countMap[pName] = (countMap[pName] || 0) + 1;
+    });
+    return Object.entries(countMap)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+  })();
 
   // RENDER ADMIN TABS
   const renderAdminDashboard = () => (
@@ -755,7 +784,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       <div className="metrics-grid">
         <div className="metric-card">
           <span className="metric-label">TOTAL WORKSHOP SALES</span>
-          <div className="metric-value">${totalSales.toLocaleString('en-US')}</div>
+          <div className="metric-value">₹{totalSales.toLocaleString('en-IN')}</div>
           <span className="metric-sub">Cumulative order valuations</span>
         </div>
         <div className="metric-card">
@@ -768,6 +797,16 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           <div className="metric-value">{openIssues}</div>
           <span className="metric-sub">Unresolved troubleshooting requests</span>
         </div>
+        <div className="metric-card">
+          <span className="metric-label">ACTIVE PRODUCTS</span>
+          <div className="metric-value">{activeProductsCount}</div>
+          <span className="metric-sub">Catalog listings in store</span>
+        </div>
+        <div className="metric-card">
+          <span className="metric-label">TOTAL ORDERS</span>
+          <div className="metric-value">{orders.length}</div>
+          <span className="metric-sub">All time order count</span>
+        </div>
       </div>
 
       <div className="analytics-charts-grid">
@@ -775,105 +814,78 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         <div className="chart-box">
           <h3>Monthly Sales Development</h3>
           <div className="chart-wrapper">
-            <svg viewBox="0 0 500 200" width="100%" height="100%">
-              <defs>
-                <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#8c6239" stopOpacity="0.3"/>
-                  <stop offset="100%" stopColor="#8c6239" stopOpacity="0.0"/>
-                </linearGradient>
-              </defs>
-              {/* Grid Lines */}
-              <line x1="40" y1="20" x2="480" y2="20" stroke="rgba(0,0,0,0.04)" strokeWidth="1"/>
-              <line x1="40" y1="70" x2="480" y2="70" stroke="rgba(0,0,0,0.04)" strokeWidth="1"/>
-              <line x1="40" y1="120" x2="480" y2="120" stroke="rgba(0,0,0,0.04)" strokeWidth="1"/>
-              <line x1="40" y1="170" x2="480" y2="170" stroke="rgba(0,0,0,0.08)" strokeWidth="1"/>
-              
-              {/* Curve Line & Gradient Area */}
-              <path 
-                d="M 50 170 C 100 150, 120 120, 150 110 C 200 90, 220 80, 250 50 C 300 100, 320 110, 350 90 C 400 60, 420 40, 470 30" 
-                fill="none" 
-                stroke="#8c6239" 
-                strokeWidth="2"
-              />
-              <path 
-                d="M 50 170 C 100 150, 120 120, 150 110 C 200 90, 220 80, 250 50 C 300 100, 320 110, 350 90 C 400 60, 420 40, 470 30 L 470 170 Z" 
-                fill="url(#chartGrad)"
-              />
-              
-              {/* Data points */}
-              <circle cx="50" cy="170" r="4" fill="#8c6239" />
-              <circle cx="150" cy="110" r="4" fill="#8c6239" />
-              <circle cx="250" cy="50" r="4" fill="#8c6239" />
-              <circle cx="350" cy="90" r="4" fill="#8c6239" />
-              <circle cx="470" cy="30" r="4" fill="#8c6239" />
-
-              {/* X Axis Labels */}
-              <text x="50" y="190" fontSize="10" fill="#999" textAnchor="middle">Jan</text>
-              <text x="150" y="190" fontSize="10" fill="#999" textAnchor="middle">Mar</text>
-              <text x="250" y="190" fontSize="10" fill="#999" textAnchor="middle">May</text>
-              <text x="350" y="190" fontSize="10" fill="#999" textAnchor="middle">Jul</text>
-              <text x="470" y="190" fontSize="10" fill="#999" textAnchor="middle">Sep</text>
-
-              {/* Y Axis Labels */}
-              <text x="30" y="23" fontSize="8" fill="#999" textAnchor="end">$120k</text>
-              <text x="30" y="73" fontSize="8" fill="#999" textAnchor="end">$80k</text>
-              <text x="30" y="123" fontSize="8" fill="#999" textAnchor="end">$40k</text>
-              <text x="30" y="173" fontSize="8" fill="#999" textAnchor="end">$0</text>
-            </svg>
+            {(() => {
+              const maxAmount = Math.max(...monthlySalesData.map(d => d.amount), 1);
+              const chartW = 440;
+              const chartH = 150;
+              const padL = 50;
+              const padT = 20;
+              const points = monthlySalesData.map((d, i) => {
+                const x = padL + (i / Math.max(monthlySalesData.length - 1, 1)) * chartW;
+                const y = padT + chartH - (d.amount / maxAmount) * chartH;
+                return { x, y, ...d };
+              });
+              const lineStr = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+              const areaStr = lineStr + ` L ${points[points.length - 1].x} ${padT + chartH} L ${points[0].x} ${padT + chartH} Z`;
+              const yLabels = [maxAmount, maxAmount * 0.66, maxAmount * 0.33, 0];
+              const yPositions = [padT, padT + chartH * 0.34, padT + chartH * 0.67, padT + chartH];
+              const formatK = (v) => v >= 100000 ? `₹${(v / 100000).toFixed(1)}L` : v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v.toFixed(0)}`;
+              return (
+                <svg viewBox="0 0 500 200" width="100%" height="100%">
+                  <defs>
+                    <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#8c6239" stopOpacity="0.3"/>
+                      <stop offset="100%" stopColor="#8c6239" stopOpacity="0.0"/>
+                    </linearGradient>
+                  </defs>
+                  {yPositions.map((yp, i) => (
+                    <line key={i} x1={padL} y1={yp} x2={padL + chartW} y2={yp} stroke={`rgba(0,0,0,${i === yPositions.length - 1 ? 0.08 : 0.04})`} strokeWidth="1"/>
+                  ))}
+                  <path d={areaStr} fill="url(#chartGrad)" />
+                  <path d={lineStr} fill="none" stroke="#8c6239" strokeWidth="2" />
+                  {points.map((p, i) => (
+                    <circle key={i} cx={p.x} cy={p.y} r="4" fill="#8c6239" />
+                  ))}
+                  {points.map((p, i) => (
+                    <text key={`xl-${i}`} x={p.x} y={padT + chartH + 18} fontSize="10" fill="#999" textAnchor="middle">{p.month}</text>
+                  ))}
+                  {yLabels.map((val, i) => (
+                    <text key={`yl-${i}`} x={padL - 5} y={yPositions[i] + 3} fontSize="8" fill="#999" textAnchor="end">{formatK(val)}</text>
+                  ))}
+                </svg>
+              );
+            })()}
           </div>
         </div>
 
-        {/* CHART 2: POPULAR CATEGORIES */}
         <div className="chart-box category-donut-box">
           <h3>Popular Categories</h3>
           <div className="chart-donut-wrapper" style={{ display: 'flex', gap: '2rem', alignItems: 'center' }}>
             <svg viewBox="0 0 200 200" width="130" height="130">
-              {/* Donut sectors */}
               <circle cx="100" cy="100" r="70" fill="none" stroke="#eee" strokeWidth="20" />
-              <circle 
-                cx="100" 
-                cy="100" 
-                r="70" 
-                fill="none" 
-                stroke="#8c6239" 
-                strokeWidth="20" 
-                strokeDasharray="241 439" 
-                strokeDashoffset="0"
-                transform="rotate(-90 100 100)"
-              />
-              <circle 
-                cx="100" 
-                cy="100" 
-                r="70" 
-                fill="none" 
-                stroke="#aa825d" 
-                strokeWidth="20" 
-                strokeDasharray="110 439" 
-                strokeDashoffset="-241"
-                transform="rotate(-90 100 100)"
-              />
-              <circle 
-                cx="100" 
-                cy="100" 
-                r="70" 
-                fill="none" 
-                stroke="#d3b293" 
-                strokeWidth="20" 
-                strokeDasharray="53 439" 
-                strokeDashoffset="-351"
-                transform="rotate(-90 100 100)"
-              />
-              <circle 
-                cx="100" 
-                cy="100" 
-                r="70" 
-                fill="none" 
-                stroke="#edd6c0" 
-                strokeWidth="20" 
-                strokeDasharray="35 439" 
-                strokeDashoffset="-404"
-                transform="rotate(-90 100 100)"
-              />
+              {(() => {
+                const circumference = 2 * Math.PI * 70; // ~439.82
+                let offset = 0;
+                return popularCategories.map((cat, idx) => {
+                  const dash = (cat.percentage / 100) * circumference;
+                  const el = (
+                    <circle 
+                      key={idx}
+                      cx="100" 
+                      cy="100" 
+                      r="70" 
+                      fill="none" 
+                      stroke={cat.color} 
+                      strokeWidth="20" 
+                      strokeDasharray={`${dash} ${circumference}`} 
+                      strokeDashoffset={-offset}
+                      transform="rotate(-90 100 100)"
+                    />
+                  );
+                  offset += dash;
+                  return el;
+                });
+              })()}
             </svg>
             <div className="donut-legend" style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', flex: '1' }}>
               {popularCategories.map((cat, idx) => (
@@ -889,19 +901,26 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         {/* CHART 3: WISHLISTED RANKING */}
         <div className="chart-box wishlist-ranks-box" style={{ gridColumn: '1 / -1' }}>
           <h3>Most Curated (Wishlisted) Items</h3>
-          <div className="horizontal-ranks-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem', marginTop: '1rem' }}>
-            {wishlistedItems.map((item, idx) => (
-              <div key={idx} className="rank-item-row" style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: '700' }}>
-                  <span>{item.name}</span>
-                  <span style={{ color: '#8c6239' }}>{item.count} curations</span>
-                </div>
-                <div style={{ height: '6px', backgroundColor: '#f2f2f2', width: '100%' }}>
-                  <div style={{ height: '100%', backgroundColor: '#8c6239', width: `${(item.count / 50) * 100}%`, transition: 'width 1s ease' }}></div>
-                </div>
-              </div>
-            ))}
-          </div>
+          {wishlistedItems.length === 0 ? (
+            <p style={{ color: '#999', fontSize: '0.85rem', marginTop: '1rem' }}>No wishlist data available yet.</p>
+          ) : (
+            <div className="horizontal-ranks-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem', marginTop: '1rem' }}>
+              {(() => {
+                const maxCount = Math.max(...wishlistedItems.map(i => i.count), 1);
+                return wishlistedItems.map((item, idx) => (
+                  <div key={idx} className="rank-item-row" style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: '700' }}>
+                      <span>{item.name}</span>
+                      <span style={{ color: '#8c6239' }}>{item.count} curations</span>
+                    </div>
+                    <div style={{ height: '6px', backgroundColor: '#f2f2f2', width: '100%' }}>
+                      <div style={{ height: '100%', backgroundColor: '#8c6239', width: `${(item.count / maxCount) * 100}%`, transition: 'width 1s ease' }}></div>
+                    </div>
+                  </div>
+                ));
+              })()}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -916,7 +935,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           <input type="text" placeholder="e.g. Column Solitaire" value={newPdtName} onChange={(e) => setNewPdtName(e.target.value)} required />
         </div>
         <div className="input-group">
-          <label>BASE PRICE ($)</label>
+          <label>BASE PRICE (₹)</label>
           <input type="number" placeholder="8400" value={newPdtPrice} onChange={(e) => setNewPdtPrice(e.target.value)} required />
         </div>
         <div className="input-group">
@@ -1014,7 +1033,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   </div>
                   <div className="total-meta">
                     <label>INVESTMENT</label>
-                    <span className="amount">${parseFloat(order.total_amount).toLocaleString()}</span>
+                    <span className="amount">₹{parseFloat(order.total_amount).toLocaleString('en-IN')}</span>
                   </div>
                   <div className="status-meta">
                     <label>STATUS</label>
@@ -1045,7 +1064,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                           <div className="item-details">
                             <h4>{item.product?.name}</h4>
                             <p>{item.product?.specs || 'Bespoke parameters'}</p>
-                            <span>Quantity: {item.quantity} × ${parseFloat(item.price_at_purchase).toLocaleString()}</span>
+                            <span>Quantity: {item.quantity} × ₹{parseFloat(item.price_at_purchase).toLocaleString('en-IN')}</span>
                           </div>
                           
                           {/* COLLAPSED CUSTOM DETAILS FOR CUSTOM ORDERS */}
@@ -1224,7 +1243,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                       {pdt.description}
                     </p>
                   </td>
-                  <td><strong>${parseFloat(pdt.price).toLocaleString()}</strong></td>
+                  <td><strong>₹{parseFloat(pdt.price).toLocaleString('en-IN')}</strong></td>
                   <td style={{ textAlign: 'center' }}>
                     <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                       <label className="switch-toggle-wrapper" style={{ position: 'relative', display: 'inline-block', width: '48px', height: '24px' }}>
@@ -1568,7 +1587,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                         <span className="order-date">{new Date(order.created_at).toLocaleDateString()}</span>
                       </div>
                       <div>
-                        <span className="amount-payed">${parseFloat(order.total_amount).toLocaleString()}</span>
+                        <span className="amount-payed">₹{parseFloat(order.total_amount).toLocaleString('en-IN')}</span>
                         <span className={`status-pill ${order.status}`}>{order.status}</span>
                       </div>
                     </div>
@@ -1775,7 +1794,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
               </div>
 
               <div className="input-group">
-                <label>BASE PRICE ($)</label>
+                <label>BASE PRICE (₹)</label>
                 <input 
                   type="number" 
                   value={editPdtPrice} 

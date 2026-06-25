@@ -221,7 +221,7 @@ const ProductDetail = ({ profile }) => {
           <div className="detail-header-block">
             <span className="category-overline">{product.category}</span>
             <h1 className="detail-title">{product.name}</h1>
-            <div className="detail-price">${parseFloat(product.price).toLocaleString('en-US')}</div>
+            <div className="detail-price">₹{parseFloat(product.price).toLocaleString('en-IN')}</div>
           </div>
 
           <div className="detail-description-block">

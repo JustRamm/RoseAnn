@@ -152,7 +152,7 @@ const Collections = ({ profile }) => {
                 <div className="product-info">
                   <div className="product-header">
                     <h3 onClick={() => navigate(`/product/${product.id}`)} style={{ cursor: 'pointer' }}>{product.name}</h3>
-                    <span className="price-label">From ${parseFloat(product.price).toLocaleString('en-US')}</span>
+                    <span className="price-label">From ₹{parseFloat(product.price).toLocaleString('en-IN')}</span>
                   </div>
                   <p className="product-specs">{product.specs || product.description}</p>
                   

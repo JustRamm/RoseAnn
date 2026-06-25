@@ -145,7 +145,7 @@ const Home = () => {
                 <div className="card-info">
                   <h3>{item.name}</h3>
                   <p>{item.specs || item.description || 'Exclusive Seller Design'}</p>
-                  <span className="price">${parseFloat(item.price || 15000).toLocaleString()}</span>
+                  <span className="price">₹{parseFloat(item.price || 15000).toLocaleString('en-IN')}</span>
                 </div>
               </div>
             ))}

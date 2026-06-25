@@ -145,7 +145,7 @@ const Wishlist = () => {
                 <div className="card-info">
                   <div className="info-row">
                     <h3>{item.product?.name}</h3>
-                    <span className="price">${parseFloat(item.product?.price || 0).toLocaleString('en-US')}</span>
+                    <span className="price">₹{parseFloat(item.product?.price || 0).toLocaleString('en-IN')}</span>
                   </div>
                   <p className="specs">{item.product?.specs || item.product?.description}</p>
                 </div>
@@ -184,7 +184,7 @@ const Wishlist = () => {
                 </div>
                 <div className="summary-row">
                   <span>Total Evaluation</span>
-                  <span className="val">${totalValue.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                  <span className="val">₹{totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                 </div>
               </div>
             </div>

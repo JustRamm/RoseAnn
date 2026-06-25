@@ -240,7 +240,7 @@ const Cart = () => {
                 <div className="item-details-box">
                   <div className="item-header">
                     <h2 className="item-name">{item.product?.name}</h2>
-                    <span className="item-price">${parseFloat(item.product?.price || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                    <span className="item-price">₹{parseFloat(item.product?.price || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                   </div>
 
                   <div className="item-specs-grid">
@@ -321,12 +321,12 @@ const Cart = () => {
               
               <div className="summary-row">
                 <span className="summary-label">SUBTOTAL</span>
-                <span className="summary-value">${subtotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                <span className="summary-value">₹{subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
               </div>
               
               <div className="summary-row">
                 <span className="summary-label">VAT (INCLUDED)</span>
-                <span className="summary-value">${vat.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                <span className="summary-value">₹{vat.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
               </div>
 
               <div className="shipping-strategy">
@@ -348,7 +348,7 @@ const Cart = () => {
                   <span className="total-overline">TOTAL</span>
                   INVESTMENT
                 </div>
-                <div className="total-amount">${total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
+                <div className="total-amount">₹{total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
               </div>
 
               <button className="btn-checkout" onClick={() => { fetchSavedAddresses(); setCheckoutModal(true); }}>
@@ -438,7 +438,7 @@ const Cart = () => {
               <div className="order-receipt-summary">
                 <div className="summary-line">
                   <span>Investment Total:</span>
-                  <strong>${total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                  <strong>₹{total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
                 </div>
                 <p className="notice">
                   By clicking finalize, you approve the architectural drafts under review. All custom allocations will immediately reserve materials in the workshop.

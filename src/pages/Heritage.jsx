@@ -10,6 +10,7 @@ const Heritage = () => {
       try {
         const { data, error } = await supabase
           .from('products')
+          .select('*')
           .eq('showcase', true)
           .order('created_at', { ascending: false });
 
