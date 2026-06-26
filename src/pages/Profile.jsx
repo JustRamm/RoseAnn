@@ -3,6 +3,30 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { playCancelSound, playNotificationSound } from '../utils/audio';
 
+// Resolve the destination route for a notification
+const resolveNotifRoute = (n) => {
+  // Prefer explicit link field stored on the notification
+  if (n.link) return n.link;
+
+  // Fallback: derive from type
+  switch (n.type) {
+    case 'product_upload':
+      return '/collections';
+    case 'broadcast':
+      return null; // no specific route for generic broadcasts
+    case 'standard':
+    default: {
+      const msg = (n.message || '').toLowerCase();
+      const title = (n.title || '').toLowerCase();
+      if (title.includes('order') || msg.includes('order')) return '/profile?tab=orders';
+      if (title.includes('custom order') || msg.includes('custom order') || msg.includes('booking')) return '/profile?tab=orders';
+      if (title.includes('support') || title.includes('issue') || msg.includes('issue')) return '/profile?tab=orders';
+      if (msg.includes('restocked') || msg.includes('catalog')) return '/collections';
+      return null;
+    }
+  }
+};
+
 const isVideoUrl = (url) => {
   if (!url) return false;
   const cleanUrl = url.split('?')[0];
@@ -684,7 +708,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             user_id: prevOrder.user_id,
             title: `Order ${newStatus.charAt(0).toUpperCase() + newStatus.slice(1)}`,
             message: statusMessages[newStatus],
-            type: 'standard'
+            type: 'standard',
+            link: '/profile?tab=orders'
           });
         }
       }
@@ -711,7 +736,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           user_id: clientUserId,
           title: `Custom Order ${newStatus.toUpperCase()}`,
           message: `Your custom order status has been updated to ${newStatus} by our Master Jeweler.`,
-          type: 'standard'
+          type: 'standard',
+          link: '/profile?tab=orders'
         });
 
       if (newStatus === 'cancelled' || newStatus === 'declined') {
@@ -761,7 +787,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           user_id: booking.user_id,
           title: 'Custom Order Rescheduled',
           message: message,
-          type: 'standard'
+          type: 'standard',
+          link: '/profile?tab=orders'
         });
 
       if (notifError) throw notifError;
@@ -811,7 +838,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           user_id: issue.user_id,
           title: 'Support Ticket Response',
           message: `Regarding issue "REF-${issue.id.substring(0,8).toUpperCase()}": ${replyText.trim()}`,
-          type: 'standard'
+          type: 'standard',
+          link: '/profile?tab=orders'
         });
 
       if (notifError) throw notifError;
@@ -904,7 +932,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         .insert({
           title: 'New Design Manifested',
           message: `The master artisans have unveiled a new design: "${newPdtName}" inside the ${newPdtCategory} catalog!`,
-          type: 'product_upload'
+          type: 'product_upload',
+          link: `/product/${data.id}`
         });
 
       alert(`Successfully published "${newPdtName}" and created user alerts!`);
@@ -1161,7 +1190,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         await supabase.from('notifications').insert({
           title: 'Stock Replenished',
           message: `"${product.name}" has been restocked with ${qty} units and is now live in the catalog.`,
-          type: 'standard'
+          type: 'standard',
+          link: `/product/${productId}`
         });
       }
 
@@ -2401,10 +2431,22 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                         />
                       )}
                     </div>
-                    <div className="notif-content" onClick={() => !isRead && handleToggleRead(n, false)} style={{ cursor: isRead ? 'default' : 'pointer' }}>
+                    <div
+                      className="notif-content"
+                      onClick={async () => {
+                        if (!isRead) await handleToggleRead(n, false);
+                        const route = resolveNotifRoute(n);
+                        if (route) navigate(route);
+                      }}
+                      style={{ cursor: resolveNotifRoute(n) ? 'pointer' : 'default' }}
+                      title={resolveNotifRoute(n) ? 'Click to view' : undefined}
+                    >
                       <div className="notif-meta-row">
                         <span className="notif-type-tag">{n.type.toUpperCase()}</span>
                         <span className="notif-date">{new Date(n.created_at).toLocaleDateString()} at {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        {resolveNotifRoute(n) && (
+                          <span className="notif-nav-hint"><i className="ph ph-arrow-right" /></span>
+                        )}
                       </div>
                       <h4>{n.title}</h4>
                       <p>{n.message}</p>
@@ -4109,6 +4151,21 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           font-size: 0.65rem;
           color: #999;
           font-weight: 500;
+        }
+
+        .notif-nav-hint {
+          margin-left: auto;
+          font-size: 0.75rem;
+          color: #8c6239;
+          opacity: 0.5;
+          transition: opacity 0.2s, transform 0.2s;
+          display: flex;
+          align-items: center;
+        }
+
+        .notif-card:hover .notif-nav-hint {
+          opacity: 1;
+          transform: translateX(3px);
         }
 
         .notif-content h4 {
