@@ -1,0 +1,321 @@
+/* Roseann Platform Responsiveness Stylesheet
+   Optimized for iOS, Android, and Search Engine crawlers
+*/
+
+/* ==========================================================================
+   1. Breakpoint: Tablets and Small Laptops (Max-Width: 1024px)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  /* Global Page Container Adjustments */
+  .product-detail-page,
+  .collections-page,
+  .cart-page,
+  .bespoke-page {
+    padding: 1.5rem 1.5rem 3rem !important;
+  }
+
+  /* Home Section Margin Normalization */
+  .home-scroller {
+    gap: 6rem !important;
+  }
+  .home-scroller section {
+    padding-left: 1.5rem !important;
+    padding-right: 1.5rem !important;
+  }
+
+  /* Bespoke Customizer Splitting Grid */
+  .bespoke-grid {
+    grid-template-columns: 1fr !important;
+    gap: 3rem !important;
+  }
+  .bespoke-sidebar {
+    position: static !important;
+    width: 100% !important;
+  }
+
+  /* Admin Main layout Grid collapsing */
+  .app-container.admin-layout {
+    grid-template-columns: 1fr !important;
+  }
+  .admin-sidebar {
+    height: auto !important;
+    position: static !important;
+    padding: 2rem 1.5rem !important;
+  }
+  .sidebar-brand {
+    margin-bottom: 2rem !important;
+  }
+  .sidebar-nav {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    gap: 0.8rem !important;
+  }
+  .sidebar-nav a {
+    padding: 0.6rem 1rem !important;
+    font-size: 0.8rem !important;
+  }
+  .sidebar-footer {
+    margin-top: 1.5rem !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+  }
+  .btn-logout {
+    border-top: none !important;
+    padding-top: 0 !important;
+    width: auto !important;
+  }
+  .app-container.admin-layout .main-content-layout {
+    padding: 2rem 1.5rem !important;
+    height: auto !important;
+    overflow-y: visible !important;
+  }
+}
+
+/* ==========================================================================
+   2. Breakpoint: Small Tablets and Large Phones (Max-Width: 768px)
+   ========================================================================== */
+@media (max-width: 768px) {
+  /* Navigation Bar Alignment Fixes */
+  .header {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 1.25rem !important;
+    padding: 1.25rem 1.5rem !important;
+    align-items: center !important;
+  }
+  .logo {
+    font-size: 1.8rem !important;
+    letter-spacing: 0.1em !important;
+  }
+  .nav {
+    gap: 1.5rem !important;
+    width: 100% !important;
+    justify-content: center !important;
+  }
+  .nav a {
+    font-size: 0.68rem !important;
+    letter-spacing: 0.1em !important;
+  }
+  .icons {
+    justify-content: center !important;
+    width: 100% !important;
+    margin-top: 0.25rem !important;
+  }
+
+  /* Home Hero Layout */
+  .hero {
+    grid-template-columns: 1fr !important;
+    gap: 3rem !important;
+    padding: 0 1.5rem !important;
+    min-height: auto !important;
+    margin-bottom: 4rem !important;
+  }
+  .hero::after {
+    display: none !important;
+  }
+  .hero-title {
+    font-size: 3rem !important;
+  }
+  .hero-desc {
+    max-width: 100% !important;
+    font-size: 0.95rem !important;
+  }
+  .hero-image-wrapper {
+    height: 400px !important;
+  }
+
+  /* Curated Atelier Collection Grid */
+  .atelier-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .atelier-side {
+    gap: 1.5rem !important;
+  }
+  .side-item img {
+    height: 120px !important;
+  }
+
+  /* Bespoke Customizer Intake Progress Steps */
+  .intake-steps-indicator {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.8rem !important;
+    border-left: 2px solid rgba(0,0,0,0.08) !important;
+    padding-left: 1.5rem !important;
+    padding-bottom: 0.5rem !important;
+  }
+  .step-node::after {
+    display: none !important;
+  }
+
+  /* Cart Layout Stack */
+  .cart-grid {
+    grid-template-columns: 1fr !important;
+    gap: 3rem !important;
+  }
+  .checkout-summary-panel {
+    position: static !important;
+    width: 100% !important;
+  }
+
+  /* Product Details Layout Stack */
+  .detail-grid {
+    grid-template-columns: 1fr !important;
+    gap: 3rem !important;
+  }
+
+  /* Client Dashboard Left-Alignment & Gaps spacing */
+  .profile-container {
+    padding: 0 1.5rem 4rem !important;
+    flex-direction: column !important;
+    gap: 3rem !important;
+  }
+  .profile-sidebar {
+    width: 100% !important;
+    position: static !important;
+  }
+  .dossier-left {
+    width: 100% !important;
+  }
+
+  /* Responsive Support Issue Cards */
+  .issues-list, .client-issues-list {
+    grid-template-columns: 1fr !important;
+  }
+  .issue-card {
+    padding: 1.2rem !important;
+  }
+  .issue-card-header {
+    flex-direction: column !important;
+    gap: 0.8rem !important;
+    align-items: flex-start !important;
+  }
+
+  /* Responsive Custom Orders Bookings */
+  .client-booking-card {
+    padding: 1.25rem !important;
+  }
+  .specs-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.6rem !important;
+  }
+}
+
+/* ==========================================================================
+   3. Breakpoint: Mobile Phones (Max-Width: 480px)
+   ========================================================================== */
+@media (max-width: 480px) {
+  /* Navbar Compact Horizontal Scrolling for Android/iOS Touch Screens */
+  .nav {
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+    justify-content: flex-start !important;
+    padding: 0.5rem 0.25rem !important;
+    -webkit-overflow-scrolling: touch !important;
+    scroll-snap-type: x mandatory !important;
+    scrollbar-width: none !important; /* Hide scrollbar for clean aesthetic */
+  }
+  .nav::-webkit-scrollbar {
+    display: none !important; /* Hide scrollbar for Safari/Chrome */
+  }
+  .nav a {
+    scroll-snap-align: start !important;
+    display: inline-block !important;
+    padding: 0.25rem 0.5rem !important;
+  }
+
+  /* Auth User state display hides labels on mobile */
+  .auth-label {
+    display: none !important;
+  }
+
+  /* Hero Section Typography */
+  .hero-title {
+    font-size: 2.2rem !important;
+  }
+  .hero-actions {
+    flex-direction: column !important;
+    gap: 0.8rem !important;
+  }
+  .hero-actions .btn {
+    width: 100% !important;
+    text-align: center !important;
+  }
+  .hero-image-wrapper {
+    height: 300px !important;
+  }
+
+  /* Section Titles */
+  .section-title, .series-title {
+    font-size: 2rem !important;
+  }
+
+  /* Collections & Wishlist Card Grids */
+  .collections-grid,
+  .wishlist-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .collection-card img,
+  .wishlist-card img {
+    height: 250px !important;
+  }
+
+  /* Product details actions button layout stacking */
+  .detail-actions-block {
+    flex-direction: column !important;
+    gap: 1rem !important;
+  }
+  .btn-add-basket, .btn-add-wishlist {
+    width: 100% !important;
+  }
+  .detail-title {
+    font-size: 2rem !important;
+  }
+
+  /* Cart Layout Card wrapper paddings */
+  .cart-item-card {
+    padding: 1.2rem !important;
+  }
+  .cart-item-row {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 1.25rem !important;
+  }
+
+  /* Bespoke Dimensions/sliders controls */
+  .customizer-options-group {
+    padding: 1.2rem !important;
+  }
+
+  /* Force Horizontal Scroll for Admin Tables to prevent content wrap */
+  .data-table-wrapper {
+    overflow-x: auto !important;
+    width: 100% !important;
+    display: block !important;
+    border: 1px solid rgba(0,0,0,0.08) !important;
+  }
+  .data-table {
+    min-width: 600px !important; /* Ensure table headers don't squish */
+  }
+
+  /* Admin Dashboard Metrics grid */
+  .dashboard-metrics-grid {
+    grid-template-columns: 1fr !important;
+    gap: 1.2rem !important;
+  }
+  .metric-card-wrapper {
+    padding: 1.2rem !important;
+  }
+
+  /* Footers spacing overrides */
+  .footer {
+    padding-top: 4rem !important;
+    margin-top: 4rem !important;
+    gap: 2.5rem !important;
+  }
+  .footer-links {
+    flex-direction: column !important;
+    gap: 1.5rem !important;
+  }
+}

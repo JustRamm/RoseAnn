@@ -468,6 +468,24 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     }
   };
 
+  const handleCancelCustomOrder = async (bookingId) => {
+    if (!confirm('Are you sure you want to cancel this bespoke custom order? This action cannot be undone.')) return;
+    try {
+      const { error } = await supabase
+        .from('custom_orders')
+        .update({ status: 'cancelled' })
+        .eq('id', bookingId);
+      
+      if (error) throw error;
+      alert('Bespoke custom order has been cancelled.');
+      loadData();
+    } catch (err) {
+      console.error('Error cancelling custom order:', err.message);
+      alert('Failed to cancel custom order: ' + err.message);
+    }
+  };
+
+
   // Client filing an issue
   const openReportModal = (item) => {
     setReportingOrderItem(item);
@@ -2480,6 +2498,36 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                             ))}
                           </div>
                         )}
+                      </div>
+                    )}
+
+                    {booking.status !== 'cancelled' && (
+                      <div className="booking-cancel-btn-wrapper" style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'flex-end' }}>
+                        <button
+                          onClick={() => handleCancelCustomOrder(booking.id)}
+                          style={{
+                            background: 'none',
+                            border: '1px solid #d9534f',
+                            color: '#d9534f',
+                            padding: '0.6rem 1.2rem',
+                            fontSize: '0.7rem',
+                            fontWeight: '700',
+                            letterSpacing: '0.1em',
+                            cursor: 'pointer',
+                            transition: 'all 0.3s'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.target.style.backgroundColor = '#d9534f';
+                            e.target.style.color = '#fff';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.target.style.backgroundColor = 'transparent';
+                            e.target.style.color = '#d9534f';
+                          }}
+                        >
+                          <i className="ph ph-x-circle" style={{ marginRight: '0.4rem', verticalAlign: 'middle', fontSize: '0.9rem' }}></i>
+                          CANCEL REQUEST
+                        </button>
                       </div>
                     )}
                   </div>
