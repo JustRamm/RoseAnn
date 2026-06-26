@@ -19,6 +19,8 @@ const Cart = () => {
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [giftWrap, setGiftWrap] = useState(false);
+  const [giftMessage, setGiftMessage] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -128,6 +130,44 @@ const Cart = () => {
     }
   };
 
+  const handleMoveToWishlist = async (item) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        alert('Please authenticate to save items to your curation archive.');
+        return;
+      }
+
+      // 1. Add to wishlist
+      const { error: wishlistErr } = await supabase
+        .from('wishlist_items')
+        .insert({
+          user_id: session.user.id,
+          product_id: item.product.id
+        });
+
+      if (wishlistErr && wishlistErr.code !== '23505') {
+        throw wishlistErr;
+      }
+
+      // 2. Remove from cart
+      const { error: cartErr } = await supabase
+        .from('cart_items')
+        .delete()
+        .eq('id', item.id);
+
+      if (cartErr) throw cartErr;
+
+      setCartItems(prev => prev.filter(i => i.id !== item.id));
+      window.dispatchEvent(new Event('cart-updated'));
+      window.dispatchEvent(new Event('wishlist-updated'));
+      alert(`Moved "${item.product.name}" to your wishlist archive.`);
+    } catch (err) {
+      console.error('Error moving item to wishlist:', err.message);
+      alert('Could not move item to wishlist: ' + err.message);
+    }
+  };
+
   const handleCheckout = async () => {
     if (cartItems.length === 0) return;
     setCheckoutLoading(true);
@@ -135,14 +175,21 @@ const Cart = () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
 
+      const shippingCost = calculateShipping(shippingAddress);
+      const gstAmount = total - (total / 1.18);
+
       // 1. Create Order
       const { data: order, error: orderError } = await supabase
         .from('orders')
         .insert({
           user_id: session.user.id,
-          total_amount: total,
+          total_amount: total + shippingCost,
           shipping_address: shippingAddress,
-          status: 'delivered' // set to delivered so customer can immediately test issues
+          status: 'delivered', // set to delivered so customer can immediately test issues
+          gift_wrap: giftWrap,
+          gift_message: giftMessage,
+          shipping_cost: shippingCost,
+          gst_amount: gstAmount
         })
         .select()
         .single();
@@ -241,12 +288,26 @@ const Cart = () => {
     }
   };
 
+  const calculateShipping = (addressStr) => {
+    if (!addressStr) return 0;
+    const addr = addressStr.toLowerCase();
+    if (addr.includes('india') || addr.includes('delhi') || addr.includes('mumbai') || addr.includes('bangalore') || addr.includes('chennai') || addr.includes('kolkata')) {
+      return 500;
+    }
+    if (addr.includes('united kingdom') || addr.includes('london') || addr.includes('knightsbridge') || addr.includes('uk')) {
+      return 1500;
+    }
+    return 3000; // International default
+  };
+
   const total = cartItems.reduce((acc, item) => acc + (item.product?.price || 0) * item.quantity, 0);
   const gstRate = 0.18;
   const gstAmount = total - (total / (1 + gstRate));
   const basePrice = total - gstAmount;
   const cgst = gstAmount / 2;
   const sgst = gstAmount / 2;
+  const shippingCost = calculateShipping(shippingAddress);
+  const grandTotal = total + shippingCost;
 
   return (
     <div className="cart-page">
@@ -321,10 +382,30 @@ const Cart = () => {
                       </select>
                     </div>
 
-                    <div className="action-links">
+                    <div className="action-links" style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
                       <button className="action-btn remove" onClick={() => handleRemoveItem(item.id)}>
                         <i className="ph ph-x"></i>
                         REMOVE DRAFT
+                      </button>
+                      <button 
+                        className="action-btn" 
+                        onClick={() => handleMoveToWishlist(item)}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--accent-color)',
+                          fontSize: '0.65rem',
+                          fontWeight: '700',
+                          letterSpacing: '0.08em',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.3rem',
+                          padding: 0
+                        }}
+                      >
+                        <i className="ph ph-heart"></i>
+                        SAVE FOR LATER
                       </button>
                     </div>
                   </div>
@@ -383,16 +464,12 @@ const Cart = () => {
               </div>
 
               <div className="shipping-strategy">
-                <span className="strategy-title">SHIPPING STRATEGY</span>
+                <span className="strategy-title">SHIPPING COST</span>
                 <div className="strategy-options">
-                  <label className="strategy-option">
-                    <input type="radio" name="shipping" defaultChecked />
-                    <span className="radio-custom"></span>
-                    <div className="strategy-info">
-                      <span className="strategy-name">Concierge Delivery</span>
-                      <span className="strategy-price">Free</span>
-                    </div>
-                  </label>
+                  <div className="strategy-info" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', fontSize: '0.8rem', color: '#555', fontWeight: '600' }}>
+                    <span>Concierge Courier</span>
+                    <span>₹{shippingCost.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                  </div>
                 </div>
               </div>
 
@@ -401,7 +478,7 @@ const Cart = () => {
                   <span className="total-overline">TOTAL</span>
                   INVESTMENT
                 </div>
-                <div className="total-amount">₹{total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
+                <div className="total-amount">₹{grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
               </div>
 
               <button className="btn-checkout" onClick={() => { fetchSavedAddresses(); setCheckoutModal(true); }}>
@@ -488,12 +565,65 @@ const Cart = () => {
                 />
               </div>
 
-              <div className="order-receipt-summary">
-                <div className="summary-line">
-                  <span>Investment Total:</span>
-                  <strong>₹{total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+              <div className="input-group" style={{ flexDirection: 'row', alignItems: 'center', gap: '0.8rem', marginTop: '1rem', marginBottom: '1.5rem', cursor: 'pointer' }}>
+                <input 
+                  type="checkbox" 
+                  id="gift-wrap-check"
+                  checked={giftWrap} 
+                  onChange={(e) => setGiftWrap(e.target.checked)} 
+                  style={{ width: '18px', height: '18px', accentColor: 'var(--accent-color)', cursor: 'pointer' }}
+                />
+                <label htmlFor="gift-wrap-check" style={{ margin: 0, fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.05em', cursor: 'pointer' }}>
+                  🎁 REQUEST COMPLIMENTARY LINEN GIFT WRAPPING
+                </label>
+              </div>
+
+              {giftWrap && (
+                <div className="input-group animate-fade" style={{ marginBottom: '1.5rem' }}>
+                  <label htmlFor="gift-message-txt">GIFT MESSAGE (OPTIONAL)</label>
+                  <input
+                    id="gift-message-txt"
+                    type="text"
+                    value={giftMessage}
+                    onChange={(e) => setGiftMessage(e.target.value)}
+                    placeholder="Enter message to print on custom wax-sealed card..."
+                    style={{
+                      width: '100%',
+                      padding: '0.8rem',
+                      fontSize: '0.85rem',
+                      fontFamily: 'var(--font-sans)',
+                      border: '1px solid rgba(0,0,0,0.15)',
+                      outline: 'none'
+                    }}
+                  />
                 </div>
-                <p className="notice">
+              )}
+
+              <div className="order-receipt-summary" style={{ background: '#faf9f6', padding: '1.5rem', border: '1px solid rgba(0,0,0,0.05)', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#666' }}>
+                  <span>Base Value:</span>
+                  <span>₹{basePrice.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#666' }}>
+                  <span>GST (18% Component):</span>
+                  <span>₹{gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#666' }}>
+                  <span>Shipping Cost:</span>
+                  <span>₹{shippingCost.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                </div>
+                {giftWrap && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#8c6239', fontWeight: '700' }}>
+                    <span>Gift Wrapping:</span>
+                    <span>Complimentary</span>
+                  </div>
+                )}
+                <div style={{ height: '1px', background: 'rgba(0,0,0,0.08)', margin: '0.4rem 0' }}></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.95rem', fontWeight: '700', color: 'var(--text-dark)' }}>
+                  <span>Total Investment:</span>
+                  <span>₹{(total + shippingCost).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                </div>
+                <p className="notice" style={{ marginTop: '0.8rem', fontSize: '0.65rem', color: '#888', lineHeight: '1.5', margin: 0 }}>
                   By clicking finalize, you approve the architectural drafts under review. All custom allocations will immediately reserve materials in the workshop.
                 </p>
               </div>

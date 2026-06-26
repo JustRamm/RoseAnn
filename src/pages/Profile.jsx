@@ -1794,8 +1794,11 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                       <option value="cancelled">Cancelled</option>
                     </select>
                   </div>
-                  <div className="tags-meta">
+                  <div className="tags-meta" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                     {hasCustom && <span className="custom-badge">CUSTOM ORDER</span>}
+                    {order.gift_wrap && (
+                      <span className="custom-badge" style={{ backgroundColor: '#8c6239', color: '#fff', border: 'none' }}>🎁 GIFT WRAP</span>
+                    )}
                     <i className={`ph ph-caret-down expand-icon ${expandedOrderId === order.id ? 'open' : ''}`}></i>
                   </div>
                 </div>
@@ -1871,6 +1874,20 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                     <div className="shipping-details">
                       <label>SHIPPING DESTINATION</label>
                       <p>{order.shipping_address}</p>
+                      
+                      {(order.shipping_cost > 0 || order.gst_amount > 0) && (
+                        <div style={{ display: 'flex', gap: '2rem', fontSize: '0.7rem', color: '#666', marginTop: '0.5rem', background: '#faf9f6', padding: '0.5rem 1rem', border: '1px solid rgba(0,0,0,0.02)' }}>
+                          <span>Shipping Cost: ₹{parseFloat(order.shipping_cost || 0).toLocaleString('en-IN')}</span>
+                          <span>GST component: ₹{parseFloat(order.gst_amount || 0).toLocaleString('en-IN')}</span>
+                        </div>
+                      )}
+
+                      {order.gift_wrap && (
+                        <div style={{ background: '#faf9f6', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '1rem', marginTop: '1rem', fontSize: '0.75rem' }}>
+                          <strong style={{ color: '#8c6239', display: 'block', marginBottom: '0.25rem' }}>🎁 GIFT MESSAGE ATTACHED:</strong>
+                          <p style={{ margin: 0, fontStyle: 'italic', color: '#444' }}>"{order.gift_message || 'No message provided.'}"</p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
@@ -3076,6 +3093,11 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                       <div>
                         <span className="order-hash">ORD-{order.id.substring(0,8).toUpperCase()}</span>
                         <span className="order-date">{new Date(order.created_at).toLocaleDateString()}</span>
+                        {order.gift_wrap && (
+                          <span style={{ marginLeft: '1rem', background: 'rgba(140, 98, 57, 0.1)', color: '#8c6239', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.08em', padding: '0.25rem 0.6rem', textTransform: 'uppercase', border: '1px solid rgba(140, 98, 57, 0.3)', borderRadius: '2px' }}>
+                            🎁 GIFT WRAP
+                          </span>
+                        )}
                       </div>
                       <div>
                         <span className="amount-payed">₹{parseFloat(order.total_amount).toLocaleString('en-IN')}</span>
@@ -3102,6 +3124,20 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                         </div>
                       ))}
                     </div>
+
+                    {order.gift_wrap && (
+                      <div className="gift-message-display" style={{ background: '#faf9f6', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '1rem', marginTop: '1rem', fontSize: '0.75rem', textAlign: 'left' }}>
+                        <strong style={{ color: '#8c6239', display: 'block', marginBottom: '0.25rem' }}>🎁 GIFT MESSAGE:</strong>
+                        <p style={{ margin: 0, fontStyle: 'italic', color: '#444' }}>"{order.gift_message || 'No message provided.'}"</p>
+                      </div>
+                    )}
+
+                    {(order.shipping_cost > 0 || order.gst_amount > 0) && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: '#666', marginTop: '0.8rem', background: '#faf9f6', padding: '0.6rem 1rem', border: '1px solid rgba(0,0,0,0.02)' }}>
+                        <span>Shipping Cost: ₹{parseFloat(order.shipping_cost || 0).toLocaleString('en-IN')}</span>
+                        <span>GST Component: ₹{parseFloat(order.gst_amount || 0).toLocaleString('en-IN')}</span>
+                      </div>
+                    )}
 
                     {/* ORDER ACTIONS */}
                     {order.status !== 'delivered' && order.status !== 'cancelled' && (
