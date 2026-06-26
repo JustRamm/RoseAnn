@@ -1,27 +1,29 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from './supabaseClient';
 import ErrorBoundary from './components/ErrorBoundary';
 import Navbar from './components/Navbar';
 import SplashScreen from './components/SplashScreen';
-import Home from './pages/Home';
-import Bespoke from './pages/Bespoke';
-import Collections from './pages/Collections';
-import Heritage from './pages/Heritage';
-import Wishlist from './pages/Wishlist';
-import Cart from './pages/Cart';
-import Auth from './pages/Auth';
-import Profile from './pages/Profile';
-import ProductDetail from './pages/ProductDetail';
-import PrivacyPolicy from './pages/PrivacyPolicy';
-import ReturnsPolicy from './pages/ReturnsPolicy';
-import TermsOfService from './pages/TermsOfService';
-import Search from './pages/Search';
-import ShippingPolicy from './pages/ShippingPolicy';
-import Contact from './pages/Contact';
 import CookieConsent from './components/CookieConsent';
 import InstallPrompt from './components/InstallPrompt';
 import './App.css';
+
+// Lazy load pages for dynamic code splitting
+const Home = lazy(() => import('./pages/Home'));
+const Bespoke = lazy(() => import('./pages/Bespoke'));
+const Collections = lazy(() => import('./pages/Collections'));
+const Heritage = lazy(() => import('./pages/Heritage'));
+const Wishlist = lazy(() => import('./pages/Wishlist'));
+const Cart = lazy(() => import('./pages/Cart'));
+const Auth = lazy(() => import('./pages/Auth'));
+const Profile = lazy(() => import('./pages/Profile'));
+const ProductDetail = lazy(() => import('./pages/ProductDetail'));
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
+const ReturnsPolicy = lazy(() => import('./pages/ReturnsPolicy'));
+const TermsOfService = lazy(() => import('./pages/TermsOfService'));
+const Search = lazy(() => import('./pages/Search'));
+const ShippingPolicy = lazy(() => import('./pages/ShippingPolicy'));
+const Contact = lazy(() => import('./pages/Contact'));
 
 function App() {
   // Skip splash when app is installed as a PWA (standalone or minimal-ui)
@@ -62,6 +64,20 @@ function AppContent() {
       navigate(decodedPath, { replace: true });
     }
   }, [location, navigate]);
+
+  // Trigger SPA route analytics tracking
+  useEffect(() => {
+    // 1. Google Analytics
+    if (window.gtag) {
+      window.gtag('config', import.meta.env.VITE_GA_ID || 'G-DEMO123456', {
+        page_path: location.pathname + location.search
+      });
+    }
+    // 2. Facebook Pixel
+    if (window.fbq) {
+      window.fbq('track', 'PageView');
+    }
+  }, [location]);
 
   const fetchCounts = async (userId) => {
     if (!userId) {
@@ -278,7 +294,12 @@ function AppContent() {
       
       <div className="main-content-layout">
         <ErrorBoundary>
-          <Routes>
+          <Suspense fallback={
+            <div className="app-loading" style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div className="spinner"></div>
+            </div>
+          }>
+            <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/bespoke" element={<Bespoke profile={profile} />} />
           <Route path="/collections" element={<Collections profile={profile} />} />
@@ -302,6 +323,7 @@ function AppContent() {
           <Route path="/contact" element={<Contact />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
         </ErrorBoundary>
       </div>
       <CookieConsent />

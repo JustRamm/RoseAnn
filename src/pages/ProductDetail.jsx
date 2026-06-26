@@ -88,6 +88,64 @@ const ProductDetail = ({ profile }) => {
       originalDesc = descMeta.getAttribute("content") || "";
       descMeta.setAttribute("content", `${product.specs || 'Luxury structural design'}. ${product.description}. Available at Roseann Atelier.`);
     }
+
+    // Dynamic Open Graph Tags
+    let ogTitle = document.querySelector('meta[property="og:title"]');
+    if (!ogTitle) {
+      ogTitle = document.createElement('meta');
+      ogTitle.setAttribute('property', 'og:title');
+      document.head.appendChild(ogTitle);
+    }
+    ogTitle.setAttribute('content', `${product.name} | Roseann Atelier`);
+
+    let ogDesc = document.querySelector('meta[property="og:description"]');
+    if (!ogDesc) {
+      ogDesc = document.createElement('meta');
+      ogDesc.setAttribute('property', 'og:description');
+      document.head.appendChild(ogDesc);
+    }
+    ogDesc.setAttribute('content', product.description || `Explore the architectural gothic geometry of ${product.name}.`);
+
+    let ogImage = document.querySelector('meta[property="og:image"]');
+    if (!ogImage) {
+      ogImage = document.createElement('meta');
+      ogImage.setAttribute('property', 'og:image');
+      document.head.appendChild(ogImage);
+    }
+    ogImage.setAttribute('content', product.image || '/roseann_pwa_icon.png');
+
+    let ogUrl = document.querySelector('meta[property="og:url"]');
+    if (!ogUrl) {
+      ogUrl = document.createElement('meta');
+      ogUrl.setAttribute('property', 'og:url');
+      document.head.appendChild(ogUrl);
+    }
+    ogUrl.setAttribute('content', window.location.href);
+
+    // Dynamic Twitter Card Tags
+    let twitterTitle = document.querySelector('meta[name="twitter:title"]');
+    if (!twitterTitle) {
+      twitterTitle = document.createElement('meta');
+      twitterTitle.setAttribute('name', 'twitter:title');
+      document.head.appendChild(twitterTitle);
+    }
+    twitterTitle.setAttribute('content', `${product.name} | Roseann Atelier`);
+
+    let twitterDesc = document.querySelector('meta[name="twitter:description"]');
+    if (!twitterDesc) {
+      twitterDesc = document.createElement('meta');
+      twitterDesc.setAttribute('name', 'twitter:description');
+      document.head.appendChild(twitterDesc);
+    }
+    twitterDesc.setAttribute('content', product.description || `Explore the architectural gothic geometry of ${product.name}.`);
+
+    let twitterImage = document.querySelector('meta[name="twitter:image"]');
+    if (!twitterImage) {
+      twitterImage = document.createElement('meta');
+      twitterImage.setAttribute('name', 'twitter:image');
+      document.head.appendChild(twitterImage);
+    }
+    twitterImage.setAttribute('content', product.image || '/roseann_pwa_icon.png');
   }, [product]);
 
   useEffect(() => {
@@ -497,7 +555,7 @@ const ProductDetail = ({ profile }) => {
             ) : (
               <img 
                 src={activeMediaUrl || product.image || '/diamond_ring_sketch.png'} 
-                alt={product.name} 
+                alt={`${product.name} - Gothic Architectural Jewelry Design Blueprint`} 
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} 
               />
@@ -527,7 +585,7 @@ const ProductDetail = ({ profile }) => {
                       <span style={{ fontSize: '0.45rem', fontWeight: '800' }}>PLAY</span>
                     </div>
                   ) : (
-                    <img src={url} alt={`Thumbnail ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                    <img src={url} alt={`${product.name} - Design Detail Thumbnail ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                   )}
                 </div>
               ))}
@@ -916,7 +974,7 @@ const ProductDetail = ({ profile }) => {
                 <div className="related-img-wrapper" style={{ aspectRatio: '1/1', overflow: 'hidden', backgroundColor: '#f9f9f9', border: '1px solid rgba(0,0,0,0.02)', position: 'relative' }}>
                   <img 
                     src={p.image || '/diamond_ring_sketch.png'} 
-                    alt={p.name} 
+                    alt={`${p.name} - Related Gothic Architectural Design Blueprint`} 
                     style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.8s ease' }}
                     onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }}
                     className="related-img"

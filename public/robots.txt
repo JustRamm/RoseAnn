@@ -4,6 +4,11 @@ Allow: /collections
 Allow: /bespoke
 Allow: /heritage
 Allow: /product/
+Allow: /contact
+Allow: /shipping-policy
+Allow: /returns-policy
+Allow: /privacy-policy
+Allow: /terms-of-service
 
 Disallow: /profile
 Disallow: /cart

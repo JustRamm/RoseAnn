@@ -463,7 +463,7 @@ const Collections = ({ profile }) => {
             paginatedProducts.map(product => (
               <div key={product.id} className="product-card">
                 <div className="product-image-wrapper" onClick={() => navigate(`/product/${product.id}`)} style={{ cursor: 'pointer', position: 'relative' }}>
-                  <img src={product.image || '/diamond_ring_sketch.png'} alt={product.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                  <img src={product.image || '/diamond_ring_sketch.png'} alt={`${product.name} - Gothic Architectural Jewelry Design Blueprint`} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                   
                   {/* Promotional Badges (Top-Left) */}
                   <div style={{ position: 'absolute', top: '0.6rem', left: '0.6rem', display: 'flex', flexDirection: 'column', gap: '0.3rem', zIndex: 10 }}>

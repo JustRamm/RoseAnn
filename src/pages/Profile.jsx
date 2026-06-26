@@ -1815,7 +1815,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                         return (
                           <div key={item.id} className="order-detail-item" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '1rem' }}>
                             <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
-                              <img src={item.product?.image || '/diamond_ring_sketch.png'} alt={item.product?.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                              <img src={item.product?.image || '/diamond_ring_sketch.png'} alt={`${item.product?.name || 'Order Item'} - Gothic Architectural Jewelry Design purchased blueprint`} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                               <div className="item-details" style={{ flex: 1 }}>
                                 <h4>{item.product?.name}</h4>
                                 <p>{item.product?.specs || 'Bespoke parameters'}</p>
@@ -3110,7 +3110,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                     <div className="order-products-listing">
                       {order.order_items?.map(item => (
                         <div key={item.id} className="order-product-row">
-                          <img src={item.product?.image || '/diamond_ring_sketch.png'} alt={item.product?.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                          <img src={item.product?.image || '/diamond_ring_sketch.png'} alt={`${item.product?.name || 'Order Item'} - Gothic Architectural Jewelry Design purchased blueprint`} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                           <div className="pdt-specs-col">
                             <h4>{item.product?.name}</h4>
                             <p>{item.product?.specs || 'Bespoke Blueprint'}</p>
