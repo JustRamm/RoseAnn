@@ -283,8 +283,24 @@ const Search = ({ profile }) => {
                         alt={product.name} 
                         onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} 
                       />
-                      {product.stock_quantity !== undefined && product.stock_quantity <= 3 && product.stock_quantity > 0 && (
-                        <div className="stock-alert-badge">
+                      
+                      {/* Promotional Badges (Top-Left) */}
+                      <div style={{ position: 'absolute', top: '0.6rem', left: '0.6rem', display: 'flex', flexDirection: 'column', gap: '0.3rem', zIndex: 10 }}>
+                        {product.is_best_seller && (
+                          <div style={{ background: '#8c6239', color: '#fff', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.08em', padding: '0.25rem 0.6rem', textTransform: 'uppercase', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
+                            BEST SELLER
+                          </div>
+                        )}
+                        {product.is_new_arrival && (
+                          <div style={{ background: '#1a1a1a', color: '#fff', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.08em', padding: '0.25rem 0.6rem', textTransform: 'uppercase', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
+                            NEW ARRIVAL
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Stock availability warning (Top-Right if < 5) */}
+                      {product.stock_quantity !== undefined && product.stock_quantity <= 5 && product.stock_quantity > 0 && (
+                        <div className="stock-alert-badge" style={{ position: 'absolute', top: '0.6rem', right: '0.6rem', background: '#b22222', zIndex: 10 }}>
                           ONLY {product.stock_quantity} LEFT
                         </div>
                       )}
@@ -403,13 +419,34 @@ const Search = ({ profile }) => {
                         <div 
                           className="product-image-wrapper" 
                           onClick={() => navigate(`/product/${product.id}`)}
-                          style={{ cursor: 'pointer' }}
+                          style={{ cursor: 'pointer', position: 'relative' }}
                         >
                           <img 
                             src={product.image || '/diamond_ring_sketch.png'} 
                             alt={product.name} 
                             onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} 
                           />
+                          
+                          {/* Promotional Badges (Top-Left) */}
+                          <div style={{ position: 'absolute', top: '0.6rem', left: '0.6rem', display: 'flex', flexDirection: 'column', gap: '0.3rem', zIndex: 10 }}>
+                            {product.is_best_seller && (
+                              <div style={{ background: '#8c6239', color: '#fff', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.08em', padding: '0.25rem 0.6rem', textTransform: 'uppercase', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
+                                BEST SELLER
+                              </div>
+                            )}
+                            {product.is_new_arrival && (
+                              <div style={{ background: '#1a1a1a', color: '#fff', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.08em', padding: '0.25rem 0.6rem', textTransform: 'uppercase', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
+                                NEW ARRIVAL
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Stock status warning (Top-Right if < 5) */}
+                          {product.stock_quantity !== undefined && product.stock_quantity <= 5 && product.stock_quantity > 0 && (
+                            <div className="stock-alert-badge" style={{ position: 'absolute', top: '0.6rem', right: '0.6rem', background: '#b22222', zIndex: 10 }}>
+                              ONLY {product.stock_quantity} LEFT
+                            </div>
+                          )}
                         </div>
                         <div className="product-info">
                           <div className="product-header">

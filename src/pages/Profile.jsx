@@ -69,6 +69,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [editPdtSpecs, setEditPdtSpecs] = useState('');
   const [editPdtMaterial, setEditPdtMaterial] = useState('');
   const [editPdtTags, setEditPdtTags] = useState('');
+  const [editPdtIsNewArrival, setEditPdtIsNewArrival] = useState(false);
+  const [editPdtIsBestSeller, setEditPdtIsBestSeller] = useState(false);
   const [editPdtCategory, setEditPdtCategory] = useState('RINGS');
   const [editPdtDesc, setEditPdtDesc] = useState('');
   const [editPdtQuantity, setEditPdtQuantity] = useState('');
@@ -116,6 +118,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [newPdtSpecs, setNewPdtSpecs] = useState('');
   const [newPdtMaterial, setNewPdtMaterial] = useState('');
   const [newPdtTags, setNewPdtTags] = useState('');
+  const [newPdtIsNewArrival, setNewPdtIsNewArrival] = useState(false);
+  const [newPdtIsBestSeller, setNewPdtIsBestSeller] = useState(false);
   const [newPdtCategory, setNewPdtCategory] = useState('RINGS');
   const [newPdtQuantity, setNewPdtQuantity] = useState('');
   const [newPdtFiles, setNewPdtFiles] = useState([]); // array of File objects (max 6 total)
@@ -925,7 +929,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           stock_quantity: parseInt(newPdtQuantity),
           seller_id: session.user.id,
           material: newPdtMaterial,
-          tags: newPdtTags.split(',').map(t => t.trim()).filter(Boolean)
+          tags: newPdtTags.split(',').map(t => t.trim()).filter(Boolean),
+          is_new_arrival: newPdtIsNewArrival,
+          is_best_seller: newPdtIsBestSeller
         })
         .select()
         .single();
@@ -951,6 +957,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       setNewPdtQuantity('');
       setNewPdtMaterial('');
       setNewPdtTags('');
+      setNewPdtIsNewArrival(false);
+      setNewPdtIsBestSeller(false);
       setNewPdtFiles([]);
       loadData(true);
       navigate('/profile?tab=products');
@@ -1088,6 +1096,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     setExistingMedia(product.media || (product.image ? [product.image] : []));
     setEditPdtMaterial(product.material || '');
     setEditPdtTags(product.tags ? product.tags.join(', ') : '');
+    setEditPdtIsNewArrival(product.is_new_arrival || false);
+    setEditPdtIsBestSeller(product.is_best_seller || false);
   };
 
   // Admin Actions: Update product details
@@ -1139,7 +1149,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           media: finalMedia,
           stock_quantity: parseInt(editPdtQuantity) || 0,
           material: editPdtMaterial,
-          tags: editPdtTags.split(',').map(t => t.trim()).filter(Boolean)
+          tags: editPdtTags.split(',').map(t => t.trim()).filter(Boolean),
+          is_new_arrival: editPdtIsNewArrival,
+          is_best_seller: editPdtIsBestSeller
         })
         .eq('id', editingProduct.id);
 
@@ -1565,11 +1577,28 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         </div>
         <div className="input-group">
           <label>DESIGN MATERIAL</label>
-          <input type="text" placeholder="e.g. 18K Yellow Gold, Platinum, Sterling Silver" value={newPdtMaterial} onChange={(e) => setNewPdtMaterial(e.target.value)} />
+          <select value={newPdtMaterial} onChange={(e) => setNewPdtMaterial(e.target.value)}>
+            <option value="">Select Material</option>
+            <option value="Gold">Gold</option>
+            <option value="Silver">Silver</option>
+            <option value="Platinum">Platinum</option>
+            <option value="Rose Gold">Rose Gold</option>
+            <option value="Other">Other</option>
+          </select>
         </div>
         <div className="input-group">
           <label>SEARCH TAGS (COMMA SEPARATED)</label>
           <input type="text" placeholder="e.g. diamond, engagement, classic, vintage" value={newPdtTags} onChange={(e) => setNewPdtTags(e.target.value)} />
+        </div>
+        <div style={{ display: 'flex', gap: '2rem', gridColumn: '1 / -1', margin: '0.5rem 0' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.05em', color: '#1a1a1a' }}>
+            <input type="checkbox" checked={newPdtIsNewArrival} onChange={(e) => setNewPdtIsNewArrival(e.target.checked)} />
+            MARK AS NEW ARRIVAL
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.05em', color: '#1a1a1a' }}>
+            <input type="checkbox" checked={newPdtIsBestSeller} onChange={(e) => setNewPdtIsBestSeller(e.target.checked)} />
+            MARK AS BEST SELLER
+          </label>
         </div>
         <div className="input-group">
           <label>STOCK QUANTITY</label>
@@ -3144,12 +3173,14 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
               </div>
               <div className="input-group">
                 <label>DESIGN MATERIAL</label>
-                <input 
-                  type="text" 
-                  placeholder="e.g. 18K Yellow Gold, Platinum, Sterling Silver" 
-                  value={editPdtMaterial} 
-                  onChange={(e) => setEditPdtMaterial(e.target.value)} 
-                />
+                <select value={editPdtMaterial} onChange={(e) => setEditPdtMaterial(e.target.value)}>
+                  <option value="">Select Material</option>
+                  <option value="Gold">Gold</option>
+                  <option value="Silver">Silver</option>
+                  <option value="Platinum">Platinum</option>
+                  <option value="Rose Gold">Rose Gold</option>
+                  <option value="Other">Other</option>
+                </select>
               </div>
               <div className="input-group">
                 <label>SEARCH TAGS (COMMA SEPARATED)</label>
@@ -3159,6 +3190,16 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   value={editPdtTags} 
                   onChange={(e) => setEditPdtTags(e.target.value)} 
                 />
+              </div>
+              <div style={{ display: 'flex', gap: '2rem', marginTop: '0.5rem', gridColumn: '1 / -1' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.05em', color: '#1a1a1a' }}>
+                  <input type="checkbox" checked={editPdtIsNewArrival} onChange={(e) => setEditPdtIsNewArrival(e.target.checked)} />
+                  MARK AS NEW ARRIVAL
+                </label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.05em', color: '#1a1a1a' }}>
+                  <input type="checkbox" checked={editPdtIsBestSeller} onChange={(e) => setEditPdtIsBestSeller(e.target.checked)} />
+                  MARK AS BEST SELLER
+                </label>
               </div>
 
               <div className="input-group">

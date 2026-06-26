@@ -13,6 +13,7 @@ const ProductDetail = ({ profile }) => {
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [relatedProducts, setRelatedProducts] = useState([]);
   const [actionLoading, setActionLoading] = useState(false);
   const [activeMediaUrl, setActiveMediaUrl] = useState('');
 
@@ -85,6 +86,31 @@ const ProductDetail = ({ profile }) => {
       originalDesc = descMeta.getAttribute("content") || "";
       descMeta.setAttribute("content", `${product.specs || 'Luxury structural design'}. ${product.description}. Available at Roseann Atelier.`);
     }
+  }, [product]);
+
+  useEffect(() => {
+    if (!product) return;
+    const fetchRelated = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('products')
+          .select('*')
+          .eq('category', product.category)
+          .not('id', 'eq', product.id)
+          .not('seller_id', 'is', null)
+          .eq('stock_status', 'available')
+          .limit(4);
+        if (error) throw error;
+        setRelatedProducts(data || []);
+      } catch (err) {
+        console.error('Error fetching related products:', err.message);
+      }
+    };
+    fetchRelated();
+  }, [product]);
+
+  useEffect(() => {
+    if (!product) return;
 
     let schemaScript = document.getElementById('product-schema-jsonld');
     if (!schemaScript) {
@@ -538,7 +564,7 @@ const ProductDetail = ({ profile }) => {
                 </div>
               ) : (
                 <>
-                  {product.stock_quantity !== undefined && product.stock_quantity <= 3 && (
+                  {product.stock_quantity !== undefined && product.stock_quantity <= 5 && (
                     <div style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', color: '#b8860b', marginBottom: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                       <i className="ph ph-fire"></i> ONLY {product.stock_quantity} UNIT{product.stock_quantity > 1 ? 'S' : ''} REMAINING
                     </div>
@@ -804,7 +830,56 @@ const ProductDetail = ({ profile }) => {
         </div>
       </div>
 
+      {/* RELATED PRODUCTS */}
+      {relatedProducts.length > 0 && (
+        <div className="related-products-section animate-fade" style={{ marginTop: '5rem', borderTop: '1px solid rgba(0,0,0,0.08)', paddingTop: '4rem', paddingBottom: '2rem' }}>
+          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '2.2rem', textAlign: 'center', marginBottom: '3rem', letterSpacing: '0.02em', color: 'var(--text-dark)' }}>
+            Related Creations
+          </h2>
+          <div className="related-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '2.5rem 1.5rem', padding: '0 1rem' }}>
+            {relatedProducts.map(p => (
+              <div 
+                key={p.id} 
+                className="related-card" 
+                onClick={() => {
+                  navigate(`/product/${p.id}`);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '1rem' }}
+              >
+                <div className="related-img-wrapper" style={{ aspectRatio: '1/1', overflow: 'hidden', backgroundColor: '#f9f9f9', border: '1px solid rgba(0,0,0,0.02)', position: 'relative' }}>
+                  <img 
+                    src={p.image || '/diamond_ring_sketch.png'} 
+                    alt={p.name} 
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.8s ease' }}
+                    onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }}
+                    className="related-img"
+                  />
+                  {p.is_best_seller && (
+                    <div style={{ position: 'absolute', top: '0.5rem', left: '0.5rem', background: '#8c6239', color: '#fff', fontSize: '0.5rem', fontWeight: '700', letterSpacing: '0.08em', padding: '0.2' + 'rem 0.5rem', textTransform: 'uppercase' }}>
+                      BEST SELLER
+                    </div>
+                  )}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                  <h4 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.1rem', fontWeight: '400', color: 'var(--text-dark)', margin: 0 }}>{p.name}</h4>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--accent-color)', fontWeight: '600' }}>
+                    ₹{parseFloat(p.price).toLocaleString('en-IN')}
+                  </span>
+                  <p style={{ fontSize: '0.55rem', letterSpacing: '0.12em', color: '#555', fontWeight: '700', textTransform: 'uppercase', margin: 0 }}>
+                    {p.material ? `${p.material} • ` : ''}{p.specs || p.category}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <style>{`
+        .related-card:hover .related-img {
+          transform: scale(1.05);
+        }
         .product-detail-page {
           max-width: 1200px;
           margin: 0 auto;

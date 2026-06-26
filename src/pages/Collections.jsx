@@ -1,12 +1,21 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import { motion, AnimatePresence } from 'framer-motion';
 import Footer from '../components/Footer';
 
 const Collections = ({ profile }) => {
   const navigate = useNavigate();
   const [activeCategory, setActiveCategory] = useState('ALL');
   const [products, setProducts] = useState([]);
+  const [materialFilter, setMaterialFilter] = useState('ALL');
+  const [priceFilter, setPriceFilter] = useState(150000);
+  const [maxPriceLimit, setMaxPriceLimit] = useState(150000);
+  const [sortBy, setSortBy] = useState('newest');
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [tempMaterial, setTempMaterial] = useState('ALL');
+  const [tempPrice, setTempPrice] = useState(150000);
+  const [tempSort, setTempSort] = useState('newest');
   const [ratings, setRatings] = useState({}); // { [product_id]: { avg_rating, review_count } }
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -26,7 +35,7 @@ const Collections = ({ profile }) => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [activeCategory]);
+  }, [activeCategory, materialFilter, priceFilter, sortBy]);
 
   const fetchProducts = async () => {
     try {
@@ -44,6 +53,14 @@ const Collections = ({ profile }) => {
 
       if (error) throw error;
       setProducts(data || []);
+
+      // Compute dynamic max price from catalog
+      if (data && data.length > 0) {
+        const maxP = Math.max(...data.map(p => p.price || 0));
+        setPriceFilter(maxP);
+        setMaxPriceLimit(maxP);
+        setTempPrice(maxP);
+      }
 
       // Map ratings by product_id for fast lookup
       if (ratingSummary) {
@@ -65,12 +82,26 @@ const Collections = ({ profile }) => {
 
   const categories = ['ALL', 'EARRINGS', 'RINGS', 'BRACELETS', 'PENDANTS'];
 
-  // Filter products by category and status
-  const filteredProducts = products.filter(
-    (p) => (activeCategory === 'ALL' || p.category === activeCategory)
-      && p.stock_status !== 'sold'
-      && (p.stock_quantity === undefined || p.stock_quantity === null || p.stock_quantity > 0)
-  );
+  // Filter and sort products dynamically
+  const filteredProducts = products
+    .filter(
+      (p) =>
+        (activeCategory === 'ALL' || p.category === activeCategory) &&
+        (materialFilter === 'ALL' || (p.material && p.material.toLowerCase() === materialFilter.toLowerCase())) &&
+        p.price <= priceFilter &&
+        p.stock_status !== 'sold' &&
+        (p.stock_quantity === undefined || p.stock_quantity === null || p.stock_quantity > 0)
+    )
+    .sort((a, b) => {
+      if (sortBy === 'newest') {
+        return new Date(b.created_at) - new Date(a.created_at);
+      } else if (sortBy === 'price_asc') {
+        return a.price - b.price;
+      } else if (sortBy === 'price_desc') {
+        return b.price - a.price;
+      }
+      return 0;
+    });
 
   const indexOfLastProduct = currentPage * cardsPerPage;
   const indexOfFirstProduct = indexOfLastProduct - cardsPerPage;
@@ -154,17 +185,270 @@ const Collections = ({ profile }) => {
 
   return (
     <div className="collections-page animate-fade">
-      <nav className="filter-nav" style={{ marginTop: '0rem' }}>
-        {categories.map(cat => (
+      <nav className="filter-nav" style={{ marginTop: '0rem', display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: '3rem', borderTop: '1px solid rgba(0,0,0,0.05)', borderBottom: '1px solid rgba(0,0,0,0.05)', padding: '2rem 2rem' }}>
+        <div style={{ display: 'flex', gap: '3rem', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center' }}>
+          {categories.map(cat => (
+            <button 
+              key={cat} 
+              className={`filter-btn ${activeCategory === cat ? 'active' : ''}`}
+              onClick={() => setActiveCategory(cat)}
+              style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+            >
+              {cat}
+            </button>
+          ))}
+          
+          {/* Toggle Button for Filter Popup Modal */}
           <button 
-            key={cat} 
-            className={`filter-btn ${activeCategory === cat ? 'active' : ''}`}
-            onClick={() => setActiveCategory(cat)}
+            onClick={() => {
+              setTempMaterial(materialFilter);
+              setTempPrice(priceFilter);
+              setTempSort(sortBy);
+              setIsFilterModalOpen(true);
+            }}
+            className="filter-toggle-modal-btn"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              fontSize: '0.65rem',
+              fontWeight: '700',
+              letterSpacing: '0.15em',
+              color: 'var(--accent-color)',
+              background: 'none',
+              border: '1px solid rgba(140, 98, 57, 0.25)',
+              padding: '0.6rem 1.2rem',
+              cursor: 'pointer',
+              textTransform: 'uppercase',
+              transition: 'all 0.3s',
+              marginLeft: '0.5rem',
+              borderRadius: '2px'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = 'rgba(140, 98, 57, 0.05)';
+              e.currentTarget.style.borderColor = 'var(--accent-color)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = 'transparent';
+              e.currentTarget.style.borderColor = 'rgba(140, 98, 57, 0.25)';
+            }}
           >
-            {cat}
+            <i className="ph ph-sliders"></i> Filter / Sort
           </button>
-        ))}
+        </div>
       </nav>
+
+      {/* FILTER & SORT MODAL POPUP */}
+      <AnimatePresence>
+        {isFilterModalOpen && (
+          <motion.div 
+            className="filter-modal-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              width: '100%',
+              height: '100%',
+              backgroundColor: 'rgba(0, 0, 0, 0.4)',
+              backdropFilter: 'blur(5px)',
+              zIndex: 99999,
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              padding: '1.5rem'
+            }}
+            onClick={() => setIsFilterModalOpen(false)}
+          >
+            <motion.div
+              className="filter-modal-content"
+              initial={{ scale: 0.95, opacity: 0, y: 15 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 15 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              style={{
+                width: '100%',
+                maxWidth: '460px',
+                background: '#ffffff',
+                padding: '2.5rem',
+                borderRadius: '3px',
+                boxShadow: '0 20px 50px rgba(0,0,0,0.15)',
+                position: 'relative',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '2rem'
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(0,0,0,0.06)', paddingBottom: '1rem' }}>
+                <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.5rem', fontWeight: '400', margin: 0, letterSpacing: '0.05em', color: 'var(--text-dark)' }}>
+                  Filter & Sort Blueprints
+                </h3>
+                <button 
+                  onClick={() => setIsFilterModalOpen(false)}
+                  style={{ fontSize: '1.25rem', color: '#888', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                  aria-label="Close filters"
+                >
+                  <i className="ph ph-x"></i>
+                </button>
+              </div>
+
+              {/* Form Body */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.8rem' }}>
+                
+                {/* Predefined Material Selector */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                  <label style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.12em', color: '#999', textTransform: 'uppercase', textAlign: 'left' }}>
+                    Material Selection
+                  </label>
+                  <select 
+                    value={tempMaterial} 
+                    onChange={(e) => setTempMaterial(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '0.8rem 1rem',
+                      fontSize: '0.8rem',
+                      fontFamily: 'var(--font-sans)',
+                      border: '1px solid rgba(0,0,0,0.15)',
+                      background: '#fff',
+                      outline: 'none',
+                      fontWeight: '600',
+                      letterSpacing: '0.05em',
+                      textTransform: 'uppercase',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <option value="ALL">All Materials</option>
+                    <option value="Gold">Gold</option>
+                    <option value="Silver">Silver</option>
+                    <option value="Platinum">Platinum</option>
+                    <option value="Rose Gold">Rose Gold</option>
+                  </select>
+                </div>
+
+                {/* Price Slider */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                  <label style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.12em', color: '#999', textTransform: 'uppercase', textAlign: 'left' }}>
+                    Max Price Limit
+                  </label>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                    <input 
+                      type="range" 
+                      min="0" 
+                      max={maxPriceLimit || 150000} 
+                      step="1000"
+                      value={tempPrice} 
+                      onChange={(e) => setTempPrice(parseFloat(e.target.value))}
+                      style={{
+                        width: '100%',
+                        accentColor: 'var(--accent-color)',
+                        cursor: 'pointer',
+                        height: '4px',
+                        background: '#e0e0e0',
+                        outline: 'none'
+                      }}
+                    />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: '#888', fontWeight: '700' }}>
+                      <span>₹0</span>
+                      <span style={{ color: 'var(--accent-color)', fontWeight: '800' }}>₹{tempPrice.toLocaleString('en-IN')}</span>
+                      <span>₹{(maxPriceLimit || 150000).toLocaleString('en-IN')}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Sorting options with Arrows */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                  <label style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.12em', color: '#999', textTransform: 'uppercase', textAlign: 'left' }}>
+                    Sort Criteria
+                  </label>
+                  <select 
+                    value={tempSort} 
+                    onChange={(e) => setTempSort(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '0.8rem 1rem',
+                      fontSize: '0.8rem',
+                      fontFamily: 'var(--font-sans)',
+                      border: '1px solid rgba(0,0,0,0.15)',
+                      background: '#fff',
+                      outline: 'none',
+                      fontWeight: '600',
+                      letterSpacing: '0.05em',
+                      textTransform: 'uppercase',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <option value="newest">Newest Arrivals</option>
+                    <option value="price_asc">Price: Low to High ↑</option>
+                    <option value="price_desc">Price: High to Low ↓</option>
+                  </select>
+                </div>
+
+              </div>
+
+              {/* Action Buttons */}
+              <div style={{ display: 'flex', gap: '1rem', borderTop: '1px solid rgba(0,0,0,0.06)', paddingTop: '1.5rem', marginTop: '0.5rem' }}>
+                <button 
+                  onClick={() => {
+                    setTempMaterial('ALL');
+                    setTempPrice(maxPriceLimit);
+                    setTempSort('newest');
+                  }}
+                  style={{
+                    flex: 1,
+                    padding: '0.85rem',
+                    border: '1px solid rgba(0,0,0,0.1)',
+                    fontSize: '0.7rem',
+                    fontWeight: '700',
+                    letterSpacing: '0.1em',
+                    textTransform: 'uppercase',
+                    textAlign: 'center',
+                    cursor: 'pointer',
+                    transition: 'all 0.3s',
+                    background: '#fff',
+                    color: '#1a1a1a'
+                  }}
+                  onMouseEnter={(e) => e.target.style.borderColor = 'rgba(0,0,0,0.3)'}
+                  onMouseLeave={(e) => e.target.style.borderColor = 'rgba(0,0,0,0.1)'}
+                >
+                  Reset
+                </button>
+                <button 
+                  onClick={() => {
+                    setMaterialFilter(tempMaterial);
+                    setPriceFilter(tempPrice);
+                    setSortBy(tempSort);
+                    setIsFilterModalOpen(false);
+                  }}
+                  style={{
+                    flex: 2,
+                    padding: '0.85rem',
+                    background: 'var(--text-dark)',
+                    color: '#fff',
+                    fontSize: '0.7rem',
+                    fontWeight: '700',
+                    letterSpacing: '0.1em',
+                    textTransform: 'uppercase',
+                    textAlign: 'center',
+                    cursor: 'pointer',
+                    transition: 'all 0.3s',
+                    border: '1px solid var(--text-dark)'
+                  }}
+                  onMouseEnter={(e) => e.target.style.background = 'var(--accent-color)'}
+                  onMouseLeave={(e) => e.target.style.background = 'var(--text-dark)'}
+                >
+                  Apply Filters
+                </button>
+              </div>
+
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {loading ? (
         <div className="loader-container">
@@ -178,8 +462,24 @@ const Collections = ({ profile }) => {
               <div key={product.id} className="product-card">
                 <div className="product-image-wrapper" onClick={() => navigate(`/product/${product.id}`)} style={{ cursor: 'pointer', position: 'relative' }}>
                   <img src={product.image || '/diamond_ring_sketch.png'} alt={product.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
-                  {product.stock_quantity !== undefined && product.stock_quantity <= 3 && product.stock_quantity > 0 && (
-                    <div style={{ position: 'absolute', top: '0.6rem', left: '0.6rem', background: 'rgba(184,134,11,0.92)', color: '#fff', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.08em', padding: '0.25rem 0.6rem' }}>
+                  
+                  {/* Promotional Badges (Top-Left) */}
+                  <div style={{ position: 'absolute', top: '0.6rem', left: '0.6rem', display: 'flex', flexDirection: 'column', gap: '0.3rem', zIndex: 10 }}>
+                    {product.is_best_seller && (
+                      <div style={{ background: '#8c6239', color: '#fff', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.08em', padding: '0.25rem 0.6rem', textTransform: 'uppercase', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
+                        BEST SELLER
+                      </div>
+                    )}
+                    {product.is_new_arrival && (
+                      <div style={{ background: '#1a1a1a', color: '#fff', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.08em', padding: '0.25rem 0.6rem', textTransform: 'uppercase', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
+                        NEW ARRIVAL
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Stock Availability status indicator (Top-Right if < 5) */}
+                  {product.stock_quantity !== undefined && product.stock_quantity <= 5 && product.stock_quantity > 0 && (
+                    <div style={{ position: 'absolute', top: '0.6rem', right: '0.6rem', background: '#b22222', color: '#fff', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.08em', padding: '0.25rem 0.6rem', zIndex: 10 }}>
                       ONLY {product.stock_quantity} LEFT
                     </div>
                   )}
@@ -189,7 +489,9 @@ const Collections = ({ profile }) => {
                     <h3 onClick={() => navigate(`/product/${product.id}`)} style={{ cursor: 'pointer' }}>{product.name}</h3>
                     <span className="price-label">From ₹{parseFloat(product.price).toLocaleString('en-IN')} (Incl. GST)</span>
                   </div>
-                  <p className="product-specs">{product.specs || product.description}</p>
+                  <p className="product-specs">
+                    {product.material ? `${product.material} • ` : ''}{product.specs || product.description}
+                  </p>
                   
                   {/* Star Rating Display */}
                   {ratings[product.id] ? (
