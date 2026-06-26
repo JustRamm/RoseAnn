@@ -20,10 +20,11 @@ import InstallPrompt from './components/InstallPrompt';
 import './App.css';
 
 function App() {
-  // Skip splash when app is installed as a PWA (running in standalone mode)
+  // Skip splash when app is installed as a PWA (standalone or minimal-ui)
   const isStandalone =
     window.matchMedia('(display-mode: standalone)').matches ||
-    window.navigator.standalone === true; // iOS Safari
+    window.matchMedia('(display-mode: minimal-ui)').matches ||
+    (typeof window.navigator.standalone === 'boolean' && window.navigator.standalone); // iOS Safari
 
   const [showSplash, setShowSplash] = useState(!isStandalone);
 

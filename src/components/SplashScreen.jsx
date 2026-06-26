@@ -144,12 +144,16 @@ const SplashScreen = ({ onFinish }) => {
 
         .splash-logo {
           font-family: 'Playfair Display', serif;
-          font-size: 3.5rem;
-          letter-spacing: 0.3em;
+          /* fluid: min 1.6rem on tiny phones, max 3.5rem on desktop */
+          font-size: clamp(1.6rem, 8vw, 3.5rem);
+          /* letter-spacing scales with font so the word never wraps */
+          letter-spacing: clamp(0.12em, 0.8vw, 0.3em);
           color: #8c6239;
           display: flex;
           align-items: center;
-          gap: 1rem;
+          gap: clamp(0.3rem, 1vw, 1rem);
+          white-space: nowrap;
+          max-width: 100%;
         }
 
         .logo-icon {
@@ -158,11 +162,26 @@ const SplashScreen = ({ onFinish }) => {
         }
 
         .splash-subtext {
-          font-size: 0.75rem;
-          letter-spacing: 0.4em;
+          font-size: clamp(0.5rem, 2vw, 0.75rem);
+          letter-spacing: clamp(0.1em, 1vw, 0.4em);
           color: #1a1a1a;
           margin-top: 1.5rem;
           font-weight: 500;
+          text-align: center;
+          padding: 0 1rem;
+        }
+
+        @media (max-width: 400px) {
+          .top-right, .bottom-left, .bottom-center {
+            font-size: 0.5rem;
+            padding: 0.4rem 0.6rem;
+          }
+          .drafting-image-container {
+            display: none;
+          }
+          .splash-center {
+            gap: 2.5rem;
+          }
         }
 
         .initializing-box {
@@ -178,7 +197,7 @@ const SplashScreen = ({ onFinish }) => {
         .drafting-image-container {
           position: absolute;
           bottom: 3rem;
-          right: 3rem;
+          right: 1.5rem;
           display: flex;
           flex-direction: column;
           align-items: flex-end;
@@ -186,8 +205,8 @@ const SplashScreen = ({ onFinish }) => {
         }
 
         .drafting-image-wrapper {
-          width: 220px;
-          height: 280px;
+          width: 160px;
+          height: 200px;
           background: white;
           padding: 0.5rem;
           border: 1px solid rgba(0,0,0,0.05);

@@ -76,25 +76,71 @@
   justify-self: end;
 }
 
-@keyframes iconPop {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.25); }
+/* ── Bell: ring/shake when on notifications page ── */
+@keyframes bellRing {
+  0%   { transform: rotate(0deg) scale(1); }
+  8%   { transform: rotate(-18deg) scale(1.1); }
+  16%  { transform: rotate(16deg) scale(1.15); }
+  24%  { transform: rotate(-14deg) scale(1.1); }
+  32%  { transform: rotate(12deg) scale(1.05); }
+  40%  { transform: rotate(-8deg) scale(1.02); }
+  48%  { transform: rotate(6deg); }
+  56%  { transform: rotate(-4deg); }
+  64%  { transform: rotate(2deg); }
+  72%  { transform: rotate(0deg); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+/* ── Heart: double-thump heartbeat when on wishlist page ── */
+@keyframes heartbeat {
+  0%   { transform: scale(1); }
+  12%  { transform: scale(1.35); }
+  24%  { transform: scale(1.05); }
+  36%  { transform: scale(1.25); }
+  50%  { transform: scale(1); }
   100% { transform: scale(1); }
 }
 
-.icons i {
-  cursor: pointer;
-  transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s ease, color 0.25s ease;
-  display: inline-block;
+/* ── Cart: bouncy swing when on cart page ── */
+@keyframes cartSwing {
+  0%   { transform: translateY(0) rotate(0deg) scale(1); }
+  15%  { transform: translateY(-5px) rotate(-8deg) scale(1.12); }
+  30%  { transform: translateY(2px) rotate(6deg) scale(1.05); }
+  45%  { transform: translateY(-3px) rotate(-4deg) scale(1.08); }
+  60%  { transform: translateY(1px) rotate(3deg) scale(1.03); }
+  75%  { transform: translateY(-1px) rotate(-2deg); }
+  90%  { transform: translateY(0) rotate(1deg); }
+  100% { transform: translateY(0) rotate(0deg) scale(1); }
 }
 
-.icons i:hover {
-  transform: scale(1.15);
-  opacity: 0.9;
-}
-
+/* ── Generic fill state ── */
 .icons i.fill {
-  animation: iconPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  color: var(--accent-color);
+  filter: drop-shadow(0 0 4px rgba(140, 98, 57, 0.45));
+}
+
+/* ── Bell active ── */
+.navbar-icon-link .ph-bell.fill {
+  animation: bellRing 0.9s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+  transform-origin: top center;
+  color: var(--accent-color);
+  filter: drop-shadow(0 0 5px rgba(140, 98, 57, 0.5));
+}
+
+/* ── Heart active ── */
+.navbar-icon-link .ph-heart.fill {
+  animation: heartbeat 0.85s ease-in-out both;
+  transform-origin: center;
+  color: #c0392b;
+  filter: drop-shadow(0 0 5px rgba(192, 57, 43, 0.5));
+}
+
+/* ── Shopping Bag active ── */
+.navbar-icon-link .ph-shopping-bag.fill {
+  animation: cartSwing 0.9s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+  transform-origin: top center;
+  color: var(--accent-color);
+  filter: drop-shadow(0 0 5px rgba(140, 98, 57, 0.5));
 }
 
 .navbar-icon-link {
@@ -102,6 +148,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.icons i {
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s ease, color 0.25s ease, filter 0.25s ease;
+  display: inline-block;
+}
+
+.icons i:hover {
+  transform: scale(1.15);
+  opacity: 0.9;
 }
 
 .icon-badge {
@@ -520,6 +577,7 @@
   color: #ccc;
   font-size: 0.9rem;
   line-height: 1;
+  -webkit-user-select: none;
   user-select: none;
 }
 
