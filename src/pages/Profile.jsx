@@ -1875,12 +1875,13 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                       <label>SHIPPING DESTINATION</label>
                       <p>{order.shipping_address}</p>
                       
-                      {(order.shipping_cost > 0 || order.gst_amount > 0) && (
-                        <div style={{ display: 'flex', gap: '2rem', fontSize: '0.7rem', color: '#666', marginTop: '0.5rem', background: '#faf9f6', padding: '0.5rem 1rem', border: '1px solid rgba(0,0,0,0.02)' }}>
-                          <span>Shipping Cost: ₹{parseFloat(order.shipping_cost || 0).toLocaleString('en-IN')}</span>
-                          <span>GST component: ₹{parseFloat(order.gst_amount || 0).toLocaleString('en-IN')}</span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.7rem', color: '#888', marginTop: '0.5rem', background: '#faf9f6', padding: '0.5rem 1rem', border: '1px solid rgba(0,0,0,0.02)', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        <div style={{ display: 'flex', gap: '2rem' }}>
+                          {order.shipping_cost > 0 && <span>Shipping Cost: ₹{parseFloat(order.shipping_cost).toLocaleString('en-IN')}</span>}
+                          {order.gst_amount > 0 && <span>GST component: ₹{parseFloat(order.gst_amount).toLocaleString('en-IN')}</span>}
                         </div>
-                      )}
+                        <span style={{ fontWeight: '600' }}>Atelier GSTIN: 27AAPCR1234M1Z5</span>
+                      </div>
 
                       {order.gift_wrap && (
                         <div style={{ background: '#faf9f6', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '1rem', marginTop: '1rem', fontSize: '0.75rem' }}>
@@ -3132,12 +3133,13 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                       </div>
                     )}
 
-                    {(order.shipping_cost > 0 || order.gst_amount > 0) && (
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: '#666', marginTop: '0.8rem', background: '#faf9f6', padding: '0.6rem 1rem', border: '1px solid rgba(0,0,0,0.02)' }}>
-                        <span>Shipping Cost: ₹{parseFloat(order.shipping_cost || 0).toLocaleString('en-IN')}</span>
-                        <span>GST Component: ₹{parseFloat(order.gst_amount || 0).toLocaleString('en-IN')}</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.7rem', color: '#888', marginTop: '0.8rem', background: '#faf9f6', padding: '0.6rem 1rem', border: '1px solid rgba(0,0,0,0.02)', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      <div style={{ display: 'flex', gap: '1.5rem' }}>
+                        {order.shipping_cost > 0 && <span>Shipping Cost: ₹{parseFloat(order.shipping_cost).toLocaleString('en-IN')}</span>}
+                        {order.gst_amount > 0 && <span>GST Component: ₹{parseFloat(order.gst_amount).toLocaleString('en-IN')}</span>}
                       </div>
-                    )}
+                      <span style={{ fontWeight: '600' }}>Atelier GSTIN: 27AAPCR1234M1Z5</span>
+                    </div>
 
                     {/* ORDER ACTIONS */}
                     {order.status !== 'delivered' && order.status !== 'cancelled' && (

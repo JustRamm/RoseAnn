@@ -16,6 +16,8 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import ReturnsPolicy from './pages/ReturnsPolicy';
 import TermsOfService from './pages/TermsOfService';
 import Search from './pages/Search';
+import ShippingPolicy from './pages/ShippingPolicy';
+import Contact from './pages/Contact';
 import CookieConsent from './components/CookieConsent';
 import InstallPrompt from './components/InstallPrompt';
 import './App.css';
@@ -283,6 +285,8 @@ function AppContent() {
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/returns-policy" element={<ReturnsPolicy />} />
           <Route path="/terms-of-service" element={<TermsOfService />} />
+          <Route path="/shipping-policy" element={<ShippingPolicy />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>

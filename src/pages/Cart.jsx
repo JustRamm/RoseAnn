@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { playSuccessSound } from '../utils/audio';
 
 const Cart = () => {
@@ -623,6 +623,10 @@ const Cart = () => {
                   <span>Total Investment:</span>
                   <span>₹{(total + shippingCost).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                 </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: '#888', borderTop: '1px dashed rgba(0,0,0,0.1)', paddingTop: '0.5rem', marginTop: '0.2rem' }}>
+                  <span>Atelier GSTIN:</span>
+                  <span style={{ fontWeight: '600' }}>27AAPCR1234M1Z5</span>
+                </div>
                 <p className="notice" style={{ marginTop: '0.8rem', fontSize: '0.65rem', color: '#888', lineHeight: '1.5', margin: 0 }}>
                   By clicking finalize, you approve the architectural drafts under review. All custom allocations will immediately reserve materials in the workshop.
                 </p>
@@ -644,13 +648,14 @@ const Cart = () => {
       <footer className="cart-footer">
         <div className="footer-logo">ROSEANN</div>
         <nav className="footer-links">
-          <a href="#">SUSTAINABILITY</a>
-          <a href="#">TECHNICAL DRAWINGS</a>
-          <a href="#">CONCIERGE</a>
-          <a href="#">LEGAL</a>
+          <Link to="/heritage">HERITAGE</Link>
+          <Link to="/shipping-policy">SHIPPING</Link>
+          <Link to="/returns-policy">RETURNS</Link>
+          <Link to="/privacy-policy">PRIVACY</Link>
+          <Link to="/contact">CONTACT</Link>
         </nav>
         <div className="footer-copy">
-          © 2024 ROSEANN. ARCHITECTURAL PRECISION IN FINE JEWELRY.
+          © {new Date().getFullYear()} ROSEANN. ARCHITECTURAL PRECISION IN FINE JEWELRY.
         </div>
       </footer>
 

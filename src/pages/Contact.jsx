@@ -1,0 +1,416 @@
+import { useState, useEffect } from 'react';
+import { supabase } from '../supabaseClient';
+import Footer from '../components/Footer';
+
+const Contact = () => {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    document.title = "Contact Us | Roseann Atelier";
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) {
+      descMeta.setAttribute("content", "Get in touch with Roseann Atelier. Visit our Nariman Point showroom in Mumbai, our London Knightsbridge private archives, or submit a support inquiry.");
+    }
+  }, []);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!name || !email || !subject || !message) {
+      setErrorMsg('Please fill in all fields.');
+      return;
+    }
+
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const { error } = await supabase
+        .from('contact_messages')
+        .insert([
+          { name, email, subject, message, status: 'unread' }
+        ]);
+
+      if (error) throw error;
+
+      setSuccess(true);
+      setName('');
+      setEmail('');
+      setSubject('');
+      setMessage('');
+    } catch (err) {
+      console.error('Error submitting contact query:', err.message);
+      setErrorMsg('Failed to send message. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="contact-page animate-fade">
+      <div className="contact-container">
+        <div className="contact-header">
+          <div className="overline">COMMUNICATION DIRECTIVE // CLIENT SERVICES</div>
+          <h1 className="contact-title">Contact Us</h1>
+          <p className="contact-subtitle">Connect with our curatorial and technical offices</p>
+        </div>
+
+        <div className="contact-grid">
+          {/* Showrooms Information */}
+          <div className="contact-info">
+            <h2 className="section-title">Our Ateliers</h2>
+            
+            <div className="atelier-card">
+              <h3>Mumbai Nariman Point</h3>
+              <p className="address">
+                Roseann Atelier Private Limited<br />
+                5th Floor, Maker Chambers VI, Nariman Point,<br />
+                Mumbai - 400021, Maharashtra, India.
+              </p>
+              <p className="contact-detail">
+                <strong>Phone:</strong> +91 22 8888 8888<br />
+                <strong>Email:</strong> concierge.mumbai@roseann.com
+              </p>
+            </div>
+
+            <div className="atelier-card">
+              <h3>London Knightsbridge</h3>
+              <p className="address">
+                Roseann Atelier UK Vaults<br />
+                12 Knightsbridge, Brompton,<br />
+                London SW1X 7XL, United Kingdom.
+              </p>
+              <p className="contact-detail">
+                <strong>Phone:</strong> +44 20 7777 7777<br />
+                <strong>Email:</strong> concierge.london@roseann.com
+              </p>
+            </div>
+
+            <div className="atelier-card hours">
+              <h3>Operating Hours</h3>
+              <p className="details">
+                Monday to Saturday: 11:00 AM – 7:30 PM (Local Time)<br />
+                Private archives viewings strictly by appointment.
+              </p>
+            </div>
+          </div>
+
+          {/* Contact Inquiry Form */}
+          <div className="contact-form-wrapper">
+            <h2 className="section-title">Support & Inquiry Registry</h2>
+            <p className="form-description">
+              Submit your inquiry regarding structural modifications, custom layouts, or delivery tracking. A coordinator will respond within 24 hours.
+            </p>
+
+            {success ? (
+              <div className="success-box">
+                <i className="ph-check-circle success-icon"></i>
+                <h3>Inquiry Registered</h3>
+                <p>Your message has been filed in our support systems. Our team will contact you shortly.</p>
+                <button onClick={() => setSuccess(false)} className="btn-secondary">
+                  Send Another Inquiry
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="contact-form">
+                {errorMsg && <div className="error-box">{errorMsg}</div>}
+
+                <div className="form-group">
+                  <label htmlFor="contact-name">Name</label>
+                  <input
+                    id="contact-name"
+                    type="text"
+                    placeholder="Enter your name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label htmlFor="contact-email">Email Address</label>
+                    <input
+                      id="contact-email"
+                      type="email"
+                      placeholder="Enter your email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="contact-subject">Subject</label>
+                  <input
+                    id="contact-subject"
+                    type="text"
+                    placeholder="e.g. Bespoke Status, GST Billing, GIA Certification"
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="contact-message">Message Details</label>
+                  <textarea
+                    id="contact-message"
+                    rows="5"
+                    placeholder="Detail your request..."
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    required
+                  ></textarea>
+                </div>
+
+                <button type="submit" disabled={loading} className="btn-primary font-serif">
+                  {loading ? 'Submitting Inquiry...' : 'Submit Inquiry'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <Footer />
+
+      <style>{`
+        .contact-page {
+          background-color: #ffffff;
+          padding-top: 2rem;
+          color: #1a1a1a;
+          min-height: 100vh;
+          display: flex;
+          flex-direction: column;
+        }
+
+        .contact-container {
+          max-width: 1200px;
+          margin: 0 auto;
+          padding: 2rem 1.5rem 6rem;
+          width: 100%;
+        }
+
+        .contact-header {
+          border-bottom: 1px solid rgba(140, 98, 57, 0.1);
+          padding-bottom: 2rem;
+          margin-bottom: 3rem;
+          text-align: center;
+        }
+
+        .contact-title {
+          font-family: var(--font-serif);
+          font-size: 3.5rem;
+          font-weight: 400;
+          margin-top: 0.5rem;
+          margin-bottom: 0.5rem;
+        }
+
+        .contact-subtitle {
+          font-size: 0.75rem;
+          color: #8c6239;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+          font-weight: 600;
+        }
+
+        .contact-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 4rem;
+        }
+
+        .section-title {
+          font-family: var(--font-serif);
+          font-size: 1.75rem;
+          font-weight: 400;
+          color: #1a1a1a;
+          margin-bottom: 1.5rem;
+          border-bottom: 1px solid rgba(140, 98, 57, 0.1);
+          padding-bottom: 0.5rem;
+        }
+
+        .atelier-card {
+          margin-bottom: 2.5rem;
+          padding-left: 1rem;
+          border-left: 2px solid var(--accent-color, #8c6239);
+        }
+
+        .atelier-card h3 {
+          font-family: var(--font-serif);
+          font-size: 1.25rem;
+          font-weight: 400;
+          margin-bottom: 0.5rem;
+          color: #1a1a1a;
+        }
+
+        .atelier-card .address {
+          font-size: 0.9rem;
+          line-height: 1.6;
+          color: #555;
+          margin-bottom: 0.5rem;
+        }
+
+        .atelier-card .contact-detail {
+          font-size: 0.85rem;
+          color: #666;
+          line-height: 1.5;
+        }
+
+        .atelier-card.hours {
+          border-left-color: #333;
+        }
+
+        .atelier-card.hours .details {
+          font-size: 0.85rem;
+          color: #555;
+          line-height: 1.6;
+        }
+
+        .contact-form-wrapper {
+          background-color: #faf9f6;
+          border: 1px solid rgba(140, 98, 57, 0.15);
+          padding: 2.5rem;
+          border-radius: 2px;
+        }
+
+        .form-description {
+          font-size: 0.9rem;
+          color: #666;
+          margin-bottom: 2rem;
+          line-height: 1.6;
+        }
+
+        .contact-form {
+          display: flex;
+          flex-direction: column;
+          gap: 1.5rem;
+        }
+
+        .form-group {
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+        }
+
+        .form-group label {
+          font-size: 0.75rem;
+          font-weight: 600;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+          color: #333;
+        }
+
+        .form-group input,
+        .form-group textarea {
+          border: 1px solid rgba(140, 98, 57, 0.25);
+          background-color: #ffffff;
+          padding: 0.8rem 1rem;
+          font-size: 0.9rem;
+          color: #1a1a1a;
+          border-radius: 0;
+          transition: border-color 0.2s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+          outline: none;
+          border-color: #8c6239;
+        }
+
+        .btn-primary {
+          background-color: #1a1a1a;
+          color: #ffffff;
+          border: none;
+          padding: 1rem;
+          font-size: 1rem;
+          cursor: pointer;
+          transition: background-color 0.2s ease;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+          margin-top: 1rem;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+          background-color: #8c6239;
+        }
+
+        .btn-primary:disabled {
+          background-color: #cccccc;
+          cursor: not-allowed;
+        }
+
+        .success-box {
+          text-align: center;
+          padding: 3rem 1.5rem;
+          background: #ffffff;
+          border: 1px solid rgba(140, 98, 57, 0.15);
+        }
+
+        .success-icon {
+          font-size: 3rem;
+          color: #2e7d32;
+          margin-bottom: 1rem;
+        }
+
+        .success-box h3 {
+          font-family: var(--font-serif);
+          font-size: 1.5rem;
+          margin-bottom: 0.5rem;
+        }
+
+        .success-box p {
+          font-size: 0.9rem;
+          color: #666;
+          margin-bottom: 1.5rem;
+        }
+
+        .btn-secondary {
+          border: 1px solid #1a1a1a;
+          background: transparent;
+          color: #1a1a1a;
+          padding: 0.8rem 1.5rem;
+          font-size: 0.85rem;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+          background: #1a1a1a;
+          color: #ffffff;
+        }
+
+        .error-box {
+          background-color: #ffebee;
+          color: #c62828;
+          padding: 1rem;
+          font-size: 0.85rem;
+          border-left: 3px solid #c62828;
+        }
+
+        @media (max-width: 992px) {
+          .contact-grid {
+            grid-template-columns: 1fr;
+            gap: 3rem;
+          }
+        }
+
+        @media (max-width: 768px) {
+          .contact-title {
+            font-size: 2.5rem;
+          }
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default Contact;
