@@ -121,7 +121,11 @@ const Bespoke = ({ profile }) => {
 
   const handleIntakeSubmit = (e) => {
     e.preventDefault();
-    setStep('process');
+    if (profile?.role === 'admin') {
+      alert("Admin portal view: submissions are read-only.");
+      return;
+    }
+    handleFinalizeBespoke();
   };
 
   const handleFinalizeBespoke = async () => {
@@ -210,14 +214,40 @@ const Bespoke = ({ profile }) => {
 
       if (cartError) throw cartError;
 
-      alert('Bespoke blueprints compiled. Added custom commission to your basket review.');
-      navigate('/cart');
+      // 4. Automatically queue a Custom Order inquiry record for administrative review
+      const { error: customOrderError } = await supabase
+        .from('custom_orders')
+        .insert({
+          user_id: session.user.id,
+          booking_date: new Date().toISOString().split('T')[0],
+          booking_time: 'N/A',
+          type: 'custom_order',
+          status: 'pending',
+          customization_id: customization.id
+        });
+ 
+      if (customOrderError) throw customOrderError;
+ 
+      setStep('success');
     } catch (err) {
       console.error('Error finalising bespoke item:', err.message);
-      alert('Could not submit bespoke configuration. Please try again.');
+      alert('Could not submit bespoke configuration: ' + err.message);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleResetCustomizer = () => {
+    setNarrative('');
+    setReferenceFiles([]);
+    setJewelryType('RING');
+    setSize('6');
+    setMetalWeight(2.5);
+    setFoundation('ROSE GOLD');
+    setGeometry('OVAL');
+    setTemplate('CLASSICAL');
+    setMetal('rose');
+    setStep('intake');
   };
 
   const handleBookingSubmit = async (e) => {
@@ -280,9 +310,9 @@ const Bespoke = ({ profile }) => {
 
       if (customError) throw customError;
 
-      // 2. Create the Booking with linked customization_id
+      // 2. Create the Custom Order record with linked customization_id
       const { error: bookingError } = await supabase
-        .from('bookings')
+        .from('custom_orders')
         .insert({
           user_id: session.user.id,
           booking_date: bookingDate,
@@ -316,7 +346,7 @@ const Bespoke = ({ profile }) => {
 
   const renderIntake = () => (
     <div className="bespoke-intake-wrapper animate-fade" style={{ paddingTop: '0.5rem' }}>
-      <main className="bespoke-main">
+      <form className="bespoke-main" onSubmit={handleIntakeSubmit}>
         <div className="bespoke-sidebar">
           <div className="figure-box">
             <span className="fig-label">FIG. 01_REFERENCE (MAX 3 IMAGES)</span>
@@ -397,9 +427,26 @@ const Bespoke = ({ profile }) => {
               <img src="/bespoke_craftsman.png" alt="Process" />
             </div>
           </div>
+
+          {/* Step 04: Narrative & Constraints under the image */}
+          <div className="form-step-sidebar" style={{ borderTop: '1px solid rgba(140, 98, 57, 0.15)', paddingTop: '1.5rem', marginTop: '2rem' }}>
+            <div className="step-header" style={{ marginBottom: '1rem', display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
+              <span className="step-num" style={{ fontSize: '1.2rem', margin: 0, color: '#8c6239', fontWeight: '700', fontFamily: 'var(--font-serif)' }}>04</span>
+              <span className="step-title" style={{ fontSize: '0.65rem', letterSpacing: '0.1em', fontWeight: '700', color: '#1a1a1a', textTransform: 'uppercase' }}>NARRATIVE & CONSTRAINTS</span>
+            </div>
+            <div className="textarea-wrapper">
+              <textarea 
+                placeholder="DESCRIBE THE INTENT, THE OCCASION, AND ANY SPECIFIC DESIGN ELEMENTS YOU WISH TO INCORPORATE..."
+                value={narrative}
+                onChange={(e) => setNarrative(e.target.value)}
+                required
+                style={{ minHeight: '120px', padding: '1rem', fontSize: '0.8rem', border: '1px solid rgba(140, 98, 57, 0.2)', background: '#fff' }}
+              />
+            </div>
+          </div>
         </div>
 
-        <form className="bespoke-form" onSubmit={handleIntakeSubmit}>
+        <div className="bespoke-form-steps" style={{ width: '100%' }}>
           <section className="form-step">
             <div className="step-header">
               <span className="step-num">01</span>
@@ -423,6 +470,26 @@ const Bespoke = ({ profile }) => {
                 </button>
               ))}
             </div>
+
+            {/* Frame Sizing directly underneath */}
+            <div style={{ marginTop: '1.5rem' }}>
+              <div style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', color: '#8c6239', marginBottom: '0.75rem', textTransform: 'uppercase' }}>
+                SELECT FRAME SIZE
+              </div>
+              <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
+                {getSizeOptions().map(s => (
+                  <button 
+                    type="button"
+                    key={s}
+                    className={`selection-card ${size === s ? 'active' : ''}`}
+                    onClick={() => setSize(s)}
+                    style={{ minWidth: '70px', padding: '0.75rem 1rem', minHeight: '40px' }}
+                  >
+                    <span className="card-name" style={{ fontSize: '0.75rem' }}>{s}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </section>
 
           <section className="form-step">
@@ -442,6 +509,39 @@ const Bespoke = ({ profile }) => {
                   <span className="card-detail">{f.detail}</span>
                 </button>
               ))}
+            </div>
+
+            {/* Metal Mass slider directly underneath */}
+            <div style={{ marginTop: '1.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                <div style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', color: '#8c6239', textTransform: 'uppercase' }}>
+                  METAL WEIGHT
+                </div>
+                <span style={{ fontSize: '0.9rem', fontWeight: '600', color: '#1a1a1a' }}>{metalWeight} grams</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <input 
+                  type="range" 
+                  min="0.5" 
+                  max="15.0" 
+                  step="0.1" 
+                  value={metalWeight} 
+                  onChange={(e) => setMetalWeight(parseFloat(e.target.value))} 
+                  style={{ 
+                    width: '100%', 
+                    accentColor: '#8c6239', 
+                    cursor: 'pointer',
+                    height: '4px',
+                    background: 'rgba(0,0,0,0.05)',
+                    border: 'none',
+                    outline: 'none'
+                  }} 
+                />
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.55rem', color: '#888' }}>
+                  <span>MIN: 0.5g</span>
+                  <span>MAX: 15.0g</span>
+                </div>
+              </div>
             </div>
           </section>
 
@@ -465,72 +565,6 @@ const Bespoke = ({ profile }) => {
             </div>
           </section>
 
-          <section className="form-step">
-            <div className="step-header">
-              <span className="step-num">04</span>
-              <span className="step-title">FRAME SIZING</span>
-            </div>
-            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-              {getSizeOptions().map(s => (
-                <button 
-                  type="button"
-                  key={s}
-                  className={`selection-card ${size === s ? 'active' : ''}`}
-                  onClick={() => setSize(s)}
-                  style={{ minWidth: '70px', padding: '1rem', minHeight: '50px' }}
-                >
-                  <span className="card-name" style={{ fontSize: '0.75rem' }}>{s}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section className="form-step">
-            <div className="step-header">
-              <span className="step-num">05</span>
-              <span className="step-title">METAL MASS (GRAMS)</span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.9rem', fontWeight: '600' }}>{metalWeight} grams</span>
-                <span style={{ fontSize: '0.65rem', color: '#999', letterSpacing: '0.05em' }}>MIN: 0.5g / MAX: 15.0g</span>
-              </div>
-              <input 
-                type="range" 
-                min="0.5" 
-                max="15.0" 
-                step="0.1" 
-                value={metalWeight} 
-                onChange={(e) => setMetalWeight(parseFloat(e.target.value))} 
-                style={{ 
-                  width: '100%', 
-                  accentColor: '#8c6239', 
-                  cursor: 'pointer',
-                  height: '4px',
-                  background: 'rgba(0,0,0,0.05)',
-                  border: 'none',
-                  outline: 'none'
-                }} 
-              />
-            </div>
-          </section>
-
-          <section className="form-step">
-            <div className="step-header">
-              <span className="step-num">06</span>
-              <span className="step-title">NARRATIVE & CONSTRAINTS</span>
-            </div>
-            <div className="textarea-wrapper">
-              <textarea 
-                placeholder="DESCRIBE THE INTENT, THE OCCASION, AND ANY SPECIFIC DESIGN ELEMENTS YOU WISH TO INCORPORATE..."
-                value={narrative}
-                onChange={(e) => setNarrative(e.target.value)}
-                required
-              />
-              <div className="blueprint-decoration"></div>
-            </div>
-          </section>
-
           <div className="price-verification-panel" style={{ 
             background: '#fcfaf7', 
             border: '1px solid rgba(140, 98, 57, 0.2)', 
@@ -546,6 +580,7 @@ const Bespoke = ({ profile }) => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <span style={{ fontSize: '2.5rem', fontFamily: 'var(--font-serif)', color: '#8c6239' }}>
                 ₹{calculatePrice().toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                <span style={{ fontSize: '1rem', fontFamily: 'var(--font-sans)', color: '#8c6239', marginLeft: '0.5rem', fontWeight: '500', textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.8 }}> + making charges</span>
               </span>
               <span style={{ fontSize: '0.7rem', color: '#999', letterSpacing: '0.05em' }}>
                 VAT & Atelier Fee Included
@@ -561,15 +596,21 @@ const Bespoke = ({ profile }) => {
               <span className="label">EXPECTED LEAD TIME</span>
               <span className="value">8 - 12 Weeks from Blueprint Approval</span>
             </div>
-            <div className="action-button-row" style={{ display: 'flex', gap: '1.5rem' }}>
-              <button type="button" className="btn-outline" onClick={() => setShowBookingModal(true)}>
-                BOOK ATELIER VISIT
-              </button>
-              <button type="submit" className="btn-submit">SUBMIT INQUIRY</button>
+            <div className="action-button-row" style={{ display: 'flex', width: '100%', maxWidth: '350px' }}>
+              {profile?.role === 'admin' ? (
+                <div className="admin-pdt-preview-badge" style={{ fontSize: '0.75rem', color: '#8c6239', fontWeight: '700', letterSpacing: '0.1em', width: '100%', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '1rem', textAlign: 'center' }}>
+                  ADMIN PORTAL VIEW: CUSTOMIZATIONS READONLY
+                </div>
+              ) : (
+                <button type="submit" className="btn-submit" disabled={loading} style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1rem' }}>
+                  {loading ? 'SUBMITTING CUSTOM ORDER...' : 'SUBMIT CUSTOM ORDER'}
+                  <i className="ph ph-arrow-right"></i>
+                </button>
+              )}
             </div>
           </div>
-        </form>
-      </main>
+        </div>
+      </form>
     </div>
   );
 
@@ -621,14 +662,7 @@ const Bespoke = ({ profile }) => {
             </div>
           </section>
 
-          <section className="control-group">
-            <span className="control-label">PRIMARY METAL</span>
-            <div className="metal-swatches">
-              <button type="button" className={`swatch rose ${metal === 'rose' ? 'active' : ''}`} onClick={() => setMetal('rose')}></button>
-              <button type="button" className={`swatch yellow ${metal === 'yellow' ? 'active' : ''}`} onClick={() => setMetal('yellow')}></button>
-              <button type="button" className={`swatch white ${metal === 'white' ? 'active' : ''}`} onClick={() => setMetal('white')}></button>
-            </div>
-          </section>
+
 
           {profile?.role === 'admin' ? (
             <div className="admin-pdt-preview-badge" style={{ fontSize: '0.75rem', color: '#8c6239', fontWeight: '700', letterSpacing: '0.1em', marginTop: '1rem', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '1rem', textAlign: 'center', width: '100%' }}>
@@ -636,7 +670,7 @@ const Bespoke = ({ profile }) => {
             </div>
           ) : (
             <button className="btn-phase-next" onClick={handleFinalizeBespoke} disabled={loading}>
-              {loading ? 'FINALISING BLUEPRINT...' : 'NEXT PHASE: QUEUE DESIGN TO CART'}
+              {loading ? 'SUBMITTING CUSTOM ORDER...' : 'SUBMIT CUSTOM ORDER'}
               <i className="ph ph-arrow-right"></i>
             </button>
           )}
@@ -645,11 +679,86 @@ const Bespoke = ({ profile }) => {
     </div>
   );
 
+  const renderSuccess = () => (
+    <div className="bespoke-success-wrapper animate-fade" style={{ 
+      display: 'flex', 
+      flexDirection: 'column', 
+      alignItems: 'center', 
+      justifyContent: 'center', 
+      minHeight: '60vh', 
+      textAlign: 'center', 
+      padding: '2rem 1.5rem',
+      maxWidth: '600px',
+      margin: '0 auto',
+      position: 'relative',
+      zIndex: 1
+    }}>
+      <div style={{ 
+        width: '80px', 
+        height: '80px', 
+        borderRadius: '50%', 
+        border: '1px solid rgba(140, 98, 57, 0.3)', 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'center', 
+        marginBottom: '2rem',
+        background: '#faf9f6'
+      }}>
+        <i className="ph ph-circle-wavy-check" style={{ fontSize: '2.5rem', color: '#8c6239' }}></i>
+      </div>
+      
+      <h3 style={{ 
+        fontFamily: 'var(--font-serif)', 
+        fontSize: '2rem', 
+        fontWeight: 'normal', 
+        color: '#1a1a1a', 
+        marginBottom: '1rem',
+        textTransform: 'uppercase',
+        letterSpacing: '0.05em'
+      }}>
+        Custom Order Compiled
+      </h3>
+      
+      <p style={{ 
+        fontSize: '0.95rem', 
+        lineHeight: '1.8', 
+        color: '#555', 
+        marginBottom: '3rem',
+        letterSpacing: '0.02em'
+      }}>
+        Your custom order is being reviewed. Do check the notification for more details. When the order is placed it will be shown as a notification.
+      </p>
+      
+      <button 
+        type="button" 
+        className="btn-submit" 
+        onClick={handleResetCustomizer}
+        style={{ 
+          padding: '1.25rem 4rem', 
+          fontSize: '0.8rem', 
+          letterSpacing: '0.2em', 
+          fontWeight: '700',
+          background: '#1a1a1a',
+          color: '#fff',
+          border: 'none',
+          cursor: 'pointer',
+          transition: 'all 0.3s'
+        }}
+      >
+        CUSTOMISE AGAIN
+      </button>
+    </div>
+  );
+
   return (
     <div className="bespoke-page">
       <div className="bespoke-grid-bg"></div>
       
-      {step === 'intake' ? renderIntake() : renderProcess()}
+      {step === 'intake' ? (
+        renderIntake()
+      ) : (
+        renderSuccess()
+      )}
 
       {/* Appointment Scheduler Modal */}
       {showBookingModal && (

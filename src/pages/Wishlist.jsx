@@ -107,19 +107,7 @@ const Wishlist = () => {
 
   return (
     <div className="wishlist-page animate-fade">
-      <header className="wishlist-header">
-        <div className="header-top">
-          <div className="overline">CURATION ARCHIVE</div>
-          <div className="header-actions">
-            <button className="action-btn" onClick={() => alert('Dossier link copied to clipboard!')}><i className="ph ph-share-network"></i> SHARE ARCHIVE</button>
-          </div>
-        </div>
-        <h1 className="wishlist-title">My Archive</h1>
-        <p className="wishlist-intro">
-          A digital dossier of architectural precision. Each piece represents a technical 
-          milestone in the Roseann design language.
-        </p>
-      </header>
+      {/* Headings removed as requested */}
 
       {loading ? (
         <div className="loader-container">
@@ -162,17 +150,8 @@ const Wishlist = () => {
             </Link>
           </div>
 
-          <section className="consultation-summary-section">
-            <div className="consultation-box">
-              <h2 className="section-title">Bespoke Consultations</h2>
-              <p>
-                Our master jewelers can adapt any archived piece to your unique 
-                specifications. Every custom adjustment is documented in your technical dossier.
-              </p>
-              <button className="btn-outline" onClick={() => navigate('/bespoke')}>SCHEDULE APPOINTMENT</button>
-            </div>
-
-            <div className="account-summary-box">
+          <section className="consultation-summary-section" style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+            <div className="account-summary-box" style={{ maxWidth: '600px', width: '100%', margin: '0 auto' }}>
               <div className="summary-header">
                 <span className="label">ACCOUNT SUMMARY</span>
                 <span className="meta">ARCHIVE_LOG_V2.0</span>
@@ -305,15 +284,15 @@ const Wishlist = () => {
 
         .archive-grid {
           display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 4rem 2rem;
+          grid-template-columns: repeat(5, 1fr);
+          gap: 2rem 1.2rem;
           margin-bottom: 8rem;
         }
 
         .archive-card {
           display: flex;
           flex-direction: column;
-          gap: 1.5rem;
+          gap: 1rem;
         }
 
         .card-image-wrapper {
@@ -330,17 +309,17 @@ const Wishlist = () => {
 
         .remove-btn {
           position: absolute;
-          top: 1rem;
-          right: 1rem;
-          width: 32px;
-          height: 32px;
+          top: 0.8rem;
+          right: 0.8rem;
+          width: 28px;
+          height: 28px;
           background: rgba(255,255,255,0.9);
           border-radius: 50%;
           display: flex;
           align-items: center;
           justify-content: center;
           color: #1a1a1a;
-          font-size: 0.8rem;
+          font-size: 0.75rem;
           transition: all 0.3s;
         }
 
@@ -351,29 +330,30 @@ const Wishlist = () => {
 
         .info-row {
           display: flex;
-          justify-content: space-between;
-          align-items: baseline;
-          margin-bottom: 0.5rem;
+          flex-direction: column;
+          gap: 0.3rem;
+          margin-bottom: 0.3rem;
         }
 
         .info-row h3 {
-          font-size: 2rem;
+          font-size: 1.15rem;
           font-family: var(--font-serif);
           font-weight: 400;
         }
 
         .info-row .price {
-          font-size: 0.9rem;
+          font-size: 0.8rem;
           color: #8c6239;
           font-weight: 600;
         }
 
         .specs {
-          font-size: 0.65rem;
-          letter-spacing: 0.1em;
+          font-size: 0.55rem;
+          letter-spacing: 0.12em;
           color: #666;
           font-weight: 700;
           text-transform: uppercase;
+          margin-bottom: 0.8rem;
         }
 
         .card-actions {
@@ -385,10 +365,10 @@ const Wishlist = () => {
           flex: 1;
           background: #1a1a1a;
           color: #fff;
-          font-size: 0.7rem;
+          font-size: 0.65rem;
           font-weight: 700;
           letter-spacing: 0.15em;
-          padding: 1.2rem;
+          padding: 0.85rem;
           transition: background 0.3s;
         }
 
@@ -546,14 +526,22 @@ const Wishlist = () => {
           padding-top: 4rem;
         }
 
+        @media (max-width: 1200px) {
+          .archive-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+
         @media (max-width: 1024px) {
           .wishlist-page { padding: 4rem 2rem; }
-          .archive-grid { grid-template-columns: 1fr 1fr; }
+          .archive-grid { grid-template-columns: repeat(3, 1fr); }
           .consultation-summary-section { grid-template-columns: 1fr; gap: 4rem; }
           .wishlist-title { font-size: 3.5rem; }
         }
 
         @media (max-width: 768px) {
+          .archive-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 480px) {
           .archive-grid { grid-template-columns: 1fr; }
         }
       `}</style>

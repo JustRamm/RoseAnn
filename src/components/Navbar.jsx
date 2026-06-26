@@ -43,10 +43,10 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
             <i className="ph ph-package"></i> Orders
           </Link>
           <Link 
-            to="/profile?tab=bookings" 
-            className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'bookings' ? 'active' : ''}
+            to="/profile?tab=custom_orders" 
+            className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'custom_orders' ? 'active' : ''}
           >
-            <i className="ph ph-calendar"></i> Bookings
+            <i className="ph ph-calendar"></i> Custom Orders
           </Link>
           <Link 
             to="/profile?tab=issues" 
@@ -78,6 +78,11 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
     );
   }
  
+  const searchParams = new URLSearchParams(location.search);
+  const activeTab = searchParams.get('tab');
+  const isNotificationsActive = location.pathname === '/profile' && activeTab === 'notifications';
+  const isProfileActive = location.pathname === '/profile' && activeTab !== 'notifications';
+
   return (
     <header className="header">
       <Link to="/" className="logo">ROSEANN</Link>
@@ -89,7 +94,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
       <div className="icons">
         {isLoggedIn && !isAdmin && (
           <Link to="/profile?tab=notifications" className="navbar-icon-link notif-bell">
-            <i className="ph ph-bell"></i>
+            <i className={`ph ph-bell ${isNotificationsActive ? 'fill' : ''}`}></i>
             {notificationCount > 0 && <span className="icon-badge">{notificationCount}</span>}
           </Link>
         )}
@@ -107,7 +112,9 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
         )}
         
         {isLoggedIn ? (
-          <Link to="/profile"><i className={`ph ph-user ${location.pathname === '/profile' ? 'fill' : ''}`}></i></Link>
+          <Link to="/profile">
+            <i className={`ph ph-user ${isProfileActive ? 'fill' : ''}`}></i>
+          </Link>
         ) : (
           <Link to="/auth" className="auth-trigger">
             <span className="auth-label">SIGN IN / SIGN UP</span>

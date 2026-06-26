@@ -74,13 +74,25 @@
   justify-self: end;
 }
 
+@keyframes iconPop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
 .icons i {
   cursor: pointer;
-  transition: opacity 0.3s ease;
+  transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s ease, color 0.25s ease;
+  display: inline-block;
 }
 
 .icons i:hover {
-  opacity: 0.7;
+  transform: scale(1.15);
+  opacity: 0.9;
+}
+
+.icons i.fill {
+  animation: iconPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 .navbar-icon-link {

@@ -578,9 +578,16 @@ const Cart = () => {
           display: grid;
           grid-template-columns: 320px 1fr;
           gap: 3rem;
-          margin-bottom: 4rem;
-          border-bottom: 1px solid rgba(0,0,0,0.05);
-          padding-bottom: 4rem;
+          margin-bottom: 3rem;
+          background: #ffffff;
+          border: 1px solid rgba(0, 0, 0, 0.06);
+          padding: 2.5rem;
+          box-shadow: 0 15px 45px rgba(0, 0, 0, 0.05);
+          transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .cart-item-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.08);
         }
 
         .item-image-box {
@@ -1133,6 +1140,8 @@ const Cart = () => {
           }
           .cart-item-card {
             grid-template-columns: 1fr;
+            padding: 1.5rem;
+            gap: 1.5rem;
           }
           .item-specs-grid {
             grid-template-columns: 1fr 1fr;

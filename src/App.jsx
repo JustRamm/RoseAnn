@@ -208,7 +208,7 @@ function AppContent() {
           <Route path="/product/:id" element={<ProductDetail profile={profile} />} />
           <Route 
             path="/auth" 
-            element={session ? <Navigate to="/profile" replace /> : <Auth onLogin={() => {}} />} 
+            element={session ? (isAdmin ? <Navigate to="/profile" replace /> : <Navigate to="/" replace />) : <Auth onLogin={() => {}} />} 
           />
           <Route 
             path="/profile" 

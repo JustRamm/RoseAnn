@@ -33,9 +33,19 @@ const Auth = ({ onLogin }) => {
       if (error) throw error;
 
       if (data.session) {
-        // Trigger profile refetch in App.jsx
         onLogin && onLogin();
-        navigate('/profile');
+        
+        const { data: prof } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', data.session.user.id)
+          .maybeSingle();
+
+        if (prof?.role === 'admin') {
+          navigate('/profile');
+        } else {
+          navigate('/');
+        }
       }
     } catch (err) {
       setErrorMsg(err.message || 'Verification sequence failed.');

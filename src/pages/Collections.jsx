@@ -298,15 +298,15 @@ const Collections = ({ profile }) => {
 
         .product-grid {
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 3rem 1.5rem;
-          padding: 0 3rem;
+          grid-template-columns: repeat(5, 1fr);
+          gap: 2rem 1.2rem;
+          padding: 0 2rem;
         }
 
         .product-card {
           display: flex;
           flex-direction: column;
-          gap: 1.5rem;
+          gap: 1rem;
         }
 
         .product-image-wrapper {
@@ -329,49 +329,49 @@ const Collections = ({ profile }) => {
 
         .product-header {
           display: flex;
-          justify-content: space-between;
-          align-items: baseline;
-          margin-bottom: 0.5rem;
+          flex-direction: column;
+          gap: 0.3rem;
+          margin-bottom: 0.3rem;
         }
 
         .product-header h3 {
-          font-size: 1.4rem;
+          font-size: 1.15rem;
           font-family: var(--font-serif);
           font-weight: 400;
         }
 
         .price-label {
-          font-size: 0.85rem;
+          font-size: 0.8rem;
           color: var(--accent-color);
           font-weight: 600;
         }
 
         .product-specs {
-          font-size: 0.6rem;
-          letter-spacing: 0.15em;
+          font-size: 0.55rem;
+          letter-spacing: 0.12em;
           color: #555;
           font-weight: 700;
           text-transform: uppercase;
-          margin-bottom: 1.5rem;
+          margin-bottom: 1rem;
         }
 
         .product-actions-btn-group {
           display: flex;
-          gap: 1rem;
+          gap: 0.8rem;
         }
 
         .add-cart-btn {
           flex: 1;
           background: #1a1a1a;
           color: #fff;
-          font-size: 0.7rem;
+          font-size: 0.65rem;
           font-weight: 700;
           letter-spacing: 0.1em;
-          padding: 1rem;
+          padding: 0.85rem;
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 0.5rem;
+          gap: 0.4rem;
           transition: all 0.3s;
         }
 
@@ -478,9 +478,15 @@ const Collections = ({ profile }) => {
           border-color: #8c6239;
         }
 
+        @media (max-width: 1200px) {
+          .product-grid {
+            grid-template-columns: repeat(4, 1fr);
+          }
+        }
+
         @media (max-width: 1024px) {
           .product-grid {
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(3, 1fr);
           }
           .collections-title {
             font-size: 3rem;
@@ -491,6 +497,12 @@ const Collections = ({ profile }) => {
         }
 
         @media (max-width: 768px) {
+          .product-grid {
+            grid-template-columns: repeat(2, 1fr);
+          }
+        }
+
+        @media (max-width: 480px) {
           .product-grid {
             grid-template-columns: 1fr;
           }

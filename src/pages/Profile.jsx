@@ -56,6 +56,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [notifications, setNotifications] = useState([]);
   const [allWishlistData, setAllWishlistData] = useState([]); // Admin analytics: wishlisted items
   const [analyticsTimeframe, setAnalyticsTimeframe] = useState('total');
+  const [productReviews, setProductReviews] = useState([]);
 
   // Expanded card trackers
   const [expandedOrderId, setExpandedOrderId] = useState(null);
@@ -126,12 +127,18 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             `)
             .order('created_at', { ascending: false });
           setOrders(ords || []);
+
+          // Fetch all product reviews to map with order items in the admin panel
+          const { data: revs } = await supabase
+            .from('product_reviews')
+            .select('*');
+          setProductReviews(revs || []);
         }
 
-        if (activeTab === 'dashboard' || activeTab === 'bookings') {
-          // Admin: Load all bookings with customization details joined
+        if (activeTab === 'dashboard' || activeTab === 'custom_orders') {
+          // Admin: Load all custom orders with customization details joined
           const { data: bks } = await supabase
-            .from('bookings')
+            .from('custom_orders')
             .select('*, profile:profiles(email, name), customization:customizations(*)')
             .order('booking_date', { ascending: true });
           setBookings(bks || []);
@@ -194,9 +201,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           .order('created_at', { ascending: false });
         setShippingAddresses(addrs || []);
 
-        // Client: Load bookings
+        // Client: Load custom orders
         const { data: clientBks } = await supabase
-          .from('bookings')
+          .from('custom_orders')
           .select('*, customization:customizations(*)')
           .eq('user_id', session.user.id)
           .order('booking_date', { ascending: true });
@@ -489,29 +496,19 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
   // Toggle client notification read state
   const handleToggleRead = async (notif, currentIsRead) => {
+    if (currentIsRead) return; // Once read, it cannot be marked as unread.
     try {
-      if (currentIsRead) {
-        const { error } = await supabase
-          .from('notification_reads')
-          .delete()
-          .eq('user_id', session.user.id)
-          .eq('notification_id', notif.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from('notification_reads')
-          .insert({
-            user_id: session.user.id,
-            notification_id: notif.id
-          });
-        if (error) throw error;
-      }
+      const { error } = await supabase
+        .from('notification_reads')
+        .insert({
+          user_id: session.user.id,
+          notification_id: notif.id
+        });
+      if (error) throw error;
 
       setNotifications(prev => prev.map(n => {
         if (n.id === notif.id) {
-          const reads = currentIsRead 
-            ? (n.notification_reads || []).filter(r => r.user_id !== session.user.id)
-            : [...(n.notification_reads || []), { user_id: session.user.id }];
+          const reads = [...(n.notification_reads || []), { user_id: session.user.id }];
           return { ...n, notification_reads: reads };
         }
         return n;
@@ -519,7 +516,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
       window.dispatchEvent(new Event('notifications-updated'));
     } catch (err) {
-      console.error('Error toggling notification read status:', err.message);
+      console.error('Error marking notification as read:', err.message);
     }
   };
 
@@ -560,7 +557,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const handleBookingStatusChange = async (bookingId, newStatus, clientUserId) => {
     try {
       await supabase
-        .from('bookings')
+        .from('custom_orders')
         .update({ status: newStatus })
         .eq('id', bookingId);
       
@@ -571,8 +568,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         .from('notifications')
         .insert({
           user_id: clientUserId,
-          title: `Consultation ${newStatus.toUpperCase()}`,
-          message: `Your booking appointment has been marked as ${newStatus} by our Master Jeweler.`,
+          title: `Custom Order ${newStatus.toUpperCase()}`,
+          message: `Your custom order status has been updated to ${newStatus} by our Master Jeweler.`,
           type: 'standard'
         });
     } catch (err) {
@@ -581,17 +578,17 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   };
 
   const handlePostponeBooking = async (booking) => {
-    const newDate = prompt("Enter new postponed Date (YYYY-MM-DD):", booking.booking_date);
+    const newDate = prompt("Enter new scheduled Date (YYYY-MM-DD):", booking.booking_date);
     if (!newDate) return;
-    const newTime = prompt("Enter new postponed Time (e.g. 02:00 PM):", booking.booking_time);
+    const newTime = prompt("Enter new scheduled Time (e.g. 02:00 PM):", booking.booking_time);
     if (!newTime) return;
     const contactInfo = prompt("Enter contact info / instructions for the client:", "Atelier Desk: +91 9061892761");
     if (!contactInfo) return;
 
     try {
-      // 1. Update bookings table in Supabase
+      // 1. Update custom_orders table in Supabase
       const { error: bookingError } = await supabase
-        .from('bookings')
+        .from('custom_orders')
         .update({ 
           status: 'postponed',
           postponed_date: newDate,
@@ -612,21 +609,21 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       } : b));
 
       // 2. Dispatch customized notification to this user
-      const message = `Your consultation booking has been postponed. New Schedule: ${newDate} at ${newTime}. Contact: ${contactInfo}.`;
+      const message = `Your custom order schedule has been updated. New Schedule: ${newDate} at ${newTime}. Contact: ${contactInfo}.`;
       const { error: notifError } = await supabase
         .from('notifications')
         .insert({
           user_id: booking.user_id,
-          title: 'Consultation Postponed',
+          title: 'Custom Order Rescheduled',
           message: message,
           type: 'standard'
         });
 
       if (notifError) throw notifError;
-      alert('Consultation postponed successfully and user notified.');
+      alert('Custom order updated successfully and user notified.');
     } catch (err) {
       console.error('Error postponing booking:', err.message);
-      alert('Failed to postpone consultation: ' + err.message);
+      alert('Failed to update custom order: ' + err.message);
     }
   };
 
@@ -1109,7 +1106,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           </span>
         </div>
         <div className="metric-card">
-          <span className="metric-label">PENDING APPOINTMENTS</span>
+          <span className="metric-label">PENDING CUSTOM ORDERS</span>
           <div className="metric-value">{pendingBookings}</div>
           <span className="metric-sub">
             {analyticsTimeframe === 'monthly' && 'Requested in last 30 days'}
@@ -1399,30 +1396,68 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   <div className="order-expanded-details animate-fade">
                     <div className="items-header">ORDER PRODUCTS</div>
                     <div className="items-list">
-                      {order.order_items?.map((item) => (
-                        <div key={item.id} className="order-detail-item">
-                          <img src={item.product?.image} alt={item.product?.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
-                          <div className="item-details">
-                            <h4>{item.product?.name}</h4>
-                            <p>{item.product?.specs || 'Bespoke parameters'}</p>
-                            <span>Quantity: {item.quantity} × ₹{parseFloat(item.price_at_purchase).toLocaleString('en-IN')}</span>
-                          </div>
-                          
-                          {/* COLLAPSED CUSTOM DETAILS FOR CUSTOM ORDERS */}
-                          {item.customizations && item.customizations.length > 0 && (
-                            <div className="item-customization-specs">
-                              <span className="label"><i className="ph ph-wrench"></i> CUSTOM BLUEPRINT SPECIFICATIONS</span>
-                              <div className="specs-grid">
-                                <div><label>Foundation:</label> <span>{item.customizations[0].foundation}</span></div>
-                                <div><label>Geometry:</label> <span>{item.customizations[0].geometry}</span></div>
-                                <div><label>Metal:</label> <span>{item.customizations[0].primary_metal}</span></div>
-                                <div><label>Template:</label> <span>{item.customizations[0].template}</span></div>
-                                <div className="full-row"><label>Client narrative:</label> <p>"{item.customizations[0].narrative}"</p></div>
+                      {order.order_items?.map((item) => {
+                        const userReview = productReviews.find(
+                          (r) => r.product_id === item.product_id && r.user_id === order.user_id
+                        );
+                        return (
+                          <div key={item.id} className="order-detail-item" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '1rem' }}>
+                            <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
+                              <img src={item.product?.image} alt={item.product?.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                              <div className="item-details" style={{ flex: 1 }}>
+                                <h4>{item.product?.name}</h4>
+                                <p>{item.product?.specs || 'Bespoke parameters'}</p>
+                                <span>Quantity: {item.quantity} × ₹{parseFloat(item.price_at_purchase).toLocaleString('en-IN')}</span>
                               </div>
                             </div>
-                          )}
-                        </div>
-                      ))}
+                            
+                            {/* CUSTOMER'S REVIEW DISPLAY */}
+                            {userReview && (
+                              <div className="item-customer-review" style={{
+                                background: '#faf9f6',
+                                border: '1px dashed rgba(140, 98, 57, 0.3)',
+                                padding: '1.2rem',
+                                fontSize: '0.8rem',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '0.4rem',
+                                width: '100%',
+                                boxSizing: 'border-box'
+                              }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                  <span style={{ fontWeight: '700', color: '#8c6239', letterSpacing: '0.05em', fontSize: '0.65rem' }}>
+                                    CUSTOMER ASSESSMENT REGISTERED
+                                  </span>
+                                  <div style={{ display: 'flex', gap: '0.1rem', color: '#8c6239' }}>
+                                    {[1, 2, 3, 4, 5].map((star) => (
+                                      <i 
+                                        key={star} 
+                                        className={`ph-star ${star <= userReview.rating ? 'ph-fill' : 'ph'}`} 
+                                        style={{ fontSize: '0.75rem' }}
+                                      ></i>
+                                    ))}
+                                  </div>
+                                </div>
+                                <p style={{ margin: 0, fontStyle: 'italic', color: '#444', lineHeight: '1.5' }}>"{userReview.comment || 'No comment provided.'}"</p>
+                              </div>
+                            )}
+
+                            {/* COLLAPSED CUSTOM DETAILS FOR CUSTOM ORDERS */}
+                            {item.customizations && item.customizations.length > 0 && (
+                              <div className="item-customization-specs" style={{ width: '100%', boxSizing: 'border-box' }}>
+                                <span className="label"><i className="ph ph-wrench"></i> CUSTOM BLUEPRINT SPECIFICATIONS</span>
+                                <div className="specs-grid">
+                                  <div><label>Foundation:</label> <span>{item.customizations[0].foundation}</span></div>
+                                  <div><label>Geometry:</label> <span>{item.customizations[0].geometry}</span></div>
+                                  <div><label>Metal:</label> <span>{item.customizations[0].primary_metal}</span></div>
+                                  <div><label>Template:</label> <span>{item.customizations[0].template}</span></div>
+                                  <div className="full-row"><label>Client narrative:</label> <p>"{item.customizations[0].narrative}"</p></div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                     
                     <div className="shipping-details">
@@ -1439,20 +1474,20 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     </div>
   );
 
-  const renderAdminBookings = () => (
+  const renderAdminCustomOrders = () => (
     <div className="admin-list-view animate-fade">
-      <h3>Requested Consultations</h3>
+      <h3>Active Custom Orders & Inquiries</h3>
       {bookings.length === 0 ? (
-        <p className="no-data">No consultation sessions booked yet.</p>
+        <p className="no-data">No custom orders or bespoke inquiries found.</p>
       ) : (
         <div className="data-table-wrapper">
           <table className="data-table">
             <thead>
               <tr>
-                <th>Client Name</th>
-                <th>Format Type</th>
-                <th>Booking Date</th>
-                <th>Time Slot</th>
+                <th>Client Info</th>
+                <th>Specifications</th>
+                <th>Inquiry Date</th>
+                <th>Estimated Price</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
@@ -1463,60 +1498,67 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   <td>
                     <strong>{booking.profile?.name || 'Valued Client'}</strong>
                     <span className="sub" style={{ display: 'block', marginBottom: '0.5rem' }}>{booking.profile?.email}</span>
-                    {booking.customization && (
-                      <div className="booking-customization-preview" style={{ marginTop: '0.8rem', padding: '1rem', background: '#fafafa', border: '1px solid rgba(0,0,0,0.05)', maxWidth: '300px' }}>
+                  </td>
+                  <td>
+                    {booking.customization ? (
+                      <div className="booking-customization-preview" style={{ padding: '1rem', background: '#fafafa', border: '1px solid rgba(0,0,0,0.05)', maxWidth: '380px' }}>
                         <span style={{ fontSize: '0.55rem', fontWeight: '700', color: '#8c6239', letterSpacing: '0.05em', display: 'block', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
-                          BESPOKE SPEC: {booking.customization.jewelry_type || 'RING'}
+                          SPECIFICATIONS: {booking.customization.jewelry_type || 'RING'} (SIZE {booking.customization.chosen_size || 'N/A'})
                         </span>
                         <div style={{ fontSize: '0.75rem', lineHeight: '1.5', color: '#444' }}>
-                          <strong>Metal:</strong> {booking.customization.primary_metal || 'N/A'}<br />
-                          <strong>Core:</strong> {booking.customization.foundation || 'N/A'}<br />
-                          <strong>Cut:</strong> {booking.customization.geometry || 'N/A'}<br />
+                          <strong>Metal Color:</strong> {booking.customization.primary_metal?.toUpperCase() || 'N/A'}<br />
+                          <strong>Core Foundation:</strong> {booking.customization.foundation || 'N/A'}<br />
+                          <strong>Weight:</strong> {booking.customization.metal_weight}g<br />
+                          <strong>Geometry Cut:</strong> {booking.customization.geometry || 'N/A'}<br />
                           <strong>Template:</strong> {booking.customization.template || 'N/A'}<br />
-                          <strong>Note:</strong> "{booking.customization.narrative || 'None'}"
+                          <strong>Design Narrative:</strong> "{booking.customization.narrative || 'None'}"
                         </div>
-                        {booking.customization.reference_images && booking.customization.reference_images.length > 0 && (
+                        {booking.customization.reference_image && (
+                          <div style={{ marginTop: '0.6rem' }}>
+                            <span style={{ fontSize: '0.55rem', fontWeight: '700', color: '#8c6239', display: 'block', marginBottom: '0.3rem', letterSpacing: '0.05em' }}>REFERENCE SCHEMA:</span>
+                            <a href={booking.customization.reference_image} target="_blank" rel="noreferrer" style={{ width: '80px', height: '80px', border: '1px solid rgba(0,0,0,0.08)', display: 'block', background: '#fff' }}>
+                              <img src={booking.customization.reference_image} alt="Reference" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                            </a>
+                          </div>
+                        )}
+                        {booking.customization.reference_images && Array.isArray(booking.customization.reference_images) && booking.customization.reference_images.length > 1 && (
                           <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.6rem', flexWrap: 'wrap' }}>
                             {booking.customization.reference_images.map((img, idx) => (
-                              <a key={idx} href={img} target="_blank" rel="noreferrer" style={{ width: '40px', height: '40px', border: '1px solid rgba(0,0,0,0.05)', display: 'block' }}>
+                              <a key={idx} href={img} target="_blank" rel="noreferrer" style={{ width: '35px', height: '35px', border: '1px solid rgba(0,0,0,0.05)', display: 'block' }}>
                                 <img src={img} alt="Ref" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                               </a>
                             ))}
                           </div>
                         )}
                       </div>
+                    ) : (
+                      <span style={{ color: '#999', fontSize: '0.75rem' }}>No customization data</span>
                     )}
                   </td>
-                  <td>{booking.type === 'atelier_visit' ? 'Showroom Visit' : 'Digital Zoom'}</td>
                   <td>
                     {new Date(booking.booking_date).toLocaleDateString()}
                     {booking.status === 'postponed' && booking.postponed_date && (
                       <div style={{ fontSize: '0.7rem', color: '#8c6239', fontWeight: '700', marginTop: '0.3rem' }}>
-                        POSTPONED: {new Date(booking.postponed_date).toLocaleDateString()}
+                        RESCHEDULED: {new Date(booking.postponed_date).toLocaleDateString()}
                       </div>
                     )}
                   </td>
-                  <td>
-                    {booking.booking_time}
-                    {booking.status === 'postponed' && booking.postponed_time && (
-                      <div style={{ fontSize: '0.7rem', color: '#8c6239', fontWeight: '700', marginTop: '0.3rem' }}>
-                        NEW TIME: {booking.postponed_time}
-                      </div>
-                    )}
+                  <td style={{ fontWeight: '600', color: '#8c6239' }}>
+                    ₹{(booking.customization?.calculated_price || 15000).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </td>
                   <td>
                     <span className={`status-pill ${booking.status}`}>{booking.status}</span>
                     {booking.status === 'postponed' && booking.contact_info && (
                       <div style={{ fontSize: '0.65rem', color: '#666', marginTop: '0.3rem', whiteSpace: 'normal', maxWidth: '150px' }}>
-                        Contact: {booking.contact_info}
+                        Instructions: {booking.contact_info}
                       </div>
                     )}
                   </td>
                   <td>
                     {(booking.status === 'pending' || booking.status === 'postponed') && (
-                      <div className="action-buttons" style={{ display: 'flex', gap: '0.5rem' }}>
-                        <button className="confirm" onClick={() => handleBookingStatusChange(booking.id, 'confirmed', booking.user_id)}>CONFIRM</button>
-                        <button className="confirm" style={{ backgroundColor: '#8c6239' }} onClick={() => handlePostponeBooking(booking)}>POSTPONE</button>
+                      <div className="action-buttons" style={{ display: 'flex', gap: '0.5rem', flexDirection: 'column' }}>
+                        <button className="confirm" onClick={() => handleBookingStatusChange(booking.id, 'confirmed', booking.user_id)}>APPROVE</button>
+                        <button className="confirm" style={{ backgroundColor: '#8c6239' }} onClick={() => handlePostponeBooking(booking)}>RESCHEDULE</button>
                         <button className="cancel" onClick={() => handleBookingStatusChange(booking.id, 'cancelled', booking.user_id)}>DECLINE</button>
                       </div>
                     )}
@@ -1895,12 +1937,6 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     if (activeTab === 'notifications') {
       return (
         <div className="client-notifications-tab animate-fade">
-          <header className="notifications-tab-header">
-            <span className="notifications-overline">SYSTEM DISPATCHES</span>
-            <h2>Atelier Alerts & Inbox</h2>
-            <p className="notifications-subtitle">Review, archive, and manage official transmissions regarding design updates, orders, and curations.</p>
-          </header>
-          
           {notifications.length === 0 ? (
             <div className="no-notifs">
               <i className="ph ph-compass-draw"></i>
@@ -1913,15 +1949,19 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                 return (
                   <div key={n.id} className={`notif-card ${n.type} ${isRead ? 'read' : 'unread'}`}>
                     <div className="notif-read-checkbox-wrapper">
-                      <input 
-                        type="checkbox" 
-                        id={`notif-check-${n.id}`}
-                        checked={!!isRead} 
-                        onChange={() => handleToggleRead(n, isRead)} 
-                        title="Toggle Read / Unread Status"
-                      />
+                      {isRead ? (
+                        <i className="ph ph-check-circle" style={{ fontSize: '1.25rem', color: '#8c6239' }} title="Read"></i>
+                      ) : (
+                        <input 
+                          type="checkbox" 
+                          id={`notif-check-${n.id}`}
+                          checked={false} 
+                          onChange={() => handleToggleRead(n, false)} 
+                          title="Mark as Read"
+                        />
+                      )}
                     </div>
-                    <div className="notif-content" onClick={() => handleToggleRead(n, isRead)} style={{ cursor: 'pointer' }}>
+                    <div className="notif-content" onClick={() => !isRead && handleToggleRead(n, false)} style={{ cursor: isRead ? 'default' : 'pointer' }}>
                       <div className="notif-meta-row">
                         <span className="notif-type-tag">{n.type.toUpperCase()}</span>
                         <span className="notif-date">{new Date(n.created_at).toLocaleDateString()} at {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
@@ -2266,13 +2306,13 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             )}
           </section>
 
-          {/* CONSULTATION BOOKINGS */}
+          {/* CUSTOM ORDERS */}
           <section className="dossier-section animate-fade">
             <div className="section-header">
-              <h2 className="section-title">Consultations & Appointments</h2>
+              <h2 className="section-title">Bespoke Custom Orders</h2>
             </div>
             {bookings.length === 0 ? (
-              <p className="no-orders-msg" style={{ marginBottom: '2.5rem' }}>No consultation requests registered under this identity.</p>
+              <p className="no-orders-msg" style={{ marginBottom: '2.5rem' }}>No bespoke custom order requests registered under this identity.</p>
             ) : (
               <div className="client-bookings-list" style={{ display: 'flex', flexDirection: 'column', gap: '2rem', marginBottom: '4rem' }}>
                 {bookings.map((booking) => (
@@ -2280,14 +2320,16 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
                       <div>
                         <span style={{ fontSize: '0.6rem', letterSpacing: '0.15em', fontWeight: '700', color: '#8c6239', textTransform: 'uppercase', display: 'block', marginBottom: '0.5rem' }}>
-                          {booking.type === 'atelier_visit' ? 'Showroom Visit' : 'Digital Zoom'}
+                          {booking.type === 'custom_order' ? 'Bespoke Custom Order' : booking.type === 'atelier_visit' ? 'Showroom Visit' : 'Digital Zoom'}
                         </span>
                         <h4 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.4rem', margin: '0 0 0.4rem 0', fontWeight: '400' }}>
-                          {new Date(booking.booking_date).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                          Submitted: {new Date(booking.booking_date).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                         </h4>
-                        <span style={{ fontSize: '0.8rem', color: '#666', display: 'block', fontWeight: '500' }}>
-                          Requested Slot: {booking.booking_time}
-                        </span>
+                        {booking.booking_time && booking.booking_time !== 'N/A' && (
+                          <span style={{ fontSize: '0.8rem', color: '#666', display: 'block', fontWeight: '500' }}>
+                            Requested Slot: {booking.booking_time}
+                          </span>
+                        )}
                       </div>
                       <span className={`status-pill ${booking.status}`}>{booking.status}</span>
                     </div>
@@ -2295,11 +2337,11 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                     {booking.status === 'postponed' && (
                       <div className="postponed-callout" style={{ background: 'rgba(140, 98, 57, 0.04)', borderLeft: '3px solid #8c6239', padding: '1.5rem', marginTop: '1.5rem' }}>
                         <h5 style={{ margin: 0, fontSize: '0.7rem', letterSpacing: '0.15em', color: '#8c6239', fontWeight: '700', textTransform: 'uppercase' }}>
-                          POSTPONED BY MASTER JEWELER
+                          PROPOSAL BY MASTER JEWELER
                         </h5>
                         <p style={{ margin: '0.6rem 0 0 0', fontSize: '0.85rem', color: '#333', lineHeight: '1.7', fontWeight: '500' }}>
-                          <strong>New Proposed Date:</strong> {booking.postponed_date ? new Date(booking.postponed_date).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : 'N/A'}<br />
-                          <strong>New Proposed Time:</strong> {booking.postponed_time || 'N/A'}<br />
+                          <strong>Proposed Date:</strong> {booking.postponed_date ? new Date(booking.postponed_date).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : 'N/A'}<br />
+                          <strong>Proposed Time:</strong> {booking.postponed_time || 'N/A'}<br />
                           <strong>Contact Info / Instructions:</strong> {booking.contact_info || 'N/A'}
                         </p>
                       </div>
@@ -2317,10 +2359,18 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                           <strong>Design Template:</strong> {booking.customization.template || 'N/A'}<br />
                           <strong>Narrative/Note:</strong> "{booking.customization.narrative || 'None'}"
                         </div>
-                        {booking.customization.reference_images && booking.customization.reference_images.length > 0 && (
-                          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem', flexWrap: 'wrap' }}>
+                        {booking.customization.reference_image && (
+                          <div style={{ marginTop: '1rem' }}>
+                            <span style={{ fontSize: '0.55rem', fontWeight: '700', color: '#8c6239', display: 'block', marginBottom: '0.3rem', letterSpacing: '0.05em' }}>YOUR REFERENCE SCHEMA:</span>
+                            <a href={booking.customization.reference_image} target="_blank" rel="noreferrer" style={{ width: '80px', height: '80px', border: '1px solid rgba(0,0,0,0.08)', display: 'block', background: '#fff' }}>
+                              <img src={booking.customization.reference_image} alt="Reference" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                            </a>
+                          </div>
+                        )}
+                        {booking.customization.reference_images && Array.isArray(booking.customization.reference_images) && booking.customization.reference_images.length > 1 && (
+                          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.6rem', flexWrap: 'wrap' }}>
                             {booking.customization.reference_images.map((img, idx) => (
-                              <a key={idx} href={img} target="_blank" rel="noreferrer" style={{ width: '50px', height: '50px', border: '1px solid rgba(0,0,0,0.08)', display: 'block' }}>
+                              <a key={idx} href={img} target="_blank" rel="noreferrer" style={{ width: '40px', height: '40px', border: '1px solid rgba(0,0,0,0.08)', display: 'block' }}>
                                 <img src={img} alt="Ref" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                               </a>
                             ))}
@@ -2424,7 +2474,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           {activeTab === 'upload' && renderAdminUpload()}
           {activeTab === 'products' && renderAdminProducts()}
           {activeTab === 'orders' && renderAdminOrders()}
-          {activeTab === 'bookings' && renderAdminBookings()}
+          {activeTab === 'custom_orders' && renderAdminCustomOrders()}
           {activeTab === 'issues' && renderAdminIssues()}
           {activeTab === 'broadcast' && renderAdminBroadcast()}
           {activeTab === 'pricing' && renderAdminPricing()}
@@ -2952,6 +3002,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           gap: 6rem;
           position: relative;
           z-index: 1;
+          padding: 0 6rem 5rem;
         }
 
         .dossier-section {
@@ -3314,9 +3365,14 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         }
             /* Redesigned Notifications Tray */
         .client-notifications-tab {
-          max-width: 900px;
-          margin: 0 auto;
-          padding-bottom: 5rem;
+          width: 100%;
+          padding: 0 6rem 5rem;
+        }
+
+        @media (max-width: 1024px) {
+          .client-notifications-tab {
+            padding: 0 2rem 5rem;
+          }
         }
 
         .notifications-tab-header {
@@ -4041,6 +4097,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         @media (max-width: 1200px) {
           .profile-container {
             grid-template-columns: 1fr;
+            padding: 0 4rem 5rem;
+            gap: 4rem;
           }
           .profile-sidebar {
             order: -1;
@@ -4054,6 +4112,10 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         }
 
         @media (max-width: 768px) {
+          .profile-container {
+            padding: 0 2rem 4rem;
+            gap: 3rem;
+          }
           .profile-title {
             font-size: 3rem;
           }

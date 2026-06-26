@@ -16,9 +16,129 @@ const ProductDetail = ({ profile }) => {
   const [actionLoading, setActionLoading] = useState(false);
   const [activeMediaUrl, setActiveMediaUrl] = useState('');
 
+  const [reviews, setReviews] = useState([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [isEligible, setIsEligible] = useState(false);
+  const [hasReviewed, setHasReviewed] = useState(false);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState('');
+  const [hoveredRating, setHoveredRating] = useState(0);
+  const [submitLoading, setSubmitLoading] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
+
   useEffect(() => {
     fetchProduct();
+    fetchReviews();
   }, [id]);
+
+  useEffect(() => {
+    if (profile?.id) {
+      checkEligibility();
+    } else {
+      setIsEligible(false);
+      setHasReviewed(false);
+    }
+  }, [id, profile]);
+
+  const fetchReviews = async () => {
+    try {
+      setReviewsLoading(true);
+      const { data, error } = await supabase
+        .from('product_reviews')
+        .select(`
+          id,
+          rating,
+          comment,
+          created_at,
+          user_id,
+          profiles(
+            name,
+            avatar_url
+          )
+        `)
+        .eq('product_id', id)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setReviews(data || []);
+    } catch (err) {
+      console.error('Error fetching reviews:', err.message);
+    } finally {
+      setReviewsLoading(false);
+    }
+  };
+
+  const checkEligibility = async () => {
+    if (!profile?.id) return;
+    try {
+      // 1. Check if user already reviewed
+      const { data: existingReview, error: rError } = await supabase
+        .from('product_reviews')
+        .select('id')
+        .eq('product_id', id)
+        .eq('user_id', profile.id)
+        .maybeSingle();
+
+      if (rError) throw rError;
+      setHasReviewed(!!existingReview);
+
+      // 2. Check if user has a delivered order for this product
+      const { data: orders, error: oError } = await supabase
+        .from('orders')
+        .select(`
+          id,
+          status,
+          order_items(
+            product_id
+          )
+        `)
+        .eq('user_id', profile.id)
+        .eq('status', 'delivered');
+
+      if (oError) throw oError;
+
+      const boughtAndDelivered = orders?.some(order =>
+        order.order_items?.some(item => String(item.product_id) === String(id))
+      );
+      setIsEligible(!!boughtAndDelivered);
+    } catch (err) {
+      console.error('Error checking review eligibility:', err.message);
+      setIsEligible(false);
+      setHasReviewed(false);
+    }
+  };
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (!profile?.id) return;
+    if (rating < 1 || rating > 5) {
+      alert('Please select a rating between 1 and 5 stars.');
+      return;
+    }
+    try {
+      setSubmitLoading(true);
+      const { error } = await supabase
+        .from('product_reviews')
+        .insert({
+          product_id: id,
+          user_id: profile.id,
+          rating: rating,
+          comment: comment.trim()
+        });
+
+      if (error) throw error;
+      setSubmitSuccess(true);
+      setComment('');
+      // Refresh reviews and eligibility
+      await fetchReviews();
+      await checkEligibility();
+    } catch (err) {
+      console.error('Error submitting review:', err.message);
+      alert('Failed to submit review: ' + err.message);
+    } finally {
+      setSubmitLoading(false);
+    }
+  };
 
   const fetchProduct = async () => {
     try {
@@ -264,6 +384,221 @@ const ProductDetail = ({ profile }) => {
               <span>ATELIER VERIFICATION</span>
             </div>
             <p>Every Roseann architectural design features a micro-engraved serial signature, certifying its structural geometry and gemstone origin.</p>
+          </div>
+        </div>
+      </div>
+
+      {/* REVIEWS SECTION */}
+      <div className="reviews-section animate-fade" style={{ marginTop: '6rem', borderTop: '1px solid rgba(0,0,0,0.08)', paddingTop: '4rem' }}>
+        <div className="reviews-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '3rem', flexWrap: 'wrap', gap: '1.5rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <span className="category-overline">BLUEPRINT TESTIMONIALS</span>
+            <h2 style={{ fontSize: '2.5rem', fontFamily: 'var(--font-serif)', fontWeight: '400', margin: 0 }}>Verified Customer Reviews</h2>
+          </div>
+          {reviews.length > 0 && (
+            <div className="reviews-summary-metric" style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', fontFamily: 'var(--font-serif)', fontSize: '1.25rem' }}>
+              <span style={{ fontWeight: '600', color: 'var(--accent-color)' }}>
+                {(reviews.reduce((acc, curr) => acc + curr.rating, 0) / reviews.length).toFixed(1)}
+              </span>
+              <span style={{ color: '#ccc' }}>/</span>
+              <span>5.0</span>
+              <div style={{ display: 'flex', gap: '0.1rem', color: '#8c6239' }}>
+                {[1, 2, 3, 4, 5].map((star) => {
+                  const avg = reviews.reduce((acc, curr) => acc + curr.rating, 0) / reviews.length;
+                  return (
+                    <i 
+                      key={star} 
+                      className={`ph-star ${star <= Math.round(avg) ? 'ph-fill' : 'ph'}`} 
+                      style={{ fontSize: '1rem' }}
+                    ></i>
+                  );
+                })}
+              </div>
+              <span style={{ fontSize: '0.75rem', fontFamily: 'var(--font-sans)', color: '#666', letterSpacing: '0.05em' }}>
+                ({reviews.length} ARCHIVES)
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="reviews-layout">
+          {/* LEFT: REVIEWS LIST */}
+          <div className="reviews-list-col">
+            {reviewsLoading ? (
+              <div style={{ padding: '2rem 0', color: '#888', fontSize: '0.8rem', letterSpacing: '0.1em' }}>RETRIEVING ARCHIVES...</div>
+            ) : reviews.length === 0 ? (
+              <div style={{ padding: '3rem 2rem', border: '1px dashed rgba(0,0,0,0.1)', textAlign: 'center', color: '#666', display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'center' }}>
+                <i className="ph ph-chat-circle-dots" style={{ fontSize: '2.5rem', color: 'var(--accent-color)', opacity: 0.6 }}></i>
+                <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.5rem', fontWeight: '400', margin: 0 }}>No Blueprint Reviews Yet</h3>
+                <p style={{ fontSize: '0.8rem', margin: 0, color: '#888' }}>This structural design has not yet received client evaluation registry.</p>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                {reviews.map((rev) => (
+                  <div 
+                    key={rev.id} 
+                    className="review-brutalist-card"
+                    style={{
+                      background: '#fff',
+                      border: '1px solid rgba(0,0,0,0.08)',
+                      padding: '2rem',
+                      position: 'relative',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.02)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
+                      <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                        {rev.profiles?.avatar_url ? (
+                          <img 
+                            src={rev.profiles.avatar_url} 
+                            alt={rev.profiles.name || 'User'} 
+                            style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '1px solid rgba(0,0,0,0.05)' }} 
+                          />
+                        ) : (
+                          <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#faf9f6', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(0,0,0,0.08)', color: '#8c6239', fontWeight: '700', fontSize: '0.85rem' }}>
+                            {(rev.profiles?.name || 'V').substring(0, 1).toUpperCase()}
+                          </div>
+                        )}
+                        <div>
+                          <h4 style={{ margin: '0 0 0.25rem 0', fontSize: '0.85rem', fontWeight: '600', letterSpacing: '0.05em' }}>
+                            {rev.profiles?.name || 'Verified Purchaser'}
+                          </h4>
+                          <span style={{ fontSize: '0.65rem', color: '#999', letterSpacing: '0.05em' }}>
+                            RECORDED: {new Date(rev.created_at).toLocaleDateString()}
+                          </span>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '0.1rem', color: '#8c6239' }}>
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <i 
+                            key={star} 
+                            className={`ph-star ${star <= rev.rating ? 'ph-fill' : 'ph'}`} 
+                            style={{ fontSize: '0.85rem' }}
+                          ></i>
+                        ))}
+                      </div>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: '1.7', color: '#444' }}>{rev.comment || 'No comment provided.'}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* RIGHT: REVIEW WRITING FORM */}
+          <div className="reviews-form-col">
+            {profile?.role === 'admin' ? (
+              <div style={{ border: '1px dashed rgba(140, 98, 57, 0.3)', background: 'rgba(140, 98, 57, 0.02)', padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1rem', color: 'var(--accent-color)' }}>
+                <i className="ph ph-shield-check" style={{ fontSize: '2rem' }}></i>
+                <h4 style={{ margin: 0, fontSize: '0.8rem', letterSpacing: '0.15em', fontWeight: '700' }}>ADMIN PREVIEW MODE</h4>
+                <p style={{ margin: 0, fontSize: '0.75rem', lineHeight: '1.6', color: '#777' }}>
+                  Review submissions are restricted to buyers. Master Jewelers inspect records directly in the Supabase administrator console.
+                </p>
+              </div>
+            ) : !profile ? (
+              <div style={{ border: '1px solid rgba(0,0,0,0.08)', padding: '2rem', background: '#faf9f6', display: 'flex', flexDirection: 'column', gap: '1.25rem', textAlign: 'center', alignItems: 'center' }}>
+                <i className="ph ph-lock-keyhole" style={{ fontSize: '2rem', color: 'var(--accent-color)', opacity: 0.8 }}></i>
+                <h4 style={{ margin: 0, fontSize: '0.8rem', letterSpacing: '0.15em', fontWeight: '700' }}>SECURE ARCHIVE INTERACTION</h4>
+                <p style={{ margin: 0, fontSize: '0.75rem', lineHeight: '1.6', color: '#777' }}>
+                  Please authenticate to register feedback for this architecture. Reviews are restricted to verified purchasers of this item.
+                </p>
+                <Link to="/auth" className="btn btn-secondary" style={{ padding: '0.8rem 1.5rem', fontSize: '0.65rem', width: '100%', display: 'inline-block', textDecoration: 'none', textAlign: 'center' }}>REGISTER / SIGN IN</Link>
+              </div>
+            ) : hasReviewed ? (
+              <div style={{ border: '1px solid rgba(0,0,0,0.08)', padding: '2.5rem 2rem', background: '#faf9f6', display: 'flex', flexDirection: 'column', gap: '1rem', textAlign: 'center', alignItems: 'center' }}>
+                <i className="ph ph-check-circle" style={{ fontSize: '2.5rem', color: '#8c6239' }}></i>
+                <h4 style={{ margin: 0, fontSize: '0.8rem', letterSpacing: '0.15em', fontWeight: '700', color: 'var(--text-dark)' }}>FEEDBACK ARCHIVED</h4>
+                <p style={{ margin: 0, fontSize: '0.75rem', lineHeight: '1.6', color: '#777' }}>
+                  You have already registered your blueprint review for this piece. Multiple assessments per client are restricted.
+                </p>
+              </div>
+            ) : !isEligible ? (
+              <div style={{ border: '1px solid rgba(0,0,0,0.08)', padding: '2.5rem 2rem', background: '#faf9f6', display: 'flex', flexDirection: 'column', gap: '1.25rem', textAlign: 'center', alignItems: 'center' }}>
+                <i className="ph ph-shopping-bag-open" style={{ fontSize: '2rem', color: '#8c6239', opacity: 0.6 }}></i>
+                <h4 style={{ margin: 0, fontSize: '0.8rem', letterSpacing: '0.15em', fontWeight: '700' }}>VERIFICATION REQUIRED</h4>
+                <p style={{ margin: 0, fontSize: '0.75rem', lineHeight: '1.6', color: '#777' }}>
+                  Review submissions are locked. This interface is only accessible to customers who have purchased this design and had the physical piece delivered.
+                </p>
+              </div>
+            ) : submitSuccess ? (
+              <div style={{ border: '1px solid rgba(0,0,0,0.08)', padding: '2.5rem 2rem', background: '#faf9f6', display: 'flex', flexDirection: 'column', gap: '1rem', textAlign: 'center', alignItems: 'center' }}>
+                <i className="ph ph-seal-check" style={{ fontSize: '2.5rem', color: '#8c6239' }}></i>
+                <h4 style={{ margin: 0, fontSize: '0.8rem', letterSpacing: '0.15em', fontWeight: '700', color: 'var(--text-dark)' }}>SUBMISSION SUCCESSFUL</h4>
+                <p style={{ margin: 0, fontSize: '0.75rem', lineHeight: '1.6', color: '#777' }}>
+                  Thank you! Your assessment has been integrated into the design registry catalog.
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitReview} style={{ border: '1px solid var(--text-dark)', padding: '2rem', background: '#fff' }}>
+                <h3 style={{ fontSize: '1rem', letterSpacing: '0.1em', fontWeight: '700', margin: '0 0 1.5rem 0', fontFamily: 'var(--font-sans)', borderBottom: '1px solid rgba(0,0,0,0.08)', paddingBottom: '1rem' }}>
+                  SUBMIT ASSESSMENT
+                </h3>
+
+                <div style={{ marginBottom: '1.5rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', marginBottom: '0.5rem', color: '#999' }}>
+                    DESIGN RATING
+                  </label>
+                  <div style={{ display: 'flex', gap: '0.4rem', color: '#8c6239', fontSize: '1.5rem' }}>
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        type="button"
+                        key={star}
+                        onClick={() => setRating(star)}
+                        onMouseEnter={() => setHoveredRating(star)}
+                        onMouseLeave={() => setHoveredRating(0)}
+                        style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#8c6239' }}
+                      >
+                        <i className={`ph-star ${(hoveredRating || rating) >= star ? 'ph-fill' : 'ph'}`}></i>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div style={{ marginBottom: '1.5rem' }}>
+                  <label htmlFor="review-comment" style={{ display: 'block', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', marginBottom: '0.5rem', color: '#999' }}>
+                    FEEDBACK COMMENT
+                  </label>
+                  <textarea
+                    id="review-comment"
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    placeholder="Describe the gemstone setting, structural balance, and wearing comfort..."
+                    rows={4}
+                    required
+                    style={{
+                      width: '100%',
+                      border: '1px solid rgba(0,0,0,0.15)',
+                      padding: '1rem',
+                      fontSize: '0.85rem',
+                      fontFamily: 'var(--font-sans)',
+                      resize: 'vertical',
+                      outline: 'none'
+                    }}
+                  ></textarea>
+                </div>
+
+                <button 
+                  type="submit"
+                  disabled={submitLoading}
+                  style={{
+                    width: '100%',
+                    background: 'var(--text-dark)',
+                    color: '#fff',
+                    border: '1px solid var(--text-dark)',
+                    padding: '1rem',
+                    fontSize: '0.7rem',
+                    letterSpacing: '0.15em',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    transition: 'all 0.3s'
+                  }}
+                  onMouseEnter={(e) => { e.target.style.background = 'var(--accent-color)'; e.target.style.borderColor = 'var(--accent-color)'; }}
+                  onMouseLeave={(e) => { e.target.style.background = 'var(--text-dark)'; e.target.style.borderColor = 'var(--text-dark)'; }}
+                >
+                  {submitLoading ? 'TRANSMITTING...' : 'REGISTER ASSESSMENT'}
+                </button>
+              </form>
+            )}
           </div>
         </div>
       </div>
@@ -560,10 +895,32 @@ const ProductDetail = ({ profile }) => {
           color: #777;
         }
 
+        .reviews-layout {
+          display: grid;
+          grid-template-columns: 1.2fr 0.8fr;
+          gap: 4rem;
+        }
+
+        .review-brutalist-card::after {
+          content: '';
+          position: absolute;
+          top: 4px;
+          left: 4px;
+          right: -4px;
+          bottom: -4px;
+          background: rgba(0,0,0,0.03);
+          border: 1px solid rgba(0,0,0,0.05);
+          z-index: -1;
+        }
+
         @media (max-width: 900px) {
           .detail-grid {
             grid-template-columns: 1fr;
             gap: 4rem;
+          }
+          .reviews-layout {
+            grid-template-columns: 1fr;
+            gap: 3rem;
           }
         }
       `}</style>
