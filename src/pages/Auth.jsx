@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 
 const Auth = ({ onLogin }) => {
@@ -8,6 +8,7 @@ const Auth = ({ onLogin }) => {
   const [showImage, setShowImage] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const navigate = useNavigate();
+  const [consentChecked, setConsentChecked] = useState(false);
 
   // SEO: authentication portal — noindex
   useEffect(() => {
@@ -69,6 +70,10 @@ const Auth = ({ onLogin }) => {
     e.preventDefault();
     if (!email || !password || !name) {
       setErrorMsg('Please populate all dossier details.');
+      return;
+    }
+    if (!consentChecked) {
+      setErrorMsg('You must agree to the Terms, Privacy Policy, and Returns Policy to proceed.');
       return;
     }
     setErrorMsg('');
@@ -305,6 +310,19 @@ const Auth = ({ onLogin }) => {
                             </AnimatePresence>
                           </button>
                         </div>
+                      </div>
+                      <div className="consent-checkbox-group" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', marginTop: '1.2rem', marginBottom: '1.2rem' }}>
+                        <input 
+                          type="checkbox" 
+                          id="legalConsent" 
+                          checked={consentChecked} 
+                          onChange={(e) => setConsentChecked(e.target.checked)} 
+                          required 
+                          style={{ marginTop: '0.2rem', width: 'auto', height: 'auto', cursor: 'pointer' }}
+                        />
+                        <label htmlFor="legalConsent" style={{ fontSize: '0.62rem', color: '#666', letterSpacing: '0.04em', lineHeight: '1.4', cursor: 'pointer', fontFamily: 'var(--font-sans)', fontWeight: '500', textTransform: 'none' }}>
+                          I agree to the <Link to="/terms-of-service" target="_blank" style={{ textDecoration: 'underline', color: 'var(--accent-color)' }}>Terms of Service</Link>, <Link to="/privacy-policy" target="_blank" style={{ textDecoration: 'underline', color: 'var(--accent-color)' }}>Privacy Policy</Link>, and <Link to="/returns-policy" target="_blank" style={{ textDecoration: 'underline', color: 'var(--accent-color)' }}>Returns Policy</Link> (inclusive of GST and Indian consumer disclosures).
+                        </label>
                       </div>
                       <button type="submit" className="btn-primary-auth" disabled={loading}>
                         {loading ? 'INITIALIZING...' : 'CREATE IDENTITY'}

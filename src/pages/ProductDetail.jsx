@@ -498,6 +498,9 @@ const ProductDetail = ({ profile }) => {
             <span className="category-overline">{product.category}</span>
             <h1 className="detail-title">{product.name}</h1>
             <div className="detail-price">₹{parseFloat(product.price).toLocaleString('en-IN')}</div>
+            <span style={{ fontSize: '0.65rem', color: 'var(--accent-color)', fontWeight: '600', letterSpacing: '0.05em', textTransform: 'uppercase', marginTop: '0.2rem', display: 'block' }}>
+              PRICE INCLUSIVE OF GST (18%)
+            </span>
           </div>
 
           <div className="detail-description-block">

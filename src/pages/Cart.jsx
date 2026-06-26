@@ -241,9 +241,12 @@ const Cart = () => {
     }
   };
 
-  const subtotal = cartItems.reduce((acc, item) => acc + (item.product?.price || 0) * item.quantity, 0);
-  const vat = 0; 
-  const total = subtotal + vat;
+  const total = cartItems.reduce((acc, item) => acc + (item.product?.price || 0) * item.quantity, 0);
+  const gstRate = 0.18;
+  const gstAmount = total - (total / (1 + gstRate));
+  const basePrice = total - gstAmount;
+  const cgst = gstAmount / 2;
+  const sgst = gstAmount / 2;
 
   return (
     <div className="cart-page">
@@ -365,13 +368,18 @@ const Cart = () => {
               <h3 className="summary-title">REVIEW SUMMARY</h3>
               
               <div className="summary-row">
-                <span className="summary-label">SUBTOTAL</span>
-                <span className="summary-value">₹{subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                <span className="summary-label">BASE VALUE</span>
+                <span className="summary-value">₹{basePrice.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
               </div>
               
               <div className="summary-row">
-                <span className="summary-label">VAT (INCLUDED)</span>
-                <span className="summary-value">₹{vat.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                <span className="summary-label">CGST (9% INCL.)</span>
+                <span className="summary-value">₹{cgst.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+              </div>
+
+              <div className="summary-row">
+                <span className="summary-label">SGST (9% INCL.)</span>
+                <span className="summary-value">₹{sgst.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
               </div>
 
               <div className="shipping-strategy">

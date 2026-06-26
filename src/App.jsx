@@ -12,6 +12,10 @@ import Cart from './pages/Cart';
 import Auth from './pages/Auth';
 import Profile from './pages/Profile';
 import ProductDetail from './pages/ProductDetail';
+import PrivacyPolicy from './pages/PrivacyPolicy';
+import ReturnsPolicy from './pages/ReturnsPolicy';
+import TermsOfService from './pages/TermsOfService';
+import CookieConsent from './components/CookieConsent';
 import './App.css';
 
 function App() {
@@ -267,9 +271,13 @@ function AppContent() {
             path="/profile" 
             element={session ? <Profile session={session} profile={profile} onProfileUpdate={fetchProfile} /> : <Navigate to="/auth" replace />} 
           />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/returns-policy" element={<ReturnsPolicy />} />
+          <Route path="/terms-of-service" element={<TermsOfService />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
+      <CookieConsent />
     </div>
   );
 }
