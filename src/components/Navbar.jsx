@@ -24,13 +24,13 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
  
   if (showAdminSidebar) {
     return (
-      <aside className="admin-sidebar">
+      <aside className="admin-sidebar" role="navigation" aria-label="Admin Navigation">
         <div className="sidebar-brand">
           <Link to="/" className="logo">ROSEANN</Link>
           <span className="brand-badge">ATELIER CORE</span>
         </div>
  
-        <nav className="sidebar-nav">
+        <nav className="sidebar-nav" aria-label="Admin Sidebar">
           <Link 
             to="/profile?tab=dashboard" 
             className={location.pathname === '/profile' && (!new URLSearchParams(location.search).get('tab') || new URLSearchParams(location.search).get('tab') === 'dashboard') ? 'active' : ''}
@@ -91,45 +91,45 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
   const isProfileActive = location.pathname === '/profile' && activeTab !== 'notifications';
 
   return (
-    <header className="header">
-      <Link to="/" className="logo">ROSEANN</Link>
+    <header className="header" role="banner">
+      <Link to="/" className="logo" aria-label="Roseann Atelier — Fine Jewelry Home">ROSEANN</Link>
       
       {/* Desktop Navigation Links */}
-      <nav className="nav desktop-only">
+      <nav className="nav desktop-only" aria-label="Primary Navigation">
         <Link to="/collections" className={location.pathname === '/collections' ? 'active' : ''}>Collections</Link>
         <Link to="/bespoke" className={location.pathname === '/bespoke' ? 'active' : ''}>Customisation</Link>
         <Link to="/heritage" className={location.pathname === '/heritage' ? 'active' : ''}>Heritage</Link>
       </nav>
 
       {/* Desktop and Mobile Icons Group */}
-      <div className="icons">
+      <div className="icons" role="group" aria-label="Account and Actions">
         {/* Wishlist & Notifications (Always visible next to menu trigger on mobile) */}
         {isLoggedIn && !isAdmin && (
-          <Link to="/profile?tab=notifications" className="navbar-icon-link notif-bell">
+          <Link to="/profile?tab=notifications" className="navbar-icon-link notif-bell" aria-label="Notifications Archive Inbox">
             <i className={`ph ph-bell ${isNotificationsActive ? 'fill' : ''}`}></i>
             {notificationCount > 0 && <span className="icon-badge">{notificationCount}</span>}
           </Link>
         )}
         {!isAdmin && (
-          <Link to="/wishlist" className="navbar-icon-link">
+          <Link to="/wishlist" className="navbar-icon-link" aria-label="Curated Wishlist Archives">
             <i className={`ph ph-heart ${location.pathname === '/wishlist' ? 'fill' : ''}`}></i>
             {wishlistCount > 0 && <span className="icon-badge">{wishlistCount}</span>}
           </Link>
         )}
-
+ 
         {/* Desktop-only Cart & User Icons */}
         {!isAdmin && (
-          <Link to="/cart" className="navbar-icon-link desktop-only">
+          <Link to="/cart" className="navbar-icon-link desktop-only" aria-label="Digital Blueprint Review Basket">
             <i className={`ph ph-shopping-bag ${location.pathname === '/cart' ? 'fill' : ''}`}></i>
             {cartCount > 0 && <span className="icon-badge">{cartCount}</span>}
           </Link>
         )}
         {isLoggedIn ? (
-          <Link to="/profile" className="desktop-only">
+          <Link to="/profile" className="desktop-only" aria-label="Client Profile Archives and Settings">
             <i className={`ph ph-user ${isProfileActive ? 'fill' : ''}`}></i>
           </Link>
         ) : (
-          <Link to="/auth" className="auth-trigger desktop-only">
+          <Link to="/auth" className="auth-trigger desktop-only" aria-label="Sign In or Sign Up to Atelier">
             <span className="auth-label">SIGN IN / SIGN UP</span>
           </Link>
         )}
@@ -177,7 +177,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
               boxShadow: '0 10px 30px rgba(0,0,0,0.05)'
             }}
           >
-            <nav className="mobile-nav-links" style={{
+            <nav className="mobile-nav-links" aria-label="Mobile Navigation" style={{
               display: 'flex',
               flexDirection: 'column',
               padding: '2rem',

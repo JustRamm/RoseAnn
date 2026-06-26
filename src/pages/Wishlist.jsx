@@ -3,6 +3,15 @@ import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 
 const Wishlist = () => {
+  // SEO: private user-specific page — noindex
+  useEffect(() => {
+    document.title = 'Curated Wishlist | Roseann Atelier';
+    let meta = document.querySelector('meta[name="robots"]');
+    if (!meta) { meta = document.createElement('meta'); meta.name = 'robots'; document.head.appendChild(meta); }
+    meta.content = 'noindex, nofollow';
+    return () => { meta.content = 'index, follow'; };
+  }, []);
+
   const [archiveItems, setArchiveItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();

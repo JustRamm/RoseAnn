@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Allow: /collections
+Allow: /bespoke
+Allow: /heritage
+Allow: /product/
+
+Disallow: /profile
+Disallow: /cart
+Disallow: /wishlist
+Disallow: /auth
+
+Sitemap: https://roseann-atelier.com/sitemap.xml

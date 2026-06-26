@@ -12,6 +12,14 @@ const Home = () => {
     fetchSellerProducts();
   }, []);
 
+  useEffect(() => {
+    document.title = "Roseann | Fine Architectural & Gothic Jewelry Atelier";
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) {
+      descMeta.setAttribute("content", "Explore our structural design sanctuary. Discover premium architectural gold and platinum pieces hand-crafted to celebrate geometry.");
+    }
+  }, []);
+
   const fetchSellerProducts = async () => {
     try {
       setLoading(true);

@@ -16,6 +16,14 @@ const Collections = ({ profile }) => {
   }, []);
 
   useEffect(() => {
+    document.title = "Architectural Collections | Roseann Atelier";
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) {
+      descMeta.setAttribute("content", "Browse the Roseann collections. Filter by rings, pendants, bracelets, and earrings structured on gothic drawing principles.");
+    }
+  }, []);
+
+  useEffect(() => {
     setCurrentPage(1);
   }, [activeCategory]);
 

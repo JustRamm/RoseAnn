@@ -18,7 +18,83 @@
     <!-- Phosphor Icons -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
 
-    <title>ROSEANN</title>
+    <meta name="description" content="Roseann is a luxury fine jewelry atelier inspired by gothic architecture and structural design. Discover premium rings, pendants, and bespoke custom jewelry configurations." />
+    <meta name="keywords" content="luxury jewelry, gothic jewelry, architectural jewelry, fine jewelry, bespoke rings, custom diamond ring, engagement rings, Roseann Atelier, structural jewelry design" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://roseann-atelier.com/" />
+    
+    <!-- Open Graph / Facebook / LinkedIn -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://roseann-atelier.com/" />
+    <meta property="og:title" content="Roseann | Fine Architectural & Gothic Jewelry Atelier" />
+    <meta property="og:description" content="Gothic architecture meets premium craftsmanship. Explore structural gold and platinum jewelry designs and bespoke atelier commissions." />
+    <meta property="og:image" content="/roseann_pwa_icon.png" />
+    
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://roseann-atelier.com/" />
+    <meta property="twitter:title" content="Roseann | Fine Architectural & Gothic Jewelry Atelier" />
+    <meta property="twitter:description" content="Gothic architecture meets premium craftsmanship. Explore structural gold and platinum jewelry designs and bespoke atelier commissions." />
+    <meta property="twitter:image" content="/roseann_pwa_icon.png" />
+
+    <!-- Structured Data: Organization Schema (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Roseann Atelier",
+        "url": "https://roseann-atelier.com/",
+        "logo": "https://roseann-atelier.com/roseann_pwa_icon.png",
+        "description": "Roseann is a luxury fine jewelry atelier inspired by gothic architecture and structural design.",
+        "sameAs": [
+          "https://instagram.com/roseann.atelier"
+        ]
+      }
+    </script>
+
+    <!-- Structured Data: WebSite Schema (Sitelinks Search Box) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Roseann Atelier",
+        "url": "https://roseann-atelier.com/",
+        "description": "Luxury fine jewelry atelier with gothic architecture and structural design inspirations.",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": {
+            "@type": "EntryPoint",
+            "urlTemplate": "https://roseann-atelier.com/collections?q={search_term_string}"
+          },
+          "query-input": "required name=search_term_string"
+        }
+      }
+    </script>
+
+    <!-- Structured Data: JewelryStore Schema -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "JewelryStore",
+        "name": "Roseann Atelier",
+        "url": "https://roseann-atelier.com/",
+        "logo": "https://roseann-atelier.com/roseann_pwa_icon.png",
+        "image": "https://roseann-atelier.com/roseann_pwa_icon.png",
+        "description": "Luxury fine jewelry atelier offering architectural gothic jewelry, bespoke commissions, and premium diamond rings.",
+        "priceRange": "£££",
+        "hasOfferCatalog": {
+          "@type": "OfferCatalog",
+          "name": "Roseann Jewelry Collections",
+          "itemListElement": [
+            { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Architectural Rings" } },
+            { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Gothic Diamond Pendants" } },
+            { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Bespoke Custom Jewelry" } }
+          ]
+        }
+      }
+    </script>
+
+    <title>Roseann | Fine Architectural & Gothic Jewelry Atelier</title>
   </head>
   <body>
     <div id="root"></div>

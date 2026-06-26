@@ -26,6 +26,14 @@ const Heritage = () => {
     fetchShowcase();
   }, []);
 
+  useEffect(() => {
+    document.title = "Our Design Philosophy & Architectural Heritage | Roseann";
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) {
+      descMeta.setAttribute("content", "Walk through our vault. Learn about the engineering drawings, design ethics, and craftsman assembly processes.");
+    }
+  }, []);
+
   return (
     <div className="heritage-page animate-fade">
       <div className="bespoke-grid-bg"></div>

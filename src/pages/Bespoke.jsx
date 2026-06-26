@@ -44,6 +44,14 @@ const Bespoke = ({ profile }) => {
     fetchPricing();
   }, []);
 
+  useEffect(() => {
+    document.title = "Bespoke Jewelry Commissions & Digital Blueprints | Roseann";
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) {
+      descMeta.setAttribute("content", "Configure your custom piece using our interactive digital intake. Select metals, gemstone shapes, and narratives.");
+    }
+  }, []);
+
   const calculatePrice = () => {
     if (!pricingRules || pricingRules.length === 0) return 15000; // Base default bespoke price
 

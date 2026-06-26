@@ -9,6 +9,16 @@ const Auth = ({ onLogin }) => {
   const [isTransitioning, setIsTransitioning] = useState(false);
   const navigate = useNavigate();
 
+  // SEO: authentication portal — noindex
+  useEffect(() => {
+    document.title = 'Sign In | Roseann Atelier';
+    let meta = document.querySelector('meta[name="robots"]');
+    if (!meta) { meta = document.createElement('meta'); meta.name = 'robots'; document.head.appendChild(meta); }
+    meta.content = 'noindex, nofollow';
+    return () => { meta.content = 'index, follow'; };
+  }, []);
+
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');

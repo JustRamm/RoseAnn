@@ -4,6 +4,14 @@ import { useNavigate } from 'react-router-dom';
 import { playSuccessSound } from '../utils/audio';
 
 const Cart = () => {
+  // SEO: private transactional page — noindex
+  useEffect(() => {
+    document.title = 'Your Cart | Roseann Atelier';
+    let meta = document.querySelector('meta[name="robots"]');
+    if (!meta) { meta = document.createElement('meta'); meta.name = 'robots'; document.head.appendChild(meta); }
+    meta.content = 'noindex, nofollow';
+    return () => { meta.content = 'index, follow'; };
+  }, []);
   const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [checkoutModal, setCheckoutModal] = useState(false);

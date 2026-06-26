@@ -32,6 +32,54 @@ const ProductDetail = ({ profile }) => {
   }, [id]);
 
   useEffect(() => {
+    if (!product) return;
+
+    document.title = `${product.name} | Fine Architectural Jewelry | Roseann`;
+    const descMeta = document.querySelector('meta[name="description"]');
+    let originalDesc = "";
+    if (descMeta) {
+      originalDesc = descMeta.getAttribute("content") || "";
+      descMeta.setAttribute("content", `${product.specs || 'Luxury structural design'}. ${product.description}. Available at Roseann Atelier.`);
+    }
+
+    let schemaScript = document.getElementById('product-schema-jsonld');
+    if (!schemaScript) {
+      schemaScript = document.createElement('script');
+      schemaScript.id = 'product-schema-jsonld';
+      schemaScript.type = 'application/ld+json';
+      document.head.appendChild(schemaScript);
+    }
+    const productSchema = {
+      "@context": "https://schema.org/",
+      "@type": "Product",
+      "name": product.name,
+      "image": product.image ? [product.image] : [],
+      "description": product.description,
+      "sku": `RA-PROD-${product.id.substring(0,8).toUpperCase()}`,
+      "offers": {
+        "@type": "Offer",
+        "url": window.location.href,
+        "priceCurrency": "INR",
+        "price": product.price,
+        "availability": "https://schema.org/InStock",
+        "itemCondition": "https://schema.org/NewCondition"
+      }
+    };
+    schemaScript.textContent = JSON.stringify(productSchema);
+
+    return () => {
+      document.title = "Roseann | Fine Architectural & Gothic Jewelry Atelier";
+      if (descMeta && originalDesc) {
+        descMeta.setAttribute("content", originalDesc);
+      }
+      const existingScript = document.getElementById('product-schema-jsonld');
+      if (existingScript) {
+        existingScript.remove();
+      }
+    };
+  }, [product]);
+
+  useEffect(() => {
     if (profile?.id) {
       checkEligibility();
     } else {

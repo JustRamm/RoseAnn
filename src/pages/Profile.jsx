@@ -17,6 +17,17 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
   const isAdmin = profile?.role === 'admin';
 
+  // SEO: private profile page — noindex
+  useEffect(() => {
+    const tabLabel = isAdmin ? 'Admin Dashboard' : 'My Profile';
+    document.title = `${tabLabel} | Roseann Atelier`;
+    let meta = document.querySelector('meta[name="robots"]');
+    if (!meta) { meta = document.createElement('meta'); meta.name = 'robots'; document.head.appendChild(meta); }
+    meta.content = 'noindex, nofollow';
+    return () => { meta.content = 'index, follow'; };
+  }, [isAdmin]);
+
+
   // State for Personal Info Edit (Clients)
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [personalName, setPersonalName] = useState(profile?.name || '');
