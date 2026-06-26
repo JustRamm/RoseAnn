@@ -14,6 +14,7 @@ const Auth = ({ onLogin }) => {
   const [name, setName] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
@@ -95,6 +96,7 @@ const Auth = ({ onLogin }) => {
     setIsTransitioning(true);
     setShowImage(false);
     setErrorMsg('');
+    setShowPassword(false);
     
     setTimeout(() => {
       setMode(prev => prev === 'login' ? 'signup' : 'login');
@@ -212,13 +214,32 @@ const Auth = ({ onLogin }) => {
                           <label>ACCESS KEY (PASSWORD)</label>
                           <button type="button" className="recover-btn">RECOVER KEY</button>
                         </div>
-                        <input 
-                          type="password" 
-                          placeholder="••••••••" 
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          required
-                        />
+                        <div className="password-input-wrapper">
+                          <input 
+                            type={showPassword ? "text" : "password"} 
+                            placeholder="••••••••" 
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                            className="password-input"
+                          />
+                          <button 
+                            type="button" 
+                            className="password-toggle-btn"
+                            onClick={() => setShowPassword(!showPassword)}
+                          >
+                            <AnimatePresence mode="wait">
+                              <motion.i 
+                                key={showPassword ? "visible" : "hidden"}
+                                initial={{ opacity: 0, scale: 0.8, rotate: -15 }}
+                                animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                                exit={{ opacity: 0, scale: 0.8, rotate: 15 }}
+                                transition={{ duration: 0.15 }}
+                                className={`ph ${showPassword ? "ph-eye-slash" : "ph-eye"}`}
+                              />
+                            </AnimatePresence>
+                          </button>
+                        </div>
                       </div>
                       <button type="submit" className="btn-primary-auth" disabled={loading}>
                         {loading ? 'VERIFYING SECURITY...' : 'ENTER THE ATELIER'}
@@ -248,13 +269,32 @@ const Auth = ({ onLogin }) => {
                       </div>
                       <div className="input-group">
                         <label>CREATE ACCESS KEY</label>
-                        <input 
-                          type="password" 
-                          placeholder="••••••••" 
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          required
-                        />
+                        <div className="password-input-wrapper">
+                          <input 
+                            type={showPassword ? "text" : "password"} 
+                            placeholder="••••••••" 
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                            className="password-input"
+                          />
+                          <button 
+                            type="button" 
+                            className="password-toggle-btn"
+                            onClick={() => setShowPassword(!showPassword)}
+                          >
+                            <AnimatePresence mode="wait">
+                              <motion.i 
+                                key={showPassword ? "visible" : "hidden"}
+                                initial={{ opacity: 0, scale: 0.8, rotate: -15 }}
+                                animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                                exit={{ opacity: 0, scale: 0.8, rotate: 15 }}
+                                transition={{ duration: 0.15 }}
+                                className={`ph ${showPassword ? "ph-eye-slash" : "ph-eye"}`}
+                              />
+                            </AnimatePresence>
+                          </button>
+                        </div>
                       </div>
                       <button type="submit" className="btn-primary-auth" disabled={loading}>
                         {loading ? 'INITIALIZING...' : 'CREATE IDENTITY'}
@@ -612,6 +652,36 @@ const Auth = ({ onLogin }) => {
           text-align: center;
           border-top: 1px solid rgba(0,0,0,0.03);
           padding-top: 1.5rem;
+        }
+
+        .password-input-wrapper {
+          position: relative;
+          width: 100%;
+        }
+
+        .password-toggle-btn {
+          position: absolute;
+          right: 0;
+          top: 50%;
+          transform: translateY(-50%);
+          background: none;
+          border: none;
+          cursor: pointer;
+          color: #999;
+          padding: 0.5rem;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: color 0.3s;
+          outline: none;
+        }
+
+        .password-toggle-btn:hover {
+          color: #8c6239;
+        }
+
+        .input-group input.password-input {
+          padding-right: 2.5rem;
         }
 
         @media (max-width: 1024px) {
