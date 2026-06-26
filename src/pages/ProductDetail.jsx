@@ -549,14 +549,6 @@ const ProductDetail = ({ profile }) => {
                   </button>
                 </>
               )}
-              <button 
-                className="btn-add-wishlist" 
-                onClick={handleAddToWishlist}
-                disabled={actionLoading}
-              >
-                <i className="ph ph-heart"></i> CURATE DESIGN
-              </button>
-
               {/* Ring Size Guide trigger — only for RINGS */}
               {product.category === 'RINGS' && (
                 <button
