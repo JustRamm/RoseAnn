@@ -377,6 +377,18 @@
    3. Breakpoint: Mobile Phones (Max-Width: 480px)
    ========================================================================== */
 @media (max-width: 480px) {
+  /* Global containers spacing to utilize full screen space */
+  .app-container {
+    padding: 0 !important;
+  }
+  .header {
+    padding: 0.8rem 1rem !important;
+  }
+  .collections-page {
+    padding: 1rem 0.5rem 2rem !important;
+    gap: 1.5rem !important;
+  }
+
   /* Auth User state display hides labels on mobile */
   .auth-label {
     display: none !important;
@@ -409,28 +421,84 @@
   }
 
   /* Collections & Wishlist Card Grids */
-  .product-grid,
+  .product-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 1rem 0.6rem !important;
+    padding: 0 !important;
+  }
   .wishlist-grid {
     grid-template-columns: 1fr !important;
     padding: 0 !important;
   }
-  .product-card img,
+
+  /* Product Card Styling on Mobile - Boxed card with border and background */
+  .product-card {
+    background-color: #ffffff !important;
+    border: 1px solid rgba(0, 0, 0, 0.08) !important;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03) !important;
+    padding: 0.5rem !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.6rem !important;
+    height: 100% !important;
+    border-radius: 2px !important;
+  }
+  
+  .product-image-wrapper {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
+  }
+
+  .product-card img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+
   .collection-card img,
   .wishlist-card img {
     height: 250px !important;
   }
 
+  /* Collections Card Typography adjustments for 2-column layout */
+  .product-header h3 {
+    font-size: 0.85rem !important;
+    line-height: 1.2 !important;
+  }
+  .price-label {
+    font-size: 0.7rem !important;
+  }
+  .product-specs {
+    font-size: 0.5rem !important;
+    margin-bottom: 0.4rem !important;
+  }
+
   /* Collections Product Actions Button Group Stacking */
   .product-actions-btn-group {
-    flex-direction: column !important;
-    gap: 0.5rem !important;
+    flex-direction: row !important;
+    gap: 0.3rem !important;
+    margin-top: auto !important; /* Push buttons to the bottom of the card */
   }
   .add-cart-btn {
-    width: 100% !important;
+    flex: 1 !important;
+    padding: 0.5rem 0.2rem !important;
+    font-size: 0.52rem !important;
+    letter-spacing: 0.02em !important;
+    white-space: nowrap !important;
+    height: 32px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
   .add-wishlist-btn {
-    width: 100% !important;
-    height: 40px !important;
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 0.85rem !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
   }
 
   /* Product details actions button layout stacking */
