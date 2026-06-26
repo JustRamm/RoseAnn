@@ -638,12 +638,12 @@
     gap: 0.8rem !important;
   }
   .side-item {
-    padding: 0.8rem !important;
+    padding: 0.5rem !important;
     min-height: 100px !important;
   }
   .side-item img {
-    height: 70px !important;
-    max-width: 90% !important;
+    height: 100px !important;
+    max-width: 95% !important;
   }
   .item-name {
     bottom: 0.6rem !important;
