@@ -57,6 +57,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [allWishlistData, setAllWishlistData] = useState([]); // Admin analytics: wishlisted items
   const [analyticsTimeframe, setAnalyticsTimeframe] = useState('total');
   const [productReviews, setProductReviews] = useState([]);
+  const [issueReplies, setIssueReplies] = useState({});
 
   // Expanded card trackers
   const [expandedOrderId, setExpandedOrderId] = useState(null);
@@ -220,6 +221,14 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           .order('created_at', { ascending: false });
 
         setNotifications(notifs || []);
+
+        // Client: Load customer reported issues
+        const { data: clientIssues } = await supabase
+          .from('issues')
+          .select('*, product:products(*)')
+          .eq('user_id', session.user.id)
+          .order('created_at', { ascending: false });
+        setIssues(clientIssues || []);
       }
     } catch (err) {
       console.error('Error fetching dashboard datasets:', err.message);
@@ -638,6 +647,53 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       setIssues(prev => prev.map(i => i.id === issueId ? { ...i, status: newStatus } : i));
     } catch (err) {
       console.error(err.message);
+    }
+  };
+
+  const handleUpdateIssueCommentState = (issueId, text) => {
+    setIssueReplies(prev => ({ ...prev, [issueId]: text }));
+  };
+
+  const handleSendIssueResponse = async (issue, replyText) => {
+    if (!replyText || replyText.trim() === '') {
+      alert('Please enter a response message.');
+      return;
+    }
+    try {
+      // 1. Update issue comment in database
+      const { error } = await supabase
+        .from('issues')
+        .update({ admin_comment: replyText.trim() })
+        .eq('id', issue.id);
+
+      if (error) throw error;
+
+      // 2. Dispatch notification to client
+      const { error: notifError } = await supabase
+        .from('notifications')
+        .insert({
+          user_id: issue.user_id,
+          title: 'Support Ticket Response',
+          message: `Regarding issue "REF-${issue.id.substring(0,8).toUpperCase()}": ${replyText.trim()}`,
+          type: 'standard'
+        });
+
+      if (notifError) throw notifError;
+
+      // 3. Update local state
+      setIssues(prev => prev.map(i => i.id === issue.id ? { ...i, admin_comment: replyText.trim() } : i));
+      
+      // Clear reply state
+      setIssueReplies(prev => {
+        const next = { ...prev };
+        delete next[issue.id];
+        return next;
+      });
+
+      alert('Administrative response sent successfully to the client.');
+    } catch (err) {
+      console.error('Error sending issue response:', err.message);
+      alert('Failed to send response: ' + err.message);
     }
   };
 
@@ -1579,31 +1635,79 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         <p className="no-data">No reported issues currently open.</p>
       ) : (
         <div className="issues-list">
-          {issues.map((issue) => (
-            <div key={issue.id} className={`issue-card ${issue.status}`}>
-              <header className="issue-card-header">
-                <div>
-                  <span className="issue-status-badge">{issue.status}</span>
-                  <h4>{issue.title}</h4>
+          {issues.map((issue) => {
+            const activeReplyText = issueReplies[issue.id] !== undefined ? issueReplies[issue.id] : (issue.admin_comment || '');
+            return (
+              <div key={issue.id} className={`issue-card ${issue.status}`} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', border: '1px solid rgba(0,0,0,0.08)', padding: '1.5rem', background: '#fff', marginBottom: '1.5rem' }}>
+                <header className="issue-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid rgba(0,0,0,0.04)', paddingBottom: '0.8rem' }}>
+                  <div>
+                    <span className="issue-status-badge">{issue.status}</span>
+                    <h4 style={{ margin: '0.4rem 0 0 0', fontSize: '1rem', fontWeight: '600' }}>{issue.title}</h4>
+                  </div>
+                  <div className="issue-actions">
+                    <select 
+                      value={issue.status} 
+                      onChange={(e) => handleIssueStatusChange(issue.id, e.target.value)}
+                      style={{ padding: '0.3rem 0.6rem', fontSize: '0.75rem', fontFamily: 'var(--font-sans)', border: '1px solid rgba(0,0,0,0.15)', background: '#fff' }}
+                    >
+                      <option value="open">Open</option>
+                      <option value="in_progress">In Progress</option>
+                      <option value="resolved">Resolved</option>
+                    </select>
+                  </div>
+                </header>
+                <p className="issue-description" style={{ fontSize: '0.85rem', color: '#444', lineHeight: '1.6', margin: '0.5rem 0' }}>"{issue.description}"</p>
+                
+                {/* ADMINISTRATIVE RESPONSE INPUT & LOG */}
+                <div className="admin-reply-box" style={{ background: '#faf9f6', padding: '1rem', border: '1px dashed rgba(140, 98, 57, 0.2)', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                  <label style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.08em', color: '#8c6239' }}>
+                    OFFICIAL ATELIER RESPONSE
+                  </label>
+                  <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'flex-start' }}>
+                    <textarea
+                      placeholder="Write response message..."
+                      value={activeReplyText}
+                      onChange={(e) => handleUpdateIssueCommentState(issue.id, e.target.value)}
+                      style={{
+                        flex: 1,
+                        border: '1px solid rgba(0,0,0,0.1)',
+                        padding: '0.5rem 0.75rem',
+                        fontSize: '0.8rem',
+                        minHeight: '50px',
+                        fontFamily: 'var(--font-sans)',
+                        resize: 'vertical',
+                        background: '#fff',
+                        outline: 'none'
+                      }}
+                    />
+                    <button
+                      onClick={() => handleSendIssueResponse(issue, activeReplyText)}
+                      style={{
+                        background: 'var(--text-dark)',
+                        color: 'white',
+                        border: 'none',
+                        padding: '0.6rem 1rem',
+                        fontSize: '0.65rem',
+                        fontWeight: '700',
+                        letterSpacing: '0.1em',
+                        cursor: 'pointer',
+                        transition: 'background 0.3s'
+                      }}
+                      onMouseEnter={(e) => e.target.style.background = 'var(--accent-color)'}
+                      onMouseLeave={(e) => e.target.style.background = 'var(--text-dark)'}
+                    >
+                      SEND
+                    </button>
+                  </div>
                 </div>
-                <div className="issue-actions">
-                  <select 
-                    value={issue.status} 
-                    onChange={(e) => handleIssueStatusChange(issue.id, e.target.value)}
-                  >
-                    <option value="open">Open</option>
-                    <option value="in_progress">In Progress</option>
-                    <option value="resolved">Resolved</option>
-                  </select>
-                </div>
-              </header>
-              <p className="issue-description">"{issue.description}"</p>
-              <footer className="issue-card-footer">
-                <span>Client: {issue.profile?.email}</span>
-                <span>Report Reference: {issue.id.substring(0,8).toUpperCase()}</span>
-              </footer>
-            </div>
-          ))}
+
+                <footer className="issue-card-footer" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: '#999', marginTop: '0.5rem', borderTop: '1px solid rgba(0,0,0,0.03)', paddingTop: '0.8rem' }}>
+                  <span>Client: {issue.profile?.email}</span>
+                  <span>Report Reference: {issue.id.substring(0,8).toUpperCase()}</span>
+                </footer>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
@@ -2376,6 +2480,40 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                             ))}
                           </div>
                         )}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* REPORTED ISSUES & TECHNICAL DIAGNOSTICS */}
+          <section className="dossier-section animate-fade">
+            <div className="section-header">
+              <h2 className="section-title">Reported Design Issues</h2>
+            </div>
+            {issues.length === 0 ? (
+              <p className="no-orders-msg" style={{ marginBottom: '2.5rem' }}>No issues currently reported.</p>
+            ) : (
+              <div className="client-issues-list" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginBottom: '4rem' }}>
+                {issues.map((issue) => (
+                  <div key={issue.id} className={`issue-card ${issue.status}`} style={{ border: '1px solid rgba(0,0,0,0.05)', padding: '1.5rem', background: '#fff', position: 'relative' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                      <span className="order-hash" style={{ fontWeight: '700' }}>REF-{issue.id.substring(0,8).toUpperCase()}</span>
+                      <span className={`status-pill ${issue.status}`} style={{ textTransform: 'uppercase', fontSize: '0.6rem', fontWeight: '700', padding: '0.3rem 0.6rem', border: '1px solid currentColor' }}>
+                        {issue.status}
+                      </span>
+                    </div>
+                    <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.9rem', fontWeight: '600' }}>{issue.title}</h4>
+                    <p style={{ margin: '0 0 1rem 0', fontSize: '0.8rem', color: '#666', lineHeight: '1.6' }}>"{issue.description}"</p>
+                    
+                    {issue.admin_comment && (
+                      <div className="admin-resolution-box" style={{ background: '#faf9f6', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '1rem', marginTop: '1rem', fontSize: '0.75rem' }}>
+                        <strong style={{ display: 'block', color: '#8c6239', marginBottom: '0.25rem', letterSpacing: '0.05em', fontSize: '0.6rem' }}>
+                          OFFICIAL RESPONSE FROM ATELIER
+                        </strong>
+                        <p style={{ margin: 0, fontStyle: 'italic', color: '#444' }}>"{issue.admin_comment}"</p>
                       </div>
                     )}
                   </div>
