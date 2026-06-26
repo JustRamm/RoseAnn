@@ -17,6 +17,27 @@ const ProductDetail = ({ profile }) => {
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [actionLoading, setActionLoading] = useState(false);
   const [activeMediaUrl, setActiveMediaUrl] = useState('');
+  const [zoomStyle, setZoomStyle] = useState({ transformOrigin: 'center center', transform: 'scale(1)' });
+  const [is360Active, setIs360Active] = useState(false);
+  const [spinIndex, setSpinIndex] = useState(0);
+
+  const handleMouseMove = (e) => {
+    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - left) / width) * 100;
+    const y = ((e.clientY - top) / height) * 100;
+    setZoomStyle({
+      transformOrigin: `${x}% ${y}%`,
+      transform: 'scale(2.2)',
+      cursor: 'zoom-in'
+    });
+  };
+
+  const handleMouseLeave = () => {
+    setZoomStyle({
+      transformOrigin: 'center center',
+      transform: 'scale(1)'
+    });
+  };
 
   const [reviews, setReviews] = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
@@ -545,7 +566,46 @@ const ProductDetail = ({ profile }) => {
             <div className="frame-corner top-right"></div>
             <div className="frame-corner bottom-left"></div>
             <div className="frame-corner bottom-right"></div>
-            {isVideoUrl(activeMediaUrl) ? (
+            {is360Active ? (
+              <div style={{ width: '100%', height: '100%', position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fff' }}>
+                <img 
+                  src={((product.media || []).filter(url => !isVideoUrl(url)))[spinIndex] || product.image || '/diamond_ring_sketch.png'} 
+                  alt={`${product.name} - Interactive 360 rotation`} 
+                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                  onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} 
+                />
+                <div style={{ position: 'absolute', bottom: '15px', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem', zIndex: 10, background: 'rgba(255,255,255,0.85)', padding: '0.5rem 0', backdropFilter: 'blur(2px)' }}>
+                  <span style={{ fontSize: '0.55rem', fontWeight: '800', color: '#8c6239', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                    Drag Slider to Rotate 360°
+                  </span>
+                  <input 
+                    type="range" 
+                    min="0" 
+                    max={Math.max(0, (product.media || []).filter(url => !isVideoUrl(url)).length - 1)} 
+                    value={spinIndex} 
+                    onChange={(e) => setSpinIndex(parseInt(e.target.value))}
+                    style={{ width: '60%', accentColor: '#8c6239', cursor: 'ew-resize' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setIs360Active(false)}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#d9534f',
+                      fontSize: '0.6rem',
+                      fontWeight: '800',
+                      letterSpacing: '0.05em',
+                      cursor: 'pointer',
+                      marginTop: '0.2rem',
+                      textTransform: 'uppercase'
+                    }}
+                  >
+                    Exit 360°
+                  </button>
+                </div>
+              </div>
+            ) : isVideoUrl(activeMediaUrl) ? (
               <video 
                 src={activeMediaUrl} 
                 controls 
@@ -553,12 +613,58 @@ const ProductDetail = ({ profile }) => {
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
             ) : (
-              <img 
-                src={activeMediaUrl || product.image || '/diamond_ring_sketch.png'} 
-                alt={`${product.name} - Gothic Architectural Jewelry Design Blueprint`} 
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} 
-              />
+              <div 
+                style={{ width: '100%', height: '100%', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                onMouseMove={handleMouseMove}
+                onMouseLeave={handleMouseLeave}
+              >
+                <img 
+                  src={activeMediaUrl || product.image || '/diamond_ring_sketch.png'} 
+                  alt={`${product.name} - Gothic Architectural Jewelry Design Blueprint`} 
+                  style={{ 
+                    width: '100%', 
+                    height: '100%', 
+                    objectFit: 'cover',
+                    transition: 'transform 0.1s ease',
+                    ...zoomStyle
+                  }}
+                  onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} 
+                />
+              </div>
+            )}
+            
+            {!is360Active && (product.media || []).filter(url => !isVideoUrl(url)).length > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSpinIndex(0);
+                  setIs360Active(true);
+                }}
+                style={{
+                  position: 'absolute',
+                  bottom: '12px',
+                  right: '12px',
+                  background: 'rgba(255, 255, 255, 0.9)',
+                  backdropFilter: 'blur(4px)',
+                  border: '1px solid rgba(140, 98, 57, 0.4)',
+                  color: '#8c6239',
+                  padding: '0.4rem 0.8rem',
+                  fontSize: '0.6rem',
+                  fontWeight: '700',
+                  letterSpacing: '0.08em',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                  textTransform: 'uppercase',
+                  zIndex: 10,
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
+                  borderRadius: '20px'
+                }}
+              >
+                <i className="ph ph-arrows-clockwise" style={{ fontSize: '0.85rem' }}></i>
+                360° Spin
+              </button>
             )}
           </div>
           {product.media && product.media.length > 1 && (
@@ -616,6 +722,37 @@ const ProductDetail = ({ profile }) => {
           <div className="detail-specs-block">
             <h3>BLUEPRINT SCHEMATICS</h3>
             <p className="specs-text">{product.specs || '18K GOLD • EXCLUSIVE GEM GEOMETRY'}</p>
+          </div>
+
+          <div className="product-specifications-accordion" style={{ marginTop: '2rem', display: 'flex', flexDirection: 'column', gap: '0.8rem', borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '1.5rem' }}>
+            <div style={{ borderBottom: '1px solid rgba(0,0,0,0.08)', paddingBottom: '0.8rem' }}>
+              <div style={{ fontSize: '0.7rem', fontWeight: '800', color: '#8c6239', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.4rem' }}>
+                Material & Structural Properties
+              </div>
+              <div style={{ fontSize: '0.75rem', color: '#555', lineHeight: '1.6' }}>
+                <strong>Material:</strong> {product.material || 'Premium Gold/Platinum Settings'}<br/>
+                <strong>Weight:</strong> {product.weight || 'Approx. 5.5g'}<br/>
+                <strong>Dimensions:</strong> {product.dimensions || 'Custom engineered specs'}<br/>
+              </div>
+            </div>
+            
+            <div style={{ borderBottom: '1px solid rgba(0,0,0,0.08)', paddingBottom: '0.8rem' }}>
+              <div style={{ fontSize: '0.7rem', fontWeight: '800', color: '#8c6239', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.4rem' }}>
+                Gemstone Setting Details
+              </div>
+              <div style={{ fontSize: '0.75rem', color: '#555', lineHeight: '1.6' }}>
+                {product.stone_details || 'Natural VVS/VS diamonds set in master architect pattern.'}
+              </div>
+            </div>
+
+            <div style={{ borderBottom: '1px solid rgba(0,0,0,0.08)', paddingBottom: '0.8rem' }}>
+              <div style={{ fontSize: '0.7rem', fontWeight: '800', color: '#8c6239', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.4rem' }}>
+                Care & Maintenance
+              </div>
+              <div style={{ fontSize: '0.75rem', color: '#555', lineHeight: '1.6', fontStyle: 'italic' }}>
+                {product.care_instructions || 'Clean with a dry, soft polishing cloth. Keep away from chlorine, perfumes, and abrasive cosmetics.'}
+              </div>
+            </div>
           </div>
 
           {profile?.role === 'admin' ? (

@@ -87,3 +87,9 @@ BEGIN
 END $$;
 
 ALTER TABLE orders ADD CONSTRAINT orders_status_check CHECK (status IN ('placed', 'confirmed', 'shipped', 'delivered', 'cancelled', 'pending'));
+
+-- 8. Add specifications columns to products table if they don't exist
+ALTER TABLE products ADD COLUMN IF NOT EXISTS weight text;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS dimensions text;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS stone_details text;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS care_instructions text;

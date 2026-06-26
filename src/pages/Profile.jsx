@@ -77,6 +77,10 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [editPdtQuantity, setEditPdtQuantity] = useState('');
   const [editPdtFiles, setEditPdtFiles] = useState([]); // array of File objects (max 6 total with existing)
   const [existingMedia, setExistingMedia] = useState([]); // array of URLs already uploaded
+  const [editPdtWeight, setEditPdtWeight] = useState('');
+  const [editPdtDimensions, setEditPdtDimensions] = useState('');
+  const [editPdtStoneDetails, setEditPdtStoneDetails] = useState('');
+  const [editPdtCareInstructions, setEditPdtCareInstructions] = useState('');
 
   // Shipping Addresses State (Clients)
   const [shippingAddresses, setShippingAddresses] = useState([]);
@@ -125,6 +129,10 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [newPdtCategory, setNewPdtCategory] = useState('RINGS');
   const [newPdtQuantity, setNewPdtQuantity] = useState('');
   const [newPdtFiles, setNewPdtFiles] = useState([]); // array of File objects (max 6 total)
+  const [newPdtWeight, setNewPdtWeight] = useState('');
+  const [newPdtDimensions, setNewPdtDimensions] = useState('');
+  const [newPdtStoneDetails, setNewPdtStoneDetails] = useState('');
+  const [newPdtCareInstructions, setNewPdtCareInstructions] = useState('');
   const [uploadLoading, setUploadLoading] = useState(false);
 
   // Admin stock edit inline state
@@ -1267,7 +1275,11 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           material: newPdtMaterial,
           tags: newPdtTags.split(',').map(t => t.trim()).filter(Boolean),
           is_new_arrival: newPdtIsNewArrival,
-          is_best_seller: newPdtIsBestSeller
+          is_best_seller: newPdtIsBestSeller,
+          weight: newPdtWeight,
+          dimensions: newPdtDimensions,
+          stone_details: newPdtStoneDetails,
+          care_instructions: newPdtCareInstructions
         })
         .select()
         .single();
@@ -1295,6 +1307,10 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       setNewPdtTags('');
       setNewPdtIsNewArrival(false);
       setNewPdtIsBestSeller(false);
+      setNewPdtWeight('');
+      setNewPdtDimensions('');
+      setNewPdtStoneDetails('');
+      setNewPdtCareInstructions('');
       setNewPdtFiles([]);
       loadData(true);
       navigate('/profile?tab=products');
@@ -1434,6 +1450,10 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     setEditPdtTags(product.tags ? product.tags.join(', ') : '');
     setEditPdtIsNewArrival(product.is_new_arrival || false);
     setEditPdtIsBestSeller(product.is_best_seller || false);
+    setEditPdtWeight(product.weight || '');
+    setEditPdtDimensions(product.dimensions || '');
+    setEditPdtStoneDetails(product.stone_details || '');
+    setEditPdtCareInstructions(product.care_instructions || '');
   };
 
   // Admin Actions: Update product details
@@ -1487,7 +1507,11 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           material: editPdtMaterial,
           tags: editPdtTags.split(',').map(t => t.trim()).filter(Boolean),
           is_new_arrival: editPdtIsNewArrival,
-          is_best_seller: editPdtIsBestSeller
+          is_best_seller: editPdtIsBestSeller,
+          weight: editPdtWeight,
+          dimensions: editPdtDimensions,
+          stone_details: editPdtStoneDetails,
+          care_instructions: editPdtCareInstructions
         })
         .eq('id', editingProduct.id);
 
@@ -1957,6 +1981,47 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             <option value="BRACELETS">BRACELETS</option>
           </select>
         </div>
+
+        <div className="input-group">
+          <label>WEIGHT (e.g. 5.2g)</label>
+          <input 
+            type="text" 
+            value={newPdtWeight} 
+            onChange={(e) => setNewPdtWeight(e.target.value)} 
+            placeholder="e.g. 5.2g"
+          />
+        </div>
+
+        <div className="input-group">
+          <label>DIMENSIONS (e.g. Width: 4mm)</label>
+          <input 
+            type="text" 
+            value={newPdtDimensions} 
+            onChange={(e) => setNewPdtDimensions(e.target.value)} 
+            placeholder="e.g. 18mm diameter, 2mm band"
+          />
+        </div>
+
+        <div className="input-group">
+          <label>STONE DETAILS</label>
+          <input 
+            type="text" 
+            value={newPdtStoneDetails} 
+            onChange={(e) => setNewPdtStoneDetails(e.target.value)} 
+            placeholder="e.g. 1.2ct emerald-cut VVS1 diamond"
+          />
+        </div>
+
+        <div className="input-group full-width">
+          <label>CARE INSTRUCTIONS</label>
+          <textarea 
+            value={newPdtCareInstructions} 
+            onChange={(e) => setNewPdtCareInstructions(e.target.value)} 
+            placeholder="e.g. Clean with warm soapy water and a soft brush."
+            style={{ minHeight: '60px' }}
+          />
+        </div>
+
         <div className="input-group full-width">
           <label>DESIGN NARRATIVE DESCRIPTION</label>
           <textarea placeholder="Describe the structural and gothic parameters of this design..." value={newPdtDesc} onChange={(e) => setNewPdtDesc(e.target.value)} required />
@@ -2004,6 +2069,44 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                       )}
                     </div>
                     <span style={{ fontSize: '0.6rem', color: '#666', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '100%' }}>{file.name}</span>
+                    <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'center', marginTop: '0.2rem' }}>
+                      {index > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewPdtFiles(prev => {
+                              const next = [...prev];
+                              const temp = next[index];
+                              next[index] = next[index - 1];
+                              next[index - 1] = temp;
+                              return next;
+                            });
+                          }}
+                          style={{ border: '1px solid #8c6239', background: '#fff', color: '#8c6239', fontSize: '0.6rem', padding: '0.1rem 0.3rem', cursor: 'pointer' }}
+                          title="Move left"
+                        >
+                          ←
+                        </button>
+                      )}
+                      {index < newPdtFiles.length - 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewPdtFiles(prev => {
+                              const next = [...prev];
+                              const temp = next[index];
+                              next[index] = next[index + 1];
+                              next[index + 1] = temp;
+                              return next;
+                            });
+                          }}
+                          style={{ border: '1px solid #8c6239', background: '#fff', color: '#8c6239', fontSize: '0.6rem', padding: '0.1rem 0.3rem', cursor: 'pointer' }}
+                          title="Move right"
+                        >
+                          →
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -4012,6 +4115,46 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
               </div>
 
               <div className="input-group">
+                <label>WEIGHT (e.g. 5.2g)</label>
+                <input 
+                  type="text" 
+                  value={editPdtWeight} 
+                  onChange={(e) => setEditPdtWeight(e.target.value)} 
+                  placeholder="e.g. 5.2g"
+                />
+              </div>
+
+              <div className="input-group">
+                <label>DIMENSIONS (e.g. Width: 4mm)</label>
+                <input 
+                  type="text" 
+                  value={editPdtDimensions} 
+                  onChange={(e) => setEditPdtDimensions(e.target.value)} 
+                  placeholder="e.g. 18mm diameter, 2mm band"
+                />
+              </div>
+
+              <div className="input-group">
+                <label>STONE DETAILS</label>
+                <input 
+                  type="text" 
+                  value={editPdtStoneDetails} 
+                  onChange={(e) => setEditPdtStoneDetails(e.target.value)} 
+                  placeholder="e.g. 1.2ct emerald-cut VVS1 diamond"
+                />
+              </div>
+
+              <div className="input-group full-width">
+                <label>CARE INSTRUCTIONS</label>
+                <textarea 
+                  value={editPdtCareInstructions} 
+                  onChange={(e) => setEditPdtCareInstructions(e.target.value)} 
+                  placeholder="e.g. Clean with warm soapy water and a soft brush."
+                  style={{ minHeight: '60px' }}
+                />
+              </div>
+
+              <div className="input-group">
                 <label>DESIGN NARRATIVE DESCRIPTION</label>
                 <textarea 
                   value={editPdtDesc} 
@@ -4052,6 +4195,44 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                               )}
                             </div>
                             <span style={{ fontSize: '0.55rem', color: '#999', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '100%' }}>Saved File {index + 1}</span>
+                            <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'center', marginTop: '0.2rem' }}>
+                              {index > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setExistingMedia(prev => {
+                                      const next = [...prev];
+                                      const temp = next[index];
+                                      next[index] = next[index - 1];
+                                      next[index - 1] = temp;
+                                      return next;
+                                    });
+                                  }}
+                                  style={{ border: '1px solid #8c6239', background: '#fff', color: '#8c6239', fontSize: '0.6rem', padding: '0.1rem 0.3rem', cursor: 'pointer' }}
+                                  title="Move left"
+                                >
+                                  ←
+                                </button>
+                              )}
+                              {index < existingMedia.length - 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setExistingMedia(prev => {
+                                      const next = [...prev];
+                                      const temp = next[index];
+                                      next[index] = next[index + 1];
+                                      next[index + 1] = temp;
+                                      return next;
+                                    });
+                                  }}
+                                  style={{ border: '1px solid #8c6239', background: '#fff', color: '#8c6239', fontSize: '0.6rem', padding: '0.1rem 0.3rem', cursor: 'pointer' }}
+                                  title="Move right"
+                                >
+                                  →
+                                </button>
+                              )}
+                            </div>
                           </div>
                         );
                       })}
