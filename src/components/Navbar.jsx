@@ -68,6 +68,12 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
             <i className="ph ph-megaphone"></i> Broadcast
           </Link>
           <Link 
+            to="/profile?tab=reviews" 
+            className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'reviews' ? 'active' : ''}
+          >
+            <i className="ph ph-star"></i> Reviews
+          </Link>
+          <Link 
             to="/profile?tab=pricing" 
             className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'pricing' ? 'active' : ''}
           >

@@ -7,6 +7,7 @@ const Collections = ({ profile }) => {
   const navigate = useNavigate();
   const [activeCategory, setActiveCategory] = useState('ALL');
   const [products, setProducts] = useState([]);
+  const [ratings, setRatings] = useState({}); // { [product_id]: { avg_rating, review_count } }
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const cardsPerPage = 10;
@@ -30,14 +31,31 @@ const Collections = ({ profile }) => {
   const fetchProducts = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('products')
-        .select('*')
-        .not('seller_id', 'is', null)
-        .order('created_at', { ascending: false });
+      const [{ data, error }, { data: ratingSummary }] = await Promise.all([
+        supabase
+          .from('products')
+          .select('*')
+          .not('seller_id', 'is', null)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('product_rating_summary')
+          .select('product_id, avg_rating, review_count')
+      ]);
 
       if (error) throw error;
       setProducts(data || []);
+
+      // Map ratings by product_id for fast lookup
+      if (ratingSummary) {
+        const ratingMap = {};
+        ratingSummary.forEach(r => {
+          ratingMap[r.product_id] = {
+            avg: parseFloat(r.avg_rating),
+            count: parseInt(r.review_count)
+          };
+        });
+        setRatings(ratingMap);
+      }
     } catch (err) {
       console.error('Error fetching catalog products:', err.message);
     } finally {
@@ -173,6 +191,31 @@ const Collections = ({ profile }) => {
                   </div>
                   <p className="product-specs">{product.specs || product.description}</p>
                   
+                  {/* Star Rating Display */}
+                  {ratings[product.id] ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.8rem' }}>
+                      <div style={{ display: 'flex', gap: '0.1rem', color: '#8c6239' }}>
+                        {[1,2,3,4,5].map(star => (
+                          <i
+                            key={star}
+                            className={`ph-star ${star <= Math.round(ratings[product.id].avg) ? 'ph-fill' : 'ph'}`}
+                            style={{ fontSize: '0.7rem' }}
+                          ></i>
+                        ))}
+                      </div>
+                      <span style={{ fontSize: '0.6rem', color: '#8c6239', fontWeight: '700' }}>
+                        {ratings[product.id].avg.toFixed(1)}
+                      </span>
+                      <span style={{ fontSize: '0.55rem', color: '#aaa', letterSpacing: '0.05em' }}>
+                        ({ratings[product.id].count})
+                      </span>
+                    </div>
+                  ) : (
+                    <div style={{ marginBottom: '0.8rem', fontSize: '0.55rem', color: '#ccc', letterSpacing: '0.05em' }}>
+                      NO REVIEWS YET
+                    </div>
+                  )}
+
                   {profile?.role === 'admin' ? (
                     <div className="admin-pdt-preview-badge" style={{ fontSize: '0.7rem', color: '#8c6239', fontWeight: '700', letterSpacing: '0.1em', marginTop: '1rem', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '0.8rem', textAlign: 'center' }}>
                       ADMIN BLUEPRINT PREVIEW
@@ -188,6 +231,7 @@ const Collections = ({ profile }) => {
                     </div>
                   )}
                 </div>
+
               </div>
             ))
           ) : (

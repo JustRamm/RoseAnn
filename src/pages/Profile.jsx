@@ -70,6 +70,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [allWishlistData, setAllWishlistData] = useState([]); // Admin analytics: wishlisted items
   const [analyticsTimeframe, setAnalyticsTimeframe] = useState('total');
   const [productReviews, setProductReviews] = useState([]);
+  const [allReviews, setAllReviews] = useState([]); // Admin: all reviews across all products
   const [issueReplies, setIssueReplies] = useState({});
 
   // Expanded card trackers
@@ -201,6 +202,24 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             .select('*')
             .order('created_at', { ascending: false });
           setAdminProducts(pdts || []);
+        }
+
+        if (activeTab === 'reviews') {
+          // Admin: Load all reviews with product and user info
+          const { data: revs } = await supabase
+            .from('product_reviews')
+            .select(`
+              id,
+              rating,
+              comment,
+              created_at,
+              product_id,
+              user_id,
+              products(name, image),
+              profiles(name, avatar_url)
+            `)
+            .order('created_at', { ascending: false });
+          setAllReviews(revs || []);
         }
 
         if (activeTab === 'dashboard') {
@@ -2097,7 +2116,105 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     </div>
   );
 
+  // Admin Actions: Delete a review
+  const handleDeleteReview = async (reviewId, productName, reviewerName) => {
+    if (!confirm(`Delete review by ${reviewerName} for "${productName}"? This cannot be undone.`)) return;
+    try {
+      const { error } = await supabase
+        .from('product_reviews')
+        .delete()
+        .eq('id', reviewId);
+      if (error) throw error;
+      setAllReviews(prev => prev.filter(r => r.id !== reviewId));
+    } catch (err) {
+      console.error('Delete review failed:', err.message);
+      alert('Failed to delete review: ' + err.message);
+    }
+  };
+
+  const renderAdminReviews = () => (
+    <div className="admin-list-view animate-fade">
+      <div style={{ marginBottom: '2rem' }}>
+        <h3>Customer Reviews Moderation</h3>
+        <p className="no-data" style={{ fontStyle: 'normal', color: '#666', marginTop: '0.5rem' }}>
+          {allReviews.length} total review{allReviews.length !== 1 ? 's' : ''} across all products. Only verified purchasers can submit reviews.
+        </p>
+      </div>
+
+      {allReviews.length === 0 ? (
+        <p className="no-data">No reviews submitted yet.</p>
+      ) : (
+        <div className="data-table-wrapper">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Customer</th>
+                <th style={{ textAlign: 'center' }}>Rating</th>
+                <th>Comment</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {allReviews.map((rev) => (
+                <tr key={rev.id}>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                      <div style={{ width: '44px', height: '44px', overflow: 'hidden', background: '#faf9f6', border: '1px solid rgba(0,0,0,0.05)', flexShrink: 0 }}>
+                        <img src={rev.products?.image || '/diamond_ring_sketch.png'} alt={rev.products?.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                      </div>
+                      <span style={{ fontSize: '0.8rem', fontWeight: '600' }}>{rev.products?.name || 'Unknown Product'}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                      {rev.profiles?.avatar_url ? (
+                        <img src={rev.profiles.avatar_url} alt="" style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }} />
+                      ) : (
+                        <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#faf9f6', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(0,0,0,0.08)', color: '#8c6239', fontWeight: '700', fontSize: '0.7rem' }}>
+                          {(rev.profiles?.name || 'V').substring(0, 1).toUpperCase()}
+                        </div>
+                      )}
+                      <span style={{ fontSize: '0.8rem' }}>{rev.profiles?.name || 'Verified Purchaser'}</span>
+                    </div>
+                  </td>
+                  <td style={{ textAlign: 'center' }}>
+                    <div style={{ display: 'flex', gap: '0.1rem', color: '#8c6239', justifyContent: 'center' }}>
+                      {[1,2,3,4,5].map(star => (
+                        <i key={star} className={`ph-star ${star <= rev.rating ? 'ph-fill' : 'ph'}`} style={{ fontSize: '0.75rem' }}></i>
+                      ))}
+                    </div>
+                    <span style={{ fontSize: '0.65rem', color: '#8c6239', fontWeight: '700' }}>{rev.rating}/5</span>
+                  </td>
+                  <td>
+                    <p style={{ fontSize: '0.78rem', color: '#555', margin: 0, maxWidth: '280px', lineHeight: '1.5', fontStyle: 'italic' }}>
+                      "{rev.comment || 'No comment provided.'}"
+                    </p>
+                  </td>
+                  <td style={{ fontSize: '0.75rem', color: '#888', whiteSpace: 'nowrap' }}>
+                    {new Date(rev.created_at).toLocaleDateString()}
+                  </td>
+                  <td>
+                    <button
+                      className="cancel"
+                      style={{ background: 'rgba(217,83,79,0.08)', color: '#d9534f', fontSize: '0.65rem', padding: '0.4rem 0.8rem' }}
+                      onClick={() => handleDeleteReview(rev.id, rev.products?.name, rev.profiles?.name)}
+                    >
+                      DELETE
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+
   const renderAdminProducts = () => (
+
     <div className="admin-list-view animate-fade">
       <div className="section-header" style={{ border: 'none', padding: '0', marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1.5rem' }}>
         <div>
@@ -2862,8 +2979,10 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           {activeTab === 'custom_orders' && renderAdminCustomOrders()}
           {activeTab === 'issues' && renderAdminIssues()}
           {activeTab === 'broadcast' && renderAdminBroadcast()}
+          {activeTab === 'reviews' && renderAdminReviews()}
           {activeTab === 'pricing' && renderAdminPricing()}
         </main>
+
       ) : (
         renderClientLayout()
       )}

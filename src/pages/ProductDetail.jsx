@@ -49,6 +49,10 @@ const ProductDetail = ({ profile }) => {
       schemaScript.type = 'application/ld+json';
       document.head.appendChild(schemaScript);
     }
+    const avgRating = reviews.length > 0
+      ? (reviews.reduce((a, r) => a + r.rating, 0) / reviews.length).toFixed(1)
+      : null;
+
     const productSchema = {
       "@context": "https://schema.org/",
       "@type": "Product",
@@ -56,16 +60,42 @@ const ProductDetail = ({ profile }) => {
       "image": product.image ? [product.image] : [],
       "description": product.description,
       "sku": `RA-PROD-${product.id.substring(0,8).toUpperCase()}`,
+      "brand": { "@type": "Brand", "name": "Roseann Atelier" },
       "offers": {
         "@type": "Offer",
         "url": window.location.href,
         "priceCurrency": "INR",
         "price": product.price,
-        "availability": "https://schema.org/InStock",
+        "availability": product.stock_quantity === 0
+          ? "https://schema.org/OutOfStock"
+          : "https://schema.org/InStock",
         "itemCondition": "https://schema.org/NewCondition"
-      }
+      },
+      ...(avgRating && reviews.length > 0 ? {
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": avgRating,
+          "bestRating": "5",
+          "worstRating": "1",
+          "reviewCount": reviews.length
+        },
+        "review": reviews.slice(0, 5).map(rev => ({
+          "@type": "Review",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": rev.rating,
+            "bestRating": "5"
+          },
+          "author": {
+            "@type": "Person",
+            "name": rev.profiles?.name || "Verified Purchaser"
+          },
+          "reviewBody": rev.comment || ""
+        }))
+      } : {})
     };
     schemaScript.textContent = JSON.stringify(productSchema);
+
 
     return () => {
       document.title = "Roseann | Fine Architectural & Gothic Jewelry Atelier";
@@ -77,7 +107,8 @@ const ProductDetail = ({ profile }) => {
         existingScript.remove();
       }
     };
-  }, [product]);
+  }, [product, reviews]);
+
 
   useEffect(() => {
     if (profile?.id) {
