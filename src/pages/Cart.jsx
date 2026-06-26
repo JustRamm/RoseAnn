@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { useNavigate } from 'react-router-dom';
+import { playSuccessSound } from '../utils/audio';
 
 const Cart = () => {
   const [cartItems, setCartItems] = useState([]);
@@ -15,6 +16,14 @@ const Cart = () => {
   useEffect(() => {
     fetchCartItems();
     fetchSavedAddresses();
+  }, []);
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      fetchCartItems();
+    };
+    window.addEventListener('cart-updated', handleUpdate);
+    return () => window.removeEventListener('cart-updated', handleUpdate);
   }, []);
 
   const fetchSavedAddresses = async () => {
@@ -186,6 +195,7 @@ const Cart = () => {
 
       setCheckoutModal(false);
       setCartItems([]);
+      playSuccessSound();
       alert('Order placed successfully. Blueprints added to your Client Archive.');
       navigate('/profile');
     } catch (err) {

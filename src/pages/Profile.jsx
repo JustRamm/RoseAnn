@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import { playCancelSound, playNotificationSound } from '../utils/audio';
 
 const isVideoUrl = (url) => {
   if (!url) return false;
@@ -100,6 +101,28 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       loadData();
     }
   }, [session, activeTab]);
+
+  useEffect(() => {
+    if (activeTab === 'notifications') {
+      playNotificationSound();
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    const handleRefresh = () => {
+      if (session) {
+        loadData();
+      }
+    };
+    window.addEventListener('cart-updated', handleRefresh);
+    window.addEventListener('wishlist-updated', handleRefresh);
+    window.addEventListener('notifications-updated', handleRefresh);
+    return () => {
+      window.removeEventListener('cart-updated', handleRefresh);
+      window.removeEventListener('wishlist-updated', handleRefresh);
+      window.removeEventListener('notifications-updated', handleRefresh);
+    };
+  }, [session]);
 
   useEffect(() => {
     if (profile) {
@@ -460,6 +483,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         .eq('id', orderId);
       
       if (error) throw error;
+      playCancelSound();
       alert('Order has been cancelled.');
       loadData();
     } catch (err) {
@@ -477,6 +501,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         .eq('id', bookingId);
       
       if (error) throw error;
+      playCancelSound();
       alert('Bespoke custom order has been cancelled.');
       loadData();
     } catch (err) {
@@ -533,6 +558,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         });
       if (error) throw error;
 
+      playNotificationSound();
+
       setNotifications(prev => prev.map(n => {
         if (n.id === notif.id) {
           const reads = [...(n.notification_reads || []), { user_id: session.user.id }];
@@ -560,6 +587,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           .delete()
           .eq('id', notif.id);
       }
+      playNotificationSound();
       setNotifications(prev => prev.filter(n => n.id !== notif.id));
       window.dispatchEvent(new Event('notifications-updated'));
     } catch (err) {
@@ -599,6 +627,10 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           message: `Your custom order status has been updated to ${newStatus} by our Master Jeweler.`,
           type: 'standard'
         });
+
+      if (newStatus === 'cancelled' || newStatus === 'declined') {
+        playCancelSound();
+      }
     } catch (err) {
       console.error(err.message);
     }
@@ -697,6 +729,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         });
 
       if (notifError) throw notifError;
+
+      playNotificationSound();
 
       // 3. Update local state
       setIssues(prev => prev.map(i => i.id === issue.id ? { ...i, admin_comment: replyText.trim() } : i));

@@ -124,6 +124,19 @@ function AppContent() {
     return () => subscription.unsubscribe();
   }, []);
 
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
   useEffect(() => {
     const handleUpdate = () => {
       if (session?.user?.id) {
@@ -137,6 +150,40 @@ function AppContent() {
       window.removeEventListener('cart-updated', handleUpdate);
       window.removeEventListener('wishlist-updated', handleUpdate);
       window.removeEventListener('notifications-updated', handleUpdate);
+    };
+  }, [session]);
+
+  // Live Sync Interval (Every 30 seconds check for updates)
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    const interval = setInterval(() => {
+      fetchCounts(session.user.id);
+      window.dispatchEvent(new Event('notifications-updated'));
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [session]);
+
+  // Focus & Visibility Change Listeners
+  useEffect(() => {
+    const handleFocusRefresh = () => {
+      if (session?.user?.id) {
+        fetchCounts(session.user.id);
+        fetchProfile(session.user.id);
+        window.dispatchEvent(new Event('cart-updated'));
+        window.dispatchEvent(new Event('wishlist-updated'));
+        window.dispatchEvent(new Event('notifications-updated'));
+      }
+    };
+    window.addEventListener('focus', handleFocusRefresh);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        handleFocusRefresh();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('focus', handleFocusRefresh);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [session]);
 
@@ -195,6 +242,12 @@ function AppContent() {
 
   return (
     <div className={`app-container ${showAdminLayout ? 'admin-layout' : ''} animate-fade`}>
+      {!isOnline && (
+        <div className="offline-banner animate-fade">
+          <i className="ph ph-plugs"></i>
+          <span>YOU ARE CURRENTLY EXPLORING THE ARCHIVE OFFLINE. NETWORK CONNECTION REQUIRED FOR WORKSHOP ORDERS.</span>
+        </div>
+      )}
       <Navbar isLoggedIn={!!session} profile={profile} cartCount={cartCount} wishlistCount={wishlistCount} notificationCount={notificationCount} />
       
       <div className="main-content-layout">

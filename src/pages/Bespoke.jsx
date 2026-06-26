@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import Footer from '../components/Footer';
+import { playSuccessSound } from '../utils/audio';
 
 const Bespoke = ({ profile }) => {
   const [step, setStep] = useState('intake'); // 'intake' or 'process'
@@ -228,6 +229,7 @@ const Bespoke = ({ profile }) => {
  
       if (customOrderError) throw customOrderError;
  
+      playSuccessSound();
       setStep('success');
     } catch (err) {
       console.error('Error finalising bespoke item:', err.message);

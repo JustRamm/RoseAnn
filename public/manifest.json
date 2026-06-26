@@ -1,0 +1,21 @@
+{
+  "short_name": "Roseann",
+  "name": "Roseann Atelier",
+  "icons": [
+    {
+      "src": "/roseann_pwa_icon.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/roseann_pwa_icon.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#ffffff",
+  "theme_color": "#1a1a1a",
+  "display": "standalone",
+  "orientation": "any"
+}
