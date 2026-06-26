@@ -125,7 +125,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
  
         {/* Desktop-only Cart & User Icons */}
         {!isAdmin && (
-          <Link to="/cart" className="navbar-icon-link desktop-only" aria-label="Digital Blueprint Review Basket">
+          <Link to="/cart" className="navbar-icon-link" aria-label="Digital Blueprint Review Basket">
             <i className={`ph ph-shopping-bag ${location.pathname === '/cart' ? 'fill' : ''}`}></i>
             {cartCount > 0 && <span className="icon-badge">{cartCount}</span>}
           </Link>
@@ -231,30 +231,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
               }}>
                 HERITAGE
               </Link>
-              <Link to="/cart" className={location.pathname === '/cart' ? 'active' : ''} style={{
-                fontSize: '0.75rem',
-                fontWeight: '700',
-                letterSpacing: '0.15em',
-                color: '#1a1a1a',
-                textTransform: 'uppercase',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '0.5rem 0',
-                borderBottom: '1px solid rgba(0,0,0,0.03)'
-              }}>
-                <span>CART</span>
-                {cartCount > 0 && (
-                  <span className="cart-item-count-badge" style={{
-                    background: '#8c6239',
-                    color: '#fff',
-                    fontSize: '0.6rem',
-                    padding: '0.2rem 0.5rem',
-                    borderRadius: '50%',
-                    fontWeight: '700'
-                  }}>{cartCount}</span>
-                )}
-              </Link>
+
               {isLoggedIn ? (
                 <Link to="/profile" className={isProfileActive ? 'active' : ''} style={{
                   fontSize: '0.75rem',
