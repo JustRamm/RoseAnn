@@ -26,6 +26,50 @@ const ProductDetail = ({ profile }) => {
   const [submitLoading, setSubmitLoading] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
+  // Ring Size Guide
+  const [showSizeGuide, setShowSizeGuide] = useState(false);
+  const [diameterInput, setDiameterInput] = useState('');
+  const [matchedSize, setMatchedSize] = useState(null);
+
+  // Ring size data: [{ dia_mm, india, us, uk, eu }]
+  const ringSizeChart = [
+    { dia: 14.1, india: 1,  us: '1',    uk: 'B',  eu: 44 },
+    { dia: 14.5, india: 2,  us: '1.5',  uk: 'C',  eu: 45 },
+    { dia: 14.9, india: 3,  us: '2',    uk: 'D',  eu: 46 },
+    { dia: 15.3, india: 4,  us: '2.5',  uk: 'E',  eu: 47 },
+    { dia: 15.7, india: 5,  us: '3',    uk: 'F',  eu: 48 },
+    { dia: 16.1, india: 6,  us: '3.5',  uk: 'G',  eu: 49 },
+    { dia: 16.5, india: 7,  us: '4',    uk: 'H',  eu: 50 },
+    { dia: 16.9, india: 8,  us: '4.5',  uk: 'I',  eu: 51 },
+    { dia: 17.3, india: 9,  us: '5',    uk: 'J',  eu: 52 },
+    { dia: 17.7, india: 10, us: '5.5',  uk: 'K',  eu: 53 },
+    { dia: 18.1, india: 11, us: '6',    uk: 'L',  eu: 54 },
+    { dia: 18.5, india: 12, us: '6.5',  uk: 'M',  eu: 55 },
+    { dia: 18.9, india: 13, us: '7',    uk: 'N',  eu: 56 },
+    { dia: 19.4, india: 14, us: '7.5',  uk: 'O',  eu: 57 },
+    { dia: 19.8, india: 15, us: '8',    uk: 'P',  eu: 58 },
+    { dia: 20.2, india: 16, us: '8.5',  uk: 'Q',  eu: 59 },
+    { dia: 20.6, india: 17, us: '9',    uk: 'R',  eu: 60 },
+    { dia: 21.0, india: 18, us: '9.5',  uk: 'S',  eu: 61 },
+    { dia: 21.4, india: 19, us: '10',   uk: 'T',  eu: 62 },
+    { dia: 21.8, india: 20, us: '10.5', uk: 'U',  eu: 63 },
+    { dia: 22.2, india: 21, us: '11',   uk: 'V',  eu: 64 },
+    { dia: 22.6, india: 22, us: '11.5', uk: 'W',  eu: 65 },
+    { dia: 23.0, india: 23, us: '12',   uk: 'X',  eu: 66 },
+    { dia: 23.4, india: 24, us: '12.5', uk: 'Y',  eu: 67 },
+    { dia: 23.8, india: 25, us: '13',   uk: 'Z',  eu: 68 },
+  ];
+
+  const findSize = (mmStr) => {
+    const mm = parseFloat(mmStr);
+    if (isNaN(mm)) { setMatchedSize(null); return; }
+    let closest = ringSizeChart[0];
+    ringSizeChart.forEach(row => {
+      if (Math.abs(row.dia - mm) < Math.abs(closest.dia - mm)) closest = row;
+    });
+    setMatchedSize(closest);
+  };
+
   useEffect(() => {
     fetchProduct();
     fetchReviews();
@@ -231,6 +275,21 @@ const ProductDetail = ({ profile }) => {
       if (error) throw error;
       setProduct(data);
       setActiveMediaUrl(data.image || (data.media && data.media[0]) || '');
+
+      // Track recently viewed in localStorage (max 8 items)
+      try {
+        const key = 'ra_recently_viewed';
+        const prev = JSON.parse(localStorage.getItem(key) || '[]');
+        const deduped = prev.filter(p => p.id !== data.id);
+        const updated = [{
+          id: data.id,
+          name: data.name,
+          image: data.image,
+          price: data.price,
+          category: data.category
+        }, ...deduped].slice(0, 8);
+        localStorage.setItem(key, JSON.stringify(updated));
+      } catch (_) {}
     } catch (err) {
       console.error('Error fetching product details:', err.message);
     } finally {
@@ -479,6 +538,30 @@ const ProductDetail = ({ profile }) => {
               >
                 <i className="ph ph-heart"></i> CURATE DESIGN
               </button>
+
+              {/* Ring Size Guide trigger — only for RINGS */}
+              {product.category === 'RINGS' && (
+                <button
+                  onClick={() => setShowSizeGuide(true)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: '0.5rem 0',
+                    fontSize: '0.65rem',
+                    fontWeight: '700',
+                    letterSpacing: '0.15em',
+                    color: '#8c6239',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    textDecoration: 'underline',
+                    textUnderlineOffset: '3px'
+                  }}
+                >
+                  <i className="ph ph-ruler"></i> FIND YOUR RING SIZE
+                </button>
+              )}
             </div>
           )}
 
@@ -1029,6 +1112,326 @@ const ProductDetail = ({ profile }) => {
           }
         }
       `}</style>
+
+      {/* RING SIZE GUIDE MODAL */}
+      {showSizeGuide && (
+        <div className="size-guide-overlay" onClick={() => setShowSizeGuide(false)}>
+          <div className="size-guide-modal" onClick={(e) => e.stopPropagation()}>
+            <button className="size-guide-close" onClick={() => setShowSizeGuide(false)}>
+              <i className="ph ph-x"></i>
+            </button>
+
+            <div className="size-guide-header">
+              <i className="ph ph-diamond" style={{ fontSize: '1.8rem', color: '#8c6239' }}></i>
+              <h2>Ring Size Guide</h2>
+              <p>Find your perfect fit using our architectural precision tools below.</p>
+            </div>
+
+            {/* SIZE CALCULATOR */}
+            <div className="size-calc-section">
+              <h3><i className="ph ph-calculator"></i> Diameter Calculator</h3>
+              <p>Measure the inner diameter of a ring that fits you and enter it below.</p>
+              <div className="calc-input-row">
+                <input
+                  type="number"
+                  step="0.1"
+                  min="13"
+                  max="25"
+                  placeholder="e.g. 17.3"
+                  value={diameterInput}
+                  onChange={(e) => { setDiameterInput(e.target.value); findSize(e.target.value); }}
+                />
+                <span className="unit-label">mm</span>
+              </div>
+              {matchedSize && (
+                <div className="calc-result">
+                  <div className="result-heading">YOUR ESTIMATED SIZE</div>
+                  <div className="result-grid">
+                    <div className="result-card highlight">
+                      <span className="result-label">INDIA</span>
+                      <span className="result-value">{matchedSize.india}</span>
+                    </div>
+                    <div className="result-card">
+                      <span className="result-label">US</span>
+                      <span className="result-value">{matchedSize.us}</span>
+                    </div>
+                    <div className="result-card">
+                      <span className="result-label">UK</span>
+                      <span className="result-value">{matchedSize.uk}</span>
+                    </div>
+                    <div className="result-card">
+                      <span className="result-label">EU</span>
+                      <span className="result-value">{matchedSize.eu}</span>
+                    </div>
+                  </div>
+                  <div className="result-note">
+                    Closest match: {matchedSize.dia} mm diameter
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* HOW TO MEASURE */}
+            <div className="size-how-section">
+              <h3><i className="ph ph-rulers"></i> How to Measure</h3>
+              <div className="measure-methods">
+                <div className="method-card">
+                  <div className="method-icon"><i className="ph ph-lasso"></i></div>
+                  <h4>String Method</h4>
+                  <ol>
+                    <li>Wrap a thin string around your finger.</li>
+                    <li>Mark where the string overlaps.</li>
+                    <li>Lay it flat and measure the length in mm.</li>
+                    <li>Divide by 3.14 to get diameter.</li>
+                    <li>Enter the diameter above.</li>
+                  </ol>
+                </div>
+                <div className="method-card">
+                  <div className="method-icon"><i className="ph ph-circle"></i></div>
+                  <h4>Existing Ring Method</h4>
+                  <ol>
+                    <li>Take a ring that fits your desired finger well.</li>
+                    <li>Place it flat on a ruler.</li>
+                    <li>Measure the inner diameter (edge to edge).</li>
+                    <li>Enter the measurement above.</li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+
+            {/* FULL SIZE CHART */}
+            <div className="size-chart-section">
+              <h3><i className="ph ph-table"></i> Complete Size Chart</h3>
+              <div className="chart-table-wrapper">
+                <table className="chart-table">
+                  <thead>
+                    <tr>
+                      <th>Diameter (mm)</th>
+                      <th>India</th>
+                      <th>US</th>
+                      <th>UK</th>
+                      <th>EU</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ringSizeChart.map((row) => (
+                      <tr key={row.india} className={matchedSize?.india === row.india ? 'row-highlight' : ''}>
+                        <td>{row.dia}</td>
+                        <td><strong>{row.india}</strong></td>
+                        <td>{row.us}</td>
+                        <td>{row.uk}</td>
+                        <td>{row.eu}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="size-guide-footer">
+              <i className="ph ph-info"></i>
+              <span>Sizes may vary slightly between manufacturers. For bespoke precision, visit our atelier for a professional measurement.</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <style>{`
+        /* RING SIZE GUIDE MODAL STYLES */
+        .size-guide-overlay {
+          position: fixed;
+          top: 0; left: 0; right: 0; bottom: 0;
+          background: rgba(0,0,0,0.55);
+          z-index: 9999;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 1.5rem;
+          animation: fadeIn 0.2s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .size-guide-modal {
+          background: #fff;
+          max-width: 680px;
+          width: 100%;
+          max-height: 88vh;
+          overflow-y: auto;
+          position: relative;
+          padding: 3rem 2.5rem;
+          display: flex;
+          flex-direction: column;
+          gap: 2.5rem;
+          animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .size-guide-close {
+          position: absolute;
+          top: 1.2rem; right: 1.2rem;
+          background: none; border: none;
+          font-size: 1.3rem; color: #999;
+          cursor: pointer; transition: color 0.2s;
+          z-index: 1;
+        }
+        .size-guide-close:hover { color: #1a1a1a; }
+
+        .size-guide-header {
+          text-align: center;
+          display: flex; flex-direction: column;
+          align-items: center; gap: 0.6rem;
+        }
+        .size-guide-header h2 {
+          font-family: var(--font-serif);
+          font-size: 2rem; font-weight: 400; margin: 0;
+        }
+        .size-guide-header p {
+          font-size: 0.78rem; color: #888; margin: 0;
+          letter-spacing: 0.03em;
+        }
+
+        .size-calc-section, .size-how-section, .size-chart-section {
+          border-top: 1px solid rgba(0,0,0,0.06);
+          padding-top: 2rem;
+        }
+        .size-calc-section h3, .size-how-section h3, .size-chart-section h3 {
+          font-size: 0.7rem; font-weight: 700;
+          letter-spacing: 0.15em; margin: 0 0 0.6rem 0;
+          display: flex; align-items: center; gap: 0.5rem;
+          color: #1a1a1a;
+        }
+        .size-calc-section h3 i, .size-how-section h3 i, .size-chart-section h3 i {
+          color: #8c6239; font-size: 0.9rem;
+        }
+        .size-calc-section > p, .size-how-section > p {
+          font-size: 0.75rem; color: #888; margin: 0 0 1.5rem 0;
+        }
+
+        .calc-input-row {
+          display: flex; align-items: center; gap: 0.8rem;
+          margin-bottom: 1.5rem;
+        }
+        .calc-input-row input {
+          flex: 1; padding: 0.9rem 1rem;
+          border: 1px solid #1a1a1a;
+          font-size: 1rem; font-family: var(--font-sans);
+          outline: none; background: #fff;
+          max-width: 200px;
+          transition: border-color 0.2s;
+        }
+        .calc-input-row input:focus { border-color: #8c6239; }
+        .unit-label {
+          font-size: 0.7rem; font-weight: 700;
+          letter-spacing: 0.1em; color: #999;
+        }
+
+        .calc-result {
+          background: #faf9f6;
+          border: 1px solid rgba(140,98,57,0.15);
+          padding: 1.5rem;
+          animation: fadeIn 0.3s ease;
+        }
+        .result-heading {
+          font-size: 0.6rem; font-weight: 700;
+          letter-spacing: 0.2em; color: #8c6239;
+          margin-bottom: 1rem;
+        }
+        .result-grid {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 0.8rem;
+          margin-bottom: 1rem;
+        }
+        .result-card {
+          text-align: center; padding: 1rem 0.5rem;
+          border: 1px solid rgba(0,0,0,0.06);
+          background: #fff;
+          display: flex; flex-direction: column; gap: 0.3rem;
+        }
+        .result-card.highlight {
+          border-color: #8c6239;
+          background: rgba(140,98,57,0.04);
+        }
+        .result-label {
+          font-size: 0.55rem; font-weight: 700;
+          letter-spacing: 0.15em; color: #999;
+        }
+        .result-value {
+          font-size: 1.5rem; font-weight: 300;
+          font-family: var(--font-serif); color: #1a1a1a;
+        }
+        .result-card.highlight .result-value { color: #8c6239; }
+        .result-note {
+          font-size: 0.65rem; color: #aaa;
+          text-align: center;
+        }
+
+        .measure-methods {
+          display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
+        }
+        .method-card {
+          padding: 1.5rem; border: 1px solid rgba(0,0,0,0.06);
+          background: #faf9f6;
+        }
+        .method-icon {
+          font-size: 1.5rem; color: #8c6239;
+          margin-bottom: 0.8rem;
+        }
+        .method-card h4 {
+          font-size: 0.7rem; font-weight: 700;
+          letter-spacing: 0.1em; margin: 0 0 1rem 0;
+        }
+        .method-card ol {
+          padding-left: 1.2rem; margin: 0;
+          display: flex; flex-direction: column; gap: 0.4rem;
+        }
+        .method-card li {
+          font-size: 0.72rem; color: #666; line-height: 1.5;
+        }
+
+        .chart-table-wrapper {
+          max-height: 300px; overflow-y: auto;
+          border: 1px solid rgba(0,0,0,0.06);
+        }
+        .chart-table {
+          width: 100%; border-collapse: collapse;
+          font-size: 0.75rem;
+        }
+        .chart-table thead { position: sticky; top: 0; z-index: 1; }
+        .chart-table th {
+          background: #1a1a1a; color: #fff;
+          padding: 0.7rem 1rem; text-align: center;
+          font-size: 0.6rem; font-weight: 700;
+          letter-spacing: 0.12em;
+        }
+        .chart-table td {
+          padding: 0.55rem 1rem; text-align: center;
+          border-bottom: 1px solid rgba(0,0,0,0.04);
+          color: #555;
+        }
+        .chart-table tbody tr:hover { background: rgba(140,98,57,0.04); }
+        .chart-table .row-highlight {
+          background: rgba(140,98,57,0.1) !important;
+        }
+        .chart-table .row-highlight td {
+          color: #8c6239; font-weight: 700;
+        }
+
+        .size-guide-footer {
+          display: flex; align-items: flex-start; gap: 0.6rem;
+          font-size: 0.65rem; color: #aaa; line-height: 1.5;
+          padding-top: 1rem; border-top: 1px solid rgba(0,0,0,0.05);
+        }
+        .size-guide-footer i { font-size: 1rem; color: #8c6239; flex-shrink: 0; margin-top: 0.1rem; }
+
+        @media (max-width: 600px) {
+          .size-guide-modal { padding: 2rem 1.5rem; }
+          .result-grid { grid-template-columns: repeat(2, 1fr); }
+          .measure-methods { grid-template-columns: 1fr; }
+          .size-guide-header h2 { font-size: 1.5rem; }
+        }
+      `}</style>
+
     </div>
   );
 };

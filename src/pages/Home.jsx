@@ -6,10 +6,17 @@ import Footer from '../components/Footer';
 const Home = () => {
   const [sellerProducts, setSellerProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [recentlyViewed, setRecentlyViewed] = useState([]);
   const navigate = useNavigate();
 
   useEffect(() => {
     fetchSellerProducts();
+
+    // Load recently viewed from localStorage
+    try {
+      const stored = JSON.parse(localStorage.getItem('ra_recently_viewed') || '[]');
+      setRecentlyViewed(stored);
+    } catch (_) {}
   }, []);
 
   useEffect(() => {
@@ -174,6 +181,38 @@ const Home = () => {
             <Link to="/bespoke" className="btn btn-primary" style={{ padding: '1rem 2rem', textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: '0.8rem', fontWeight: '700' }}>
               BEGIN BESPOKE BLUEPRINT
             </Link>
+          </div>
+        </section>
+      )}
+
+      {/* Recently Viewed Section */}
+      {recentlyViewed.length > 0 && (
+        <section className="recently-viewed-section">
+          <div className="rv-header">
+            <div className="rv-header-left">
+              <span className="overline">YOUR JOURNEY</span>
+              <h2 className="rv-title">Recently Viewed</h2>
+            </div>
+            <button
+              className="rv-clear-btn"
+              onClick={() => { localStorage.removeItem('ra_recently_viewed'); setRecentlyViewed([]); }}
+            >
+              <i className="ph ph-trash"></i> CLEAR
+            </button>
+          </div>
+          <div className="rv-scroll-strip">
+            {recentlyViewed.map((item) => (
+              <div key={item.id} className="rv-card" onClick={() => navigate(`/product/${item.id}`)}>
+                <div className="rv-card-img">
+                  <img src={item.image} alt={item.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                </div>
+                <div className="rv-card-info">
+                  <span className="rv-category">{item.category}</span>
+                  <h4>{item.name}</h4>
+                  <span className="rv-price">₹{parseFloat(item.price || 0).toLocaleString('en-IN')}</span>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
       )}
@@ -447,6 +486,147 @@ const Home = () => {
           font-size: 0.9rem;
           font-weight: 400;
           color: #8c6239;
+        }
+
+        /* RECENTLY VIEWED */
+        .recently-viewed-section {
+          padding-left: 3rem;
+          padding-right: 3rem;
+        }
+
+        .rv-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-end;
+          margin-bottom: 2.5rem;
+        }
+
+        .rv-header-left {
+          display: flex;
+          flex-direction: column;
+          gap: 0.4rem;
+        }
+
+        .rv-title {
+          font-family: 'Playfair Display', serif;
+          font-size: 2.5rem;
+          font-weight: 400;
+          margin: 0;
+        }
+
+        .rv-clear-btn {
+          background: none;
+          border: 1px solid rgba(0,0,0,0.1);
+          padding: 0.6rem 1.2rem;
+          font-size: 0.6rem;
+          font-weight: 700;
+          letter-spacing: 0.12em;
+          color: #999;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          gap: 0.4rem;
+          transition: all 0.2s;
+        }
+        .rv-clear-btn:hover {
+          color: #d9534f;
+          border-color: rgba(217,83,79,0.3);
+        }
+
+        .rv-scroll-strip {
+          display: flex;
+          gap: 1.5rem;
+          overflow-x: auto;
+          padding-bottom: 1rem;
+          scroll-snap-type: x mandatory;
+          -webkit-overflow-scrolling: touch;
+        }
+        .rv-scroll-strip::-webkit-scrollbar {
+          height: 4px;
+        }
+        .rv-scroll-strip::-webkit-scrollbar-track {
+          background: rgba(0,0,0,0.03);
+        }
+        .rv-scroll-strip::-webkit-scrollbar-thumb {
+          background: #8c6239;
+          border-radius: 2px;
+        }
+
+        .rv-card {
+          flex: 0 0 200px;
+          scroll-snap-align: start;
+          cursor: pointer;
+          display: flex;
+          flex-direction: column;
+          gap: 0;
+          transition: transform 0.3s;
+        }
+        .rv-card:hover {
+          transform: translateY(-4px);
+        }
+
+        .rv-card-img {
+          width: 200px;
+          height: 220px;
+          overflow: hidden;
+          background: #faf9f6;
+          border: 1px solid rgba(0,0,0,0.04);
+        }
+        .rv-card-img img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          transition: transform 0.4s;
+        }
+        .rv-card:hover .rv-card-img img {
+          transform: scale(1.05);
+        }
+
+        .rv-card-info {
+          padding: 1rem 0.2rem;
+          display: flex;
+          flex-direction: column;
+          gap: 0.25rem;
+        }
+
+        .rv-category {
+          font-size: 0.5rem;
+          font-weight: 700;
+          letter-spacing: 0.15em;
+          color: #8c6239;
+        }
+
+        .rv-card-info h4 {
+          font-size: 0.85rem;
+          font-weight: 500;
+          margin: 0;
+          color: #1a1a1a;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .rv-price {
+          font-size: 0.78rem;
+          color: #8c6239;
+          font-weight: 400;
+        }
+
+        @media (max-width: 768px) {
+          .recently-viewed-section {
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+          }
+          .rv-title {
+            font-size: 1.8rem;
+          }
+          .rv-card {
+            flex: 0 0 160px;
+          }
+          .rv-card-img {
+            width: 160px;
+            height: 180px;
+          }
         }
 
 
