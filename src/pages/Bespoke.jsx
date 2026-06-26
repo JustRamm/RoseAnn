@@ -158,7 +158,7 @@ const Bespoke = ({ profile }) => {
           refUrls.push(data.publicUrl);
         }
       }
-      const firstImage = refUrls[0] || '/diamond_ring_sketch.png';
+      const firstImage = refUrls[0] || null;
 
       // 1. Create a dynamic product catalog row for the custom order
       const description = `Bespoke Design Commission: ${geometry} geometry resting on a ${foundation} core. Configured in ${template} template with ${metal} finish. Chosen size: ${size}. Chosen weight: ${metalWeight}g. Custom client parameters: "${narrative || 'None specified'}".`;
@@ -286,7 +286,7 @@ const Bespoke = ({ profile }) => {
           refUrls.push(data.publicUrl);
         }
       }
-      const firstImage = refUrls[0] || '/diamond_ring_sketch.png';
+      const firstImage = refUrls[0] || null;
 
       // 1. Save Customization specifications
       const { data: customization, error: customError } = await supabase
