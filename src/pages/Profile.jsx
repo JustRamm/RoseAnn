@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { playCancelSound, playNotificationSound } from '../utils/audio';
+import { ProfileSkeleton } from '../components/Skeleton';
 
 // Resolve the destination route for a notification
 const resolveNotifRoute = (n) => {
@@ -3386,10 +3387,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
 
       {loading ? (
-        <div className="loader-container">
-          <div className="spinner"></div>
-          <span className="load-tag">DECRYPTING DOSSIER DATA...</span>
-        </div>
+        <ProfileSkeleton />
       ) : isAdmin ? (
         <main className="admin-portal-tabs-container">
           {activeTab === 'dashboard' && renderAdminDashboard()}

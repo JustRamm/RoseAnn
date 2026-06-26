@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import { ProductCardSkeleton } from '../components/Skeleton';
 
 const Wishlist = () => {
   // SEO: private user-specific page — noindex
@@ -119,9 +120,10 @@ const Wishlist = () => {
       {/* Headings removed as requested */}
 
       {loading ? (
-        <div className="loader-container">
-          <div className="spinner"></div>
-          <span className="load-tag">LOADING CURATED BLUEPRINTS...</span>
+        <div className="archive-grid animate-fade">
+          {[1, 2, 3].map((i) => (
+            <ProductCardSkeleton key={i} />
+          ))}
         </div>
       ) : archiveItems.length === 0 ? (
         <div className="empty-wishlist-view animate-fade">

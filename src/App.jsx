@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from './supabaseClient';
+import ErrorBoundary from './components/ErrorBoundary';
 import Navbar from './components/Navbar';
 import SplashScreen from './components/SplashScreen';
 import Home from './pages/Home';
@@ -43,6 +44,7 @@ function App() {
 }
 
 function AppContent() {
+  const navigate = useNavigate();
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -50,6 +52,16 @@ function AppContent() {
   const [wishlistCount, setWishlistCount] = useState(0);
   const [notificationCount, setNotificationCount] = useState(0);
   const location = useLocation();
+
+  // Static routing parameter redirect handler
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const redirectPath = params.get('p');
+    if (redirectPath) {
+      const decodedPath = decodeURIComponent(redirectPath).replace(/~and~/g, '&');
+      navigate(decodedPath, { replace: true });
+    }
+  }, [location, navigate]);
 
   const fetchCounts = async (userId) => {
     if (!userId) {
@@ -265,7 +277,8 @@ function AppContent() {
       <Navbar isLoggedIn={!!session} profile={profile} cartCount={cartCount} wishlistCount={wishlistCount} notificationCount={notificationCount} />
       
       <div className="main-content-layout">
-        <Routes>
+        <ErrorBoundary>
+          <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/bespoke" element={<Bespoke profile={profile} />} />
           <Route path="/collections" element={<Collections profile={profile} />} />
@@ -289,6 +302,7 @@ function AppContent() {
           <Route path="/contact" element={<Contact />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </ErrorBoundary>
       </div>
       <CookieConsent />
       <InstallPrompt />

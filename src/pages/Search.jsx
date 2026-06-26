@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import Footer from '../components/Footer';
+import { ProductCardSkeleton } from '../components/Skeleton';
 
 const Search = ({ profile }) => {
   const navigate = useNavigate();
@@ -258,9 +259,10 @@ const Search = ({ profile }) => {
       </div>
 
       {loading ? (
-        <div className="loader-container">
-          <div className="spinner"></div>
-          <span className="load-tag">QUERYING DRAFTS...</span>
+        <div className="product-grid animate-fade" style={{ marginTop: '2rem' }}>
+          {[1, 2, 3].map((i) => (
+            <ProductCardSkeleton key={i} />
+          ))}
         </div>
       ) : (
         <div className="search-results-content">

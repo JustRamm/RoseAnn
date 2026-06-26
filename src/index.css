@@ -107,3 +107,25 @@ h1, h2, h3, h4, h5, h6 {
 .animate-fade {
   animation: fadeIn 0.8s ease forwards;
 }
+
+/* Skeleton Loader Base */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(140, 98, 57, 0.05) 25%,
+    rgba(140, 98, 57, 0.12) 37%,
+    rgba(140, 98, 57, 0.05) 63%
+  );
+  background-size: 400% 100%;
+  animation: skeleton-pulse 1.4s ease infinite;
+  border-radius: 2px;
+}
+
+@keyframes skeleton-pulse {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}

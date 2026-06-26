@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { useNavigate, Link } from 'react-router-dom';
 import { playSuccessSound } from '../utils/audio';
+import { CartItemSkeleton, Skeleton } from '../components/Skeleton';
 
 const Cart = () => {
   // SEO: private transactional page — noindex
@@ -325,10 +326,27 @@ const Cart = () => {
       </header>
 
       {loading ? (
-        <div className="loader-container">
-          <div className="spinner"></div>
-          <span className="load-tag">RETRIEVING BLUEPRINTS...</span>
-        </div>
+        <main className="cart-container animate-fade" style={{ pointerEvents: 'none' }}>
+          <div className="cart-items-section">
+            <CartItemSkeleton />
+            <CartItemSkeleton />
+          </div>
+          <aside className="cart-summary-sidebar">
+            <div className="summary-box">
+              <Skeleton width="60%" height="1.8rem" margin="0 0 2rem 0" />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}><Skeleton width="30%" /><Skeleton width="40%" /></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}><Skeleton width="40%" /><Skeleton width="30%" /></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}><Skeleton width="25%" /><Skeleton width="35%" /></div>
+              </div>
+              <div style={{ borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '1.5rem', marginBottom: '2rem' }}>
+                <Skeleton width="40%" height="0.8rem" margin="0 0 0.5rem 0" />
+                <Skeleton width="80%" height="2rem" />
+              </div>
+              <Skeleton width="100%" height="3.25rem" />
+            </div>
+          </aside>
+        </main>
       ) : cartItems.length === 0 ? (
         <div className="empty-cart-view animate-fade">
           <i className="ph ph-compass-draw"></i>

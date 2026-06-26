@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { motion, AnimatePresence } from 'framer-motion';
 import Footer from '../components/Footer';
+import { ProductCardSkeleton } from '../components/Skeleton';
 
 const Collections = ({ profile }) => {
   const navigate = useNavigate();
@@ -451,9 +452,10 @@ const Collections = ({ profile }) => {
       </AnimatePresence>
 
       {loading ? (
-        <div className="loader-container">
-          <div className="spinner"></div>
-          <span className="load-tag">LOADING DRAFTS...</span>
+        <div className="product-grid animate-fade" style={{ marginTop: '2rem' }}>
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <ProductCardSkeleton key={i} />
+          ))}
         </div>
       ) : (
         <div className="product-grid">

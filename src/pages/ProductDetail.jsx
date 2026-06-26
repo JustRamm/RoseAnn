@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import { ProductDetailSkeleton } from '../components/Skeleton';
 
 const isVideoUrl = (url) => {
   if (!url) return false;
@@ -456,14 +457,7 @@ const ProductDetail = ({ profile }) => {
   };
 
   if (loading) {
-    return (
-      <div className="product-detail-page loading">
-        <div className="loader-container">
-          <div className="spinner"></div>
-          <span className="load-tag">DECRYPTING DESIGN SCHEMATICS...</span>
-        </div>
-      </div>
-    );
+    return <ProductDetailSkeleton />;
   }
 
   if (!product) {
