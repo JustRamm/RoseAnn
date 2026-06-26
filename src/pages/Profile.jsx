@@ -147,6 +147,13 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [newPriceUnit, setNewPriceUnit] = useState('gram');
   const [priceAddLoading, setPriceAddLoading] = useState(false);
 
+  // Client account security states
+  const [newEmail, setNewEmail] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [emailLoading, setEmailLoading] = useState(false);
+  const [passwordLoading, setPasswordLoading] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
   useEffect(() => {
     if (session) {
       loadData();
@@ -442,6 +449,64 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       await onProfileUpdate(session.user.id);
     } catch (err) {
       console.error('Error saving preference setting:', err.message);
+    }
+  };
+
+  const handleChangeEmail = async (e) => {
+    e.preventDefault();
+    if (!newEmail.trim()) return;
+    try {
+      setEmailLoading(true);
+      const { error } = await supabase.auth.updateUser({ email: newEmail.trim() });
+      if (error) throw error;
+      alert('Email update request sent. Please check your new email address to confirm (if email verification is active in Supabase).');
+      setNewEmail('');
+    } catch (err) {
+      console.error('Email update failed:', err.message);
+      alert('Failed to update email: ' + err.message);
+    } finally {
+      setEmailLoading(false);
+    }
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (!newPassword.trim() || newPassword.length < 6) {
+      alert('Password must be at least 6 characters.');
+      return;
+    }
+    try {
+      setPasswordLoading(true);
+      const { error } = await supabase.auth.updateUser({ password: newPassword.trim() });
+      if (error) throw error;
+      alert('Secret security password updated successfully.');
+      setNewPassword('');
+    } catch (err) {
+      console.error('Password update failed:', err.message);
+      alert('Failed to update password: ' + err.message);
+    } finally {
+      setPasswordLoading(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    const confirmation = confirm('Are you absolutely sure you want to permanently delete your Atelier account and archive records? This action is irreversible!');
+    if (!confirmation) return;
+    
+    try {
+      setDeleteLoading(true);
+      const { error } = await supabase.rpc('delete_own_user');
+      if (error) throw error;
+      
+      // Sign out
+      await supabase.auth.signOut();
+      alert('Your Atelier identity and records have been deleted.');
+      navigate('/');
+    } catch (err) {
+      console.error('Account deletion failed:', err.message);
+      alert('Failed to delete account: ' + err.message);
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -2807,6 +2872,89 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                 </div>
               </div>
             )}
+          </section>
+
+          {/* DOSSIER SECURITY & ACCOUNT CONTROL */}
+          <section className="dossier-section animate-fade">
+            <div className="section-header">
+              <h2 className="section-title">Account Security & Settings</h2>
+            </div>
+            
+            <div className="info-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', marginBottom: '2.5rem' }}>
+              {/* CHANGE EMAIL */}
+              <form onSubmit={handleChangeEmail} style={{ border: '1px solid rgba(0,0,0,0.06)', padding: '2rem', background: '#faf9f6', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <h4 style={{ fontSize: '0.75rem', letterSpacing: '0.12em', fontWeight: '700', color: '#8c6239', margin: 0, textTransform: 'uppercase' }}>
+                  UPDATE EMAIL ADDRESS
+                </h4>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', width: '100%' }}>
+                  <label style={{ fontSize: '0.65rem', fontWeight: '700', color: '#888', letterSpacing: '0.05em' }}>NEW EMAIL ADDRESS</label>
+                  <input 
+                    type="email" 
+                    value={newEmail} 
+                    onChange={(e) => setNewEmail(e.target.value)} 
+                    placeholder="new.email@example.com" 
+                    required 
+                    style={{ width: '100%', padding: '0.8rem', fontSize: '0.8rem', border: '1px solid rgba(0,0,0,0.15)', background: '#fff', outline: 'none' }}
+                  />
+                </div>
+                <button type="submit" className="btn-save" style={{ alignSelf: 'flex-start', fontSize: '0.65rem', padding: '0.8rem 1.6rem', background: 'var(--text-dark)', color: '#fff', border: 'none', cursor: 'pointer', fontWeight: '700', letterSpacing: '0.1em' }} disabled={emailLoading}>
+                  {emailLoading ? 'UPDATING...' : 'UPDATE EMAIL'}
+                </button>
+              </form>
+
+              {/* CHANGE PASSWORD */}
+              <form onSubmit={handleChangePassword} style={{ border: '1px solid rgba(0,0,0,0.06)', padding: '2rem', background: '#faf9f6', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <h4 style={{ fontSize: '0.75rem', letterSpacing: '0.12em', fontWeight: '700', color: '#8c6239', margin: 0, textTransform: 'uppercase' }}>
+                  UPDATE PASSWORD
+                </h4>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', width: '100%' }}>
+                  <label style={{ fontSize: '0.65rem', fontWeight: '700', color: '#888', letterSpacing: '0.05em' }}>NEW PASSWORD</label>
+                  <input 
+                    type="password" 
+                    value={newPassword} 
+                    onChange={(e) => setNewPassword(e.target.value)} 
+                    placeholder="Min 6 characters" 
+                    required 
+                    style={{ width: '100%', padding: '0.8rem', fontSize: '0.8rem', border: '1px solid rgba(0,0,0,0.15)', background: '#fff', outline: 'none' }}
+                  />
+                </div>
+                <button type="submit" className="btn-save" style={{ alignSelf: 'flex-start', fontSize: '0.65rem', padding: '0.8rem 1.6rem', background: 'var(--text-dark)', color: '#fff', border: 'none', cursor: 'pointer', fontWeight: '700', letterSpacing: '0.1em' }} disabled={passwordLoading}>
+                  {passwordLoading ? 'UPDATING...' : 'UPDATE PASSWORD'}
+                </button>
+              </form>
+            </div>
+
+            {/* DELETE ACCOUNT */}
+            <div style={{ border: '1px solid rgba(217,83,79,0.15)', padding: '2rem', background: 'rgba(217,83,79,0.02)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.5rem', marginBottom: '4rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                <h4 style={{ fontSize: '0.8rem', letterSpacing: '0.05em', fontWeight: '700', color: '#d9534f', margin: 0, textTransform: 'uppercase' }}>
+                  PERMANENT DELETION OF IDENTITY
+                </h4>
+                <p style={{ margin: 0, fontSize: '0.75rem', color: '#777', lineHeight: '1.5' }}>
+                  Archiving your legal registration will delete all purchase records, customisation bookings, and reviews permanently.
+                </p>
+              </div>
+              <button 
+                type="button"
+                onClick={handleDeleteAccount}
+                style={{
+                  background: '#d9534f',
+                  color: '#fff',
+                  border: 'none',
+                  fontSize: '0.65rem',
+                  fontWeight: '700',
+                  letterSpacing: '0.1em',
+                  padding: '0.8rem 1.5rem',
+                  cursor: 'pointer',
+                  transition: 'background 0.3s'
+                }}
+                onMouseEnter={(e) => e.target.style.background = '#c9302c'}
+                onMouseLeave={(e) => e.target.style.background = '#d9534f'}
+                disabled={deleteLoading}
+              >
+                {deleteLoading ? 'TERMINATING ACCOUNT...' : 'TERMINATE ACCOUNT'}
+              </button>
+            </div>
           </section>
 
           {/* SECURED DESTINATIONS */}

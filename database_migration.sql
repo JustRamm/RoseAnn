@@ -64,3 +64,26 @@ WHERE
     status = 'approved'
 GROUP BY
     product_id;
+
+-- =========================================================================
+-- PART 3: USER IDENTITY CONTROL
+-- =========================================================================
+
+-- Security Definer Function: Safely deletes the calling user's account from auth.users
+CREATE OR REPLACE FUNCTION delete_own_user()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER -- Elevates permission to auth schema to bypass RLS limits on auth.users
+SET search_path = public
+AS $$
+BEGIN
+    -- Verify user is logged in
+    IF auth.uid() IS NULL THEN
+        RAISE EXCEPTION 'Not authenticated';
+    END IF;
+
+    -- Delete authenticated user from authentication table
+    DELETE FROM auth.users WHERE id = auth.uid();
+END;
+$$;
+
