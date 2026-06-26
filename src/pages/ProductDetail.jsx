@@ -26,6 +26,7 @@ const ProductDetail = ({ profile }) => {
   const [hoveredRating, setHoveredRating] = useState(0);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [reviewPhoto, setReviewPhoto] = useState(null);
 
   // Ring Size Guide
   const [showSizeGuide, setShowSizeGuide] = useState(false);
@@ -204,6 +205,9 @@ const ProductDetail = ({ profile }) => {
           id,
           rating,
           comment,
+          photo_url,
+          status,
+          admin_reply,
           created_at,
           user_id,
           profiles(
@@ -212,6 +216,7 @@ const ProductDetail = ({ profile }) => {
           )
         `)
         .eq('product_id', id)
+        .eq('status', 'approved')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -278,18 +283,40 @@ const ProductDetail = ({ profile }) => {
     }
     try {
       setSubmitLoading(true);
+
+      // Handle optional review photo upload to 'avatars' bucket
+      let photoUrl = null;
+      if (reviewPhoto) {
+        const fileExt = reviewPhoto.name.split('.').pop();
+        const fileName = `reviews/review_${profile.id}_${Date.now()}.${fileExt}`;
+        const { error: uploadError } = await supabase.storage
+          .from('avatars')
+          .upload(fileName, reviewPhoto);
+
+        if (uploadError) throw uploadError;
+
+        const { data } = supabase.storage
+          .from('avatars')
+          .getPublicUrl(fileName);
+
+        photoUrl = data.publicUrl;
+      }
+
       const { error } = await supabase
         .from('product_reviews')
         .insert({
           product_id: id,
           user_id: profile.id,
           rating: rating,
-          comment: comment.trim()
+          comment: comment.trim(),
+          photo_url: photoUrl,
+          status: 'pending' // Starts as pending moderation
         });
 
       if (error) throw error;
       setSubmitSuccess(true);
       setComment('');
+      setReviewPhoto(null);
       // Refresh reviews and eligibility
       await fetchReviews();
       await checkEligibility();
@@ -706,6 +733,21 @@ const ProductDetail = ({ profile }) => {
                       </div>
                     </div>
                     <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: '1.7', color: '#444' }}>{rev.comment || 'No comment provided.'}</p>
+                    
+                    {rev.photo_url && (
+                      <div style={{ marginTop: '1rem', maxWidth: '200px', border: '1px solid rgba(0,0,0,0.08)', overflow: 'hidden', backgroundColor: '#faf9f6' }}>
+                        <img src={rev.photo_url} alt="Review attachment" style={{ width: '100%', height: 'auto', display: 'block', objectFit: 'cover' }} />
+                      </div>
+                    )}
+
+                    {rev.admin_reply && (
+                      <div className="admin-reply-box" style={{ background: '#faf9f6', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '1.25rem', marginTop: '1.5rem', fontSize: '0.8rem' }}>
+                        <strong style={{ display: 'block', color: '#8c6239', marginBottom: '0.4rem', letterSpacing: '0.05em', fontSize: '0.65rem', fontWeight: '700' }}>
+                          RESPONSE FROM THE ATELIER
+                        </strong>
+                        <p style={{ margin: 0, fontStyle: 'italic', color: '#444', lineHeight: '1.6' }}>"{rev.admin_reply}"</p>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -752,7 +794,7 @@ const ProductDetail = ({ profile }) => {
                 <i className="ph ph-seal-check" style={{ fontSize: '2.5rem', color: '#8c6239' }}></i>
                 <h4 style={{ margin: 0, fontSize: '0.8rem', letterSpacing: '0.15em', fontWeight: '700', color: 'var(--text-dark)' }}>SUBMISSION SUCCESSFUL</h4>
                 <p style={{ margin: 0, fontSize: '0.75rem', lineHeight: '1.6', color: '#777' }}>
-                  Thank you! Your assessment has been integrated into the design registry catalog.
+                  Thank you! Your assessment has been submitted for artisan validation and will be visible once approved.
                 </p>
               </div>
             ) : (
@@ -804,6 +846,36 @@ const ProductDetail = ({ profile }) => {
                   ></textarea>
                 </div>
 
+                <div style={{ marginBottom: '1.5rem' }}>
+                  <label htmlFor="review-photo" style={{ display: 'block', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', marginBottom: '0.5rem', color: '#999' }}>
+                    ATTACH PHOTO (OPTIONAL)
+                  </label>
+                  <input
+                    id="review-photo"
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files[0]) {
+                        setReviewPhoto(e.target.files[0]);
+                      } else {
+                        setReviewPhoto(null);
+                      }
+                    }}
+                    style={{
+                      width: '100%',
+                      padding: '0.5rem 0',
+                      fontSize: '0.75rem',
+                      fontFamily: 'var(--font-sans)',
+                      outline: 'none'
+                    }}
+                  />
+                  {reviewPhoto && (
+                    <div style={{ fontSize: '0.65rem', color: 'var(--accent-color)', fontWeight: '600', marginTop: '0.3rem' }}>
+                      Selected: {reviewPhoto.name}
+                    </div>
+                  )}
+                </div>
+
                 <button 
                   type="submit"
                   disabled={submitLoading}
@@ -819,10 +891,10 @@ const ProductDetail = ({ profile }) => {
                     cursor: 'pointer',
                     transition: 'all 0.3s'
                   }}
-                  onMouseEnter={(e) => { e.target.style.background = 'var(--accent-color)'; e.target.style.borderColor = 'var(--accent-color)'; }}
-                  onMouseLeave={(e) => { e.target.style.background = 'var(--text-dark)'; e.target.style.borderColor = 'var(--text-dark)'; }}
+                  onMouseEnter={(e) => e.target.style.background = 'var(--accent-color)'}
+                  onMouseLeave={(e) => e.target.style.background = 'var(--text-dark)'}
                 >
-                  {submitLoading ? 'TRANSMITTING...' : 'REGISTER ASSESSMENT'}
+                  {submitLoading ? 'TRANSMITTING ARCHIVE...' : 'REGISTER ASSESSMENT'}
                 </button>
               </form>
             )}

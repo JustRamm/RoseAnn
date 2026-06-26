@@ -99,6 +99,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [analyticsTimeframe, setAnalyticsTimeframe] = useState('total');
   const [productReviews, setProductReviews] = useState([]);
   const [allReviews, setAllReviews] = useState([]); // Admin: all reviews across all products
+  const [reviewReplies, setReviewReplies] = useState({}); // Admin: review replies map { [reviewId]: text }
   const [issueReplies, setIssueReplies] = useState({});
 
   // Expanded card trackers
@@ -245,6 +246,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
               id,
               rating,
               comment,
+              photo_url,
+              status,
+              admin_reply,
               created_at,
               product_id,
               user_id,
@@ -253,6 +257,13 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             `)
             .order('created_at', { ascending: false });
           setAllReviews(revs || []);
+
+          // Populate replies map
+          const replies = {};
+          revs?.forEach(r => {
+            replies[r.id] = r.admin_reply || '';
+          });
+          setReviewReplies(replies);
         }
 
         if (activeTab === 'dashboard') {
@@ -2213,6 +2224,52 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     }
   };
 
+  const handleApproveReview = async (reviewId) => {
+    try {
+      const { error } = await supabase
+        .from('product_reviews')
+        .update({ status: 'approved' })
+        .eq('id', reviewId);
+      if (error) throw error;
+      setAllReviews(prev => prev.map(r => r.id === reviewId ? { ...r, status: 'approved' } : r));
+      alert('Review approved successfully.');
+    } catch (err) {
+      console.error('Approve review failed:', err.message);
+      alert('Failed to approve review: ' + err.message);
+    }
+  };
+
+  const handleRejectReview = async (reviewId) => {
+    try {
+      const { error } = await supabase
+        .from('product_reviews')
+        .update({ status: 'rejected' })
+        .eq('id', reviewId);
+      if (error) throw error;
+      setAllReviews(prev => prev.map(r => r.id === reviewId ? { ...r, status: 'rejected' } : r));
+      alert('Review rejected successfully.');
+    } catch (err) {
+      console.error('Reject review failed:', err.message);
+      alert('Failed to reject review: ' + err.message);
+    }
+  };
+
+  const handleSaveReply = async (reviewId) => {
+    const replyText = reviewReplies[reviewId] || '';
+    try {
+      const { error } = await supabase
+        .from('product_reviews')
+        .update({ admin_reply: replyText.trim() })
+        .eq('id', reviewId);
+      if (error) throw error;
+      setAllReviews(prev => prev.map(r => r.id === reviewId ? { ...r, admin_reply: replyText.trim() } : r));
+      alert('Reply saved successfully.');
+    } catch (err) {
+      console.error('Save reply failed:', err.message);
+      alert('Failed to save reply: ' + err.message);
+    }
+  };
+
   const renderAdminReviews = () => (
     <div className="admin-list-view animate-fade">
       <div style={{ marginBottom: '2rem' }}>
@@ -2229,11 +2286,11 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Product</th>
-                <th>Customer</th>
-                <th style={{ textAlign: 'center' }}>Rating</th>
-                <th>Comment</th>
-                <th>Date</th>
+                <th>Product & Customer</th>
+                <th>Rating & Date</th>
+                <th>Comment & Photo</th>
+                <th style={{ textAlign: 'center' }}>Status</th>
+                <th>Atelier Reply</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -2241,49 +2298,133 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
               {allReviews.map((rev) => (
                 <tr key={rev.id}>
                   <td>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                      <div style={{ width: '44px', height: '44px', overflow: 'hidden', background: '#faf9f6', border: '1px solid rgba(0,0,0,0.05)', flexShrink: 0 }}>
-                        <img src={rev.products?.image || '/diamond_ring_sketch.png'} alt={rev.products?.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+                        <div style={{ width: '40px', height: '40px', overflow: 'hidden', background: '#faf9f6', border: '1px solid rgba(0,0,0,0.05)', flexShrink: 0 }}>
+                          <img src={rev.products?.image || '/diamond_ring_sketch.png'} alt={rev.products?.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                          <span style={{ fontSize: '0.8rem', fontWeight: '600' }}>{rev.products?.name || 'Unknown Product'}</span>
+                          <span style={{ fontSize: '0.6rem', color: '#999' }}>ID: {rev.product_id?.substring(0,8)}...</span>
+                        </div>
                       </div>
-                      <span style={{ fontSize: '0.8rem', fontWeight: '600' }}>{rev.products?.name || 'Unknown Product'}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        {rev.profiles?.avatar_url ? (
+                          <img src={rev.profiles.avatar_url} alt="" style={{ width: '20px', height: '20px', borderRadius: '50%', objectFit: 'cover' }} />
+                        ) : (
+                          <div style={{ width: '20px', height: '20px', borderRadius: '50%', background: '#faf9f6', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(0,0,0,0.08)', color: '#8c6239', fontWeight: '700', fontSize: '0.55rem' }}>
+                            {(rev.profiles?.name || 'V').substring(0, 1).toUpperCase()}
+                          </div>
+                        )}
+                        <span style={{ fontSize: '0.75rem', color: '#555' }}>{rev.profiles?.name || 'Verified Customer'}</span>
+                      </div>
                     </div>
                   </td>
                   <td>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                      {rev.profiles?.avatar_url ? (
-                        <img src={rev.profiles.avatar_url} alt="" style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }} />
-                      ) : (
-                        <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#faf9f6', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(0,0,0,0.08)', color: '#8c6239', fontWeight: '700', fontSize: '0.7rem' }}>
-                          {(rev.profiles?.name || 'V').substring(0, 1).toUpperCase()}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                      <div style={{ display: 'flex', gap: '0.1rem', color: '#8c6239' }}>
+                        {[1,2,3,4,5].map(star => (
+                          <i key={star} className={`ph-star ${star <= rev.rating ? 'ph-fill' : 'ph'}`} style={{ fontSize: '0.75rem' }}></i>
+                        ))}
+                      </div>
+                      <span style={{ fontSize: '0.7rem', color: '#8c6239', fontWeight: '700' }}>{rev.rating} / 5</span>
+                      <span style={{ fontSize: '0.65rem', color: '#888' }}>{new Date(rev.created_at).toLocaleDateString()}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxWidth: '280px' }}>
+                      <p style={{ fontSize: '0.78rem', color: '#444', margin: 0, lineHeight: '1.5', fontStyle: 'italic' }}>
+                        "{rev.comment || 'No comment provided.'}"
+                      </p>
+                      {rev.photo_url && (
+                        <div style={{ width: '60px', height: '60px', border: '1px solid rgba(0,0,0,0.08)', overflow: 'hidden', cursor: 'pointer' }} onClick={() => window.open(rev.photo_url, '_blank')}>
+                          <img src={rev.photo_url} alt="Review attachment" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         </div>
                       )}
-                      <span style={{ fontSize: '0.8rem' }}>{rev.profiles?.name || 'Verified Purchaser'}</span>
                     </div>
                   </td>
                   <td style={{ textAlign: 'center' }}>
-                    <div style={{ display: 'flex', gap: '0.1rem', color: '#8c6239', justifyContent: 'center' }}>
-                      {[1,2,3,4,5].map(star => (
-                        <i key={star} className={`ph-star ${star <= rev.rating ? 'ph-fill' : 'ph'}`} style={{ fontSize: '0.75rem' }}></i>
-                      ))}
-                    </div>
-                    <span style={{ fontSize: '0.65rem', color: '#8c6239', fontWeight: '700' }}>{rev.rating}/5</span>
-                  </td>
-                  <td>
-                    <p style={{ fontSize: '0.78rem', color: '#555', margin: 0, maxWidth: '280px', lineHeight: '1.5', fontStyle: 'italic' }}>
-                      "{rev.comment || 'No comment provided.'}"
-                    </p>
-                  </td>
-                  <td style={{ fontSize: '0.75rem', color: '#888', whiteSpace: 'nowrap' }}>
-                    {new Date(rev.created_at).toLocaleDateString()}
-                  </td>
-                  <td>
-                    <button
-                      className="cancel"
-                      style={{ background: 'rgba(217,83,79,0.08)', color: '#d9534f', fontSize: '0.65rem', padding: '0.4rem 0.8rem' }}
-                      onClick={() => handleDeleteReview(rev.id, rev.products?.name, rev.profiles?.name)}
+                    <span 
+                      style={{
+                        display: 'inline-block',
+                        fontSize: '0.55rem',
+                        fontWeight: '700',
+                        letterSpacing: '0.08em',
+                        padding: '0.25rem 0.6rem',
+                        textTransform: 'uppercase',
+                        borderRadius: '2px',
+                        backgroundColor: rev.status === 'approved' ? 'rgba(76,175,80,0.1)' : rev.status === 'rejected' ? 'rgba(244,67,54,0.1)' : 'rgba(255,193,7,0.1)',
+                        color: rev.status === 'approved' ? '#4caf50' : rev.status === 'rejected' ? '#f44336' : '#ffc107',
+                        border: `1px solid ${rev.status === 'approved' ? '#4caf50' : rev.status === 'rejected' ? '#f44336' : '#ffc107'}`
+                      }}
                     >
-                      DELETE
-                    </button>
+                      {rev.status || 'PENDING'}
+                    </span>
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', minWidth: '200px' }}>
+                      <textarea
+                        value={reviewReplies[rev.id] ?? ''}
+                        onChange={(e) => setReviewReplies(prev => ({ ...prev, [rev.id]: e.target.value }))}
+                        placeholder="Type official atelier response..."
+                        rows={2}
+                        style={{
+                          width: '100%',
+                          padding: '0.4rem',
+                          fontSize: '0.75rem',
+                          fontFamily: 'var(--font-sans)',
+                          border: '1px solid rgba(0,0,0,0.12)',
+                          outline: 'none',
+                          resize: 'vertical'
+                        }}
+                      />
+                      <button
+                        onClick={() => handleSaveReply(rev.id)}
+                        style={{
+                          alignSelf: 'flex-start',
+                          fontSize: '0.55rem',
+                          fontWeight: '700',
+                          letterSpacing: '0.08em',
+                          background: 'none',
+                          border: '1px solid var(--accent-color)',
+                          color: 'var(--accent-color)',
+                          padding: '0.25rem 0.6rem',
+                          cursor: 'pointer',
+                          transition: 'all 0.3s'
+                        }}
+                        onMouseEnter={(e) => { e.target.style.backgroundColor = 'rgba(140, 98, 57, 0.05)'; }}
+                        onMouseLeave={(e) => { e.target.style.backgroundColor = 'transparent'; }}
+                      >
+                        SAVE REPLY
+                      </button>
+                    </div>
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                      {rev.status !== 'approved' && (
+                        <button
+                          style={{ background: 'rgba(76,175,80,0.08)', color: '#4caf50', border: '1px solid #4caf50', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.05em', padding: '0.35rem 0.7rem', cursor: 'pointer' }}
+                          onClick={() => handleApproveReview(rev.id)}
+                        >
+                          APPROVE
+                        </button>
+                      )}
+                      {rev.status !== 'rejected' && (
+                        <button
+                          style={{ background: 'rgba(244,67,54,0.08)', color: '#f44336', border: '1px solid #f44336', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.05em', padding: '0.35rem 0.7rem', cursor: 'pointer' }}
+                          onClick={() => handleRejectReview(rev.id)}
+                        >
+                          REJECT
+                        </button>
+                      )}
+                      <button
+                        className="cancel"
+                        style={{ background: 'rgba(0,0,0,0.02)', color: '#666', border: '1px solid rgba(0,0,0,0.1)', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.05em', padding: '0.35rem 0.7rem', cursor: 'pointer' }}
+                        onClick={() => handleDeleteReview(rev.id, rev.products?.name, rev.profiles?.name)}
+                      >
+                        DELETE
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
