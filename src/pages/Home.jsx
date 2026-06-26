@@ -85,7 +85,7 @@ const Home = () => {
           <h2 className="section-title">The Atelier Collection</h2>
           <div className="atelier-grid">
             <div className="atelier-main" onClick={() => navigate(`/product/${sellerProducts[0].id}`)} style={{ cursor: 'pointer' }}>
-              <img src={sellerProducts[0].image} alt={sellerProducts[0].name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+              <img src={sellerProducts[0].image || '/diamond_ring_sketch.png'} alt={sellerProducts[0].name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
               <div className="product-tag">
                 <span className="label">NEW ARRIVAL</span>
                 <span className="name">{sellerProducts[0].name}</span>
@@ -95,13 +95,13 @@ const Home = () => {
             <div className="atelier-side">
               {sellerProducts[1] && (
                 <div className="side-item" onClick={() => navigate(`/product/${sellerProducts[1].id}`)} style={{ cursor: 'pointer' }}>
-                  <img src={sellerProducts[1].image} alt={sellerProducts[1].name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                  <img src={sellerProducts[1].image || '/diamond_ring_sketch.png'} alt={sellerProducts[1].name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                   <div className="item-name">{sellerProducts[1].name}</div>
                 </div>
               )}
               {sellerProducts[2] && (
                 <div className="side-item" onClick={() => navigate(`/product/${sellerProducts[2].id}`)} style={{ cursor: 'pointer' }}>
-                  <img src={sellerProducts[2].image} alt={sellerProducts[2].name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                  <img src={sellerProducts[2].image || '/diamond_ring_sketch.png'} alt={sellerProducts[2].name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                   <div className="item-name">{sellerProducts[2].name}</div>
                 </div>
               )}
@@ -157,7 +157,7 @@ const Home = () => {
           <div className="series-grid">
             {signatureList.map((item, idx) => (
               <div key={idx} className="series-card" onClick={() => navigate(`/product/${item.id}`)} style={{ cursor: 'pointer' }}>
-                <img src={item.image} alt={item.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                <img src={item.image || '/diamond_ring_sketch.png'} alt={item.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                 <div className="card-info">
                   <h3>{item.name}</h3>
                   <p>{item.specs || item.description || 'Exclusive Seller Design'}</p>
@@ -204,7 +204,7 @@ const Home = () => {
             {recentlyViewed.map((item) => (
               <div key={item.id} className="rv-card" onClick={() => navigate(`/product/${item.id}`)}>
                 <div className="rv-card-img">
-                  <img src={item.image} alt={item.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                  <img src={item.image || '/diamond_ring_sketch.png'} alt={item.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                 </div>
                 <div className="rv-card-info">
                   <span className="rv-category">{item.category}</span>

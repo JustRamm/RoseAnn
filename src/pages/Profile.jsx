@@ -129,7 +129,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   useEffect(() => {
     const handleRefresh = () => {
       if (session) {
-        loadData();
+        loadData(true);
       }
     };
     window.addEventListener('cart-updated', handleRefresh);
@@ -150,8 +150,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     }
   }, [profile]);
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       if (isAdmin) {
         if (activeTab === 'dashboard' || activeTab === 'orders') {
@@ -196,10 +196,11 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         }
 
         if (activeTab === 'dashboard' || activeTab === 'products') {
-          // Admin: Load all catalog products
+          // Admin: Load all catalog products (excluding custom bespoke orders)
           const { data: pdts } = await supabase
             .from('products')
             .select('*')
+            .neq('stock_status', 'bespoke_only')
             .order('created_at', { ascending: false });
           setAdminProducts(pdts || []);
         }
@@ -292,7 +293,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     } catch (err) {
       console.error('Error fetching dashboard datasets:', err.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -503,7 +504,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       
       if (error) throw error;
       alert('Order shipping address updated.');
-      loadData();
+      loadData(true);
     } catch (err) {
       console.error('Error updating order address:', err.message);
       alert('Failed to update order address: ' + err.message);
@@ -521,7 +522,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       if (error) throw error;
       playCancelSound();
       alert('Order has been cancelled.');
-      loadData();
+      loadData(true);
     } catch (err) {
       console.error('Error cancelling order:', err.message);
       alert('Failed to cancel order: ' + err.message);
@@ -539,7 +540,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       if (error) throw error;
       playCancelSound();
       alert('Bespoke custom order has been cancelled.');
-      loadData();
+      loadData(true);
     } catch (err) {
       console.error('Error cancelling custom order:', err.message);
       alert('Failed to cancel custom order: ' + err.message);
@@ -850,7 +851,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
     setUploadLoading(true);
 
-    let imageUrl = '/diamond_ring_sketch.png'; // default fallback
+    let imageUrl = null; // no fallback image saved to backend
     let mediaUrls = [];
 
     try {
@@ -914,7 +915,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       setNewPdtSpecs('');
       setNewPdtQuantity('');
       setNewPdtFiles([]);
-      loadData();
+      loadData(true);
+      navigate('/profile?tab=products');
     } catch (err) {
       console.error('Upload failed:', err.message);
       alert('Product creation failed: ' + err.message);
@@ -1084,7 +1086,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       }
 
       const finalMedia = [...existingMedia, ...newlyUploadedUrls];
-      const imageUrl = finalMedia[0] || '/diamond_ring_sketch.png';
+      const imageUrl = finalMedia[0] || null;
 
       const { error } = await supabase
         .from('products')
@@ -1106,7 +1108,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       setEditingProduct(null);
       setEditPdtFiles([]);
       setExistingMedia([]);
-      loadData();
+      loadData(true);
     } catch (err) {
       console.error('Update failed:', err.message);
       alert('Product update failed: ' + err.message);
@@ -1126,7 +1128,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
       if (error) throw error;
       alert('Product deleted successfully.');
-      loadData();
+      loadData(true);
     } catch (err) {
       console.error('Delete failed:', err.message);
       alert('Product deletion failed: ' + err.message);
@@ -1654,7 +1656,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                         return (
                           <div key={item.id} className="order-detail-item" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '1rem' }}>
                             <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
-                              <img src={item.product?.image} alt={item.product?.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                              <img src={item.product?.image || '/diamond_ring_sketch.png'} alt={item.product?.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                               <div className="item-details" style={{ flex: 1 }}>
                                 <h4>{item.product?.name}</h4>
                                 <p>{item.product?.specs || 'Bespoke parameters'}</p>
@@ -2267,7 +2269,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
                       <div style={{ width: '60px', height: '60px', overflow: 'hidden', border: '1px solid rgba(0,0,0,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#faf9f6', flexShrink: 0 }}>
-                        <img src={pdt.image} alt={pdt.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                        <img src={pdt.image || '/diamond_ring_sketch.png'} alt={pdt.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                       </div>
                       <strong>{pdt.name}</strong>
                     </div>
@@ -2704,7 +2706,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                     <div className="order-products-listing">
                       {order.order_items?.map(item => (
                         <div key={item.id} className="order-product-row">
-                          <img src={item.product?.image} alt={item.product?.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                          <img src={item.product?.image || '/diamond_ring_sketch.png'} alt={item.product?.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                           <div className="pdt-specs-col">
                             <h4>{item.product?.name}</h4>
                             <p>{item.product?.specs || 'Bespoke Blueprint'}</p>
@@ -3205,7 +3207,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                 CANCEL
               </button>
               <button type="submit" className="btn-confirm" disabled={uploadLoading}>
-                {uploadLoading ? 'SAVING BLUEPRINT...' : 'UPDATE BLUEPRINT'}
+                {uploadLoading ? 'SAVING CHANGES...' : 'SAVE CHANGES'}
               </button>
             </footer>
           </form>
@@ -3220,6 +3222,106 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       )}
 
       <style>{`
+        /* Checkout Modal / Overlay styles for Product Editing & Issue reporting */
+        .checkout-overlay {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0, 0, 0, 0.4);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 200;
+          backdrop-filter: blur(5px);
+        }
+
+        .checkout-modal {
+          background: #fff;
+          max-width: 550px;
+          width: 95%;
+          padding: 3rem;
+          box-shadow: 0 40px 100px rgba(0,0,0,0.1);
+          border: 1px solid rgba(140, 98, 57, 0.1);
+          display: flex;
+          flex-direction: column;
+          gap: 2rem;
+        }
+
+        .modal-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border-bottom: 1px solid rgba(0,0,0,0.05);
+          padding-bottom: 1rem;
+        }
+
+        .modal-header h3 {
+          font-size: 1.8rem;
+          font-family: var(--font-serif);
+        }
+
+        .close-btn {
+          background: transparent;
+          border: none;
+          font-size: 1.25rem;
+          color: #999;
+          transition: color 0.3s;
+          cursor: pointer;
+        }
+
+        .close-btn:hover {
+          color: #1a1a1a;
+        }
+
+        .modal-body {
+          display: flex;
+          flex-direction: column;
+          gap: 1.5rem;
+          max-height: 70vh;
+          overflow-y: auto;
+        }
+
+        .modal-footer {
+          display: flex;
+          justify-content: flex-end;
+          gap: 1.5rem;
+          border-top: 1px solid rgba(0,0,0,0.05);
+          padding-top: 1.5rem;
+        }
+
+        .btn-cancel {
+          background: transparent;
+          border: none;
+          cursor: pointer;
+          font-size: 0.75rem;
+          letter-spacing: 0.1em;
+          color: #666;
+          font-weight: 700;
+        }
+
+        .btn-confirm {
+          background: #8c6239;
+          border: none;
+          color: #fff;
+          padding: 1rem 2rem;
+          font-size: 0.75rem;
+          letter-spacing: 0.1em;
+          font-weight: 700;
+          transition: all 0.3s;
+          cursor: pointer;
+        }
+
+        .btn-confirm:hover {
+          background: #734d2b;
+        }
+
+        .btn-confirm:disabled, .btn-cancel:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+
         .profile-page {
           position: relative;
           min-height: 100vh;

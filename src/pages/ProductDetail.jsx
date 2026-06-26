@@ -166,6 +166,12 @@ const ProductDetail = ({ profile }) => {
   const fetchReviews = async () => {
     try {
       setReviewsLoading(true);
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(id)) {
+        setReviews([]);
+        setReviewsLoading(false);
+        return;
+      }
       const { data, error } = await supabase
         .from('product_reviews')
         .select(`
@@ -194,6 +200,12 @@ const ProductDetail = ({ profile }) => {
   const checkEligibility = async () => {
     if (!profile?.id) return;
     try {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(id)) {
+        setIsEligible(false);
+        setHasReviewed(false);
+        return;
+      }
       // 1. Check if user already reviewed
       const { data: existingReview, error: rError } = await supabase
         .from('product_reviews')
@@ -266,6 +278,12 @@ const ProductDetail = ({ profile }) => {
   const fetchProduct = async () => {
     try {
       setLoading(true);
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(id)) {
+        setProduct(null);
+        setLoading(false);
+        return;
+      }
       const { data, error } = await supabase
         .from('products')
         .select('*')
@@ -431,7 +449,7 @@ const ProductDetail = ({ profile }) => {
               />
             ) : (
               <img 
-                src={activeMediaUrl || product.image} 
+                src={activeMediaUrl || product.image || '/diamond_ring_sketch.png'} 
                 alt={product.name} 
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} 

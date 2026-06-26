@@ -109,7 +109,7 @@ const Heritage = () => {
             showcaseProducts.map((pdt, index) => (
               <div key={pdt.id} className={`schema-card ${index === 1 ? 'center' : ''}`}>
                 <div className="schema-image">
-                  <img src={pdt.image} alt={pdt.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                  <img src={pdt.image || '/diamond_ring_sketch.png'} alt={pdt.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
                 </div>
                 <div className="schema-info">
                   <div className="schema-header">
