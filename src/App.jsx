@@ -15,6 +15,7 @@ import ProductDetail from './pages/ProductDetail';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import ReturnsPolicy from './pages/ReturnsPolicy';
 import TermsOfService from './pages/TermsOfService';
+import Search from './pages/Search';
 import CookieConsent from './components/CookieConsent';
 import InstallPrompt from './components/InstallPrompt';
 import './App.css';
@@ -269,6 +270,7 @@ function AppContent() {
           <Route path="/heritage" element={<Heritage />} />
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/cart" element={<Cart />} />
+          <Route path="/search" element={<Search profile={profile} />} />
           <Route path="/product/:id" element={<ProductDetail profile={profile} />} />
           <Route 
             path="/auth" 

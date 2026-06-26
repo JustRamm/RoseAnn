@@ -7,10 +7,129 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
   const location = useLocation();
   const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [allProducts, setAllProducts] = useState([]);
+  const [instantResults, setInstantResults] = useState([]);
+  const [recentSearches, setRecentSearches] = useState([]);
 
   useEffect(() => {
     setIsMenuOpen(false);
+    setIsSearchOpen(false);
   }, [location]);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsSearchOpen(false);
+        return;
+      }
+      const activeEl = document.activeElement;
+      const isInput = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable);
+      if (isInput) return;
+
+      if (e.key === '/') {
+        e.preventDefault();
+        setIsSearchOpen(true);
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('ra_recent_searches') || '[]');
+      setRecentSearches(saved);
+    } catch (_) {}
+  }, [isSearchOpen]);
+
+  useEffect(() => {
+    if (isSearchOpen) {
+      supabase.from('products')
+        .select('*')
+        .not('seller_id', 'is', null)
+        .order('created_at', { ascending: false })
+        .then(({ data }) => {
+          if (data) setAllProducts(data);
+        });
+    } else {
+      setSearchQuery('');
+      setInstantResults([]);
+    }
+  }, [isSearchOpen]);
+
+  useEffect(() => {
+    if (searchQuery.trim().length < 2) {
+      setInstantResults([]);
+      return;
+    }
+    const q = searchQuery.toLowerCase();
+    const filtered = allProducts.filter(p => {
+      const nameMatch = (p.name || '').toLowerCase().includes(q);
+      const catMatch = (p.category || '').toLowerCase().includes(q);
+      const matMatch = (p.material || '').toLowerCase().includes(q);
+      const descMatch = (p.description || '').toLowerCase().includes(q);
+      const specsMatch = (p.specs || '').toLowerCase().includes(q);
+      const tagsMatch = (p.tags || []).some(t => t.toLowerCase().includes(q));
+      
+      const priceNum = parseFloat(q.replace(/[^0-9]/g, ''));
+      const priceMatch = !isNaN(priceNum) && p.price <= priceNum;
+      
+      return nameMatch || catMatch || matMatch || descMatch || specsMatch || tagsMatch || priceMatch;
+    }).slice(0, 5);
+    setInstantResults(filtered);
+  }, [searchQuery, allProducts]);
+
+  const executeSearch = (queryText) => {
+    if (!queryText.trim()) return;
+    const term = queryText.trim();
+    try {
+      const saved = JSON.parse(localStorage.getItem('ra_recent_searches') || '[]');
+      const updated = [term, ...saved.filter(s => s !== term)].slice(0, 6);
+      localStorage.setItem('ra_recent_searches', JSON.stringify(updated));
+      setRecentSearches(updated);
+    } catch (_) {}
+    setIsSearchOpen(false);
+    navigate(`/search?q=${encodeURIComponent(term)}`);
+  };
+
+  const removeRecentSearch = (term) => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('ra_recent_searches') || '[]');
+      const updated = saved.filter(s => s !== term);
+      localStorage.setItem('ra_recent_searches', JSON.stringify(updated));
+      setRecentSearches(updated);
+    } catch (_) {}
+  };
+
+  const clearAllRecentSearches = () => {
+    try {
+      localStorage.removeItem('ra_recent_searches');
+      setRecentSearches([]);
+    } catch (_) {}
+  };
+
+  const highlightText = (text, query) => {
+    if (!text) return '';
+    if (!query) return text;
+    const words = query.split(/\s+/).filter(Boolean);
+    if (words.length === 0) return text;
+    const escapedWords = words.map(w => w.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'));
+    const regex = new RegExp(`(${escapedWords.join('|')})`, 'gi');
+    const parts = text.split(regex);
+    return parts.map((part, index) => 
+      regex.test(part) ? (
+        <mark key={index} style={{ backgroundColor: 'rgba(140, 98, 57, 0.45)', color: '#fff', padding: '0 2px', borderRadius: '2px' }}>{part}</mark>
+      ) : (
+        part
+      )
+    );
+  };
   
   if (location.pathname === '/auth') return null;
  
@@ -109,6 +228,28 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
 
       {/* Desktop and Mobile Icons Group */}
       <div className="icons" role="group" aria-label="Account and Actions">
+        {/* Search Magnifier Icon */}
+        {!isAdmin && (
+          <button 
+            onClick={() => setIsSearchOpen(true)} 
+            className="navbar-icon-link" 
+            aria-label="Search Blueprints"
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              color: 'var(--accent-color)',
+              fontSize: '1.25rem',
+              padding: '0.2rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              transition: 'color 0.3s'
+            }}
+          >
+            <i className="ph ph-magnifying-glass"></i>
+          </button>
+        )}
         {/* Wishlist & Notifications (Always visible next to menu trigger on mobile) */}
         {isLoggedIn && !isAdmin && (
           <Link to="/profile?tab=notifications" className="navbar-icon-link notif-bell" aria-label="Notifications Archive Inbox">
@@ -264,6 +405,233 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
                 </Link>
               )}
             </nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Global Search Overlay */}
+      <AnimatePresence>
+        {isSearchOpen && (
+          <motion.div
+            className="search-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              width: '100vw',
+              height: '100vh',
+              backgroundColor: 'rgba(26, 26, 26, 0.96)',
+              backdropFilter: 'blur(12px)',
+              zIndex: 99999,
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'flex-start',
+              padding: '12vh 2rem 2rem 2rem',
+              overflowY: 'auto'
+            }}
+          >
+            <div style={{ width: '100%', maxWidth: '750px', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+              
+              {/* Header */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '1rem' }}>
+                <span style={{ fontFamily: 'var(--font-serif)', fontSize: '1.25rem', letterSpacing: '0.15em', color: '#8c6239' }}>SEARCH THE ATELIER ARCHIVES</span>
+                <button 
+                  onClick={() => setIsSearchOpen(false)}
+                  style={{ color: '#fff', fontSize: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                  aria-label="Close search"
+                >
+                  <i className="ph ph-x"></i>
+                </button>
+              </div>
+
+              {/* Input Box */}
+              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                <i className="ph ph-magnifying-glass" style={{ position: 'absolute', left: '1.2rem', fontSize: '1.4rem', color: '#8c6239' }}></i>
+                <input
+                  type="text"
+                  placeholder="Search by name, category, material, price, tags..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      executeSearch(searchQuery);
+                    } else if (e.key === 'Escape') {
+                      setIsSearchOpen(false);
+                    }
+                  }}
+                  autoFocus
+                  style={{
+                    width: '100%',
+                    background: 'rgba(255, 255, 255, 0.05)',
+                    border: '1px solid rgba(140, 98, 57, 0.3)',
+                    padding: '1.2rem 1.2rem 1.2rem 3.5rem',
+                    fontSize: '1.1rem',
+                    color: '#fff',
+                    fontFamily: 'var(--font-sans)',
+                    outline: 'none',
+                    transition: 'border-color 0.3s',
+                    letterSpacing: '0.05em'
+                  }}
+                />
+                {searchQuery && (
+                  <button 
+                    onClick={() => setSearchQuery('')}
+                    style={{ position: 'absolute', right: '1.2rem', color: '#8c6239', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.05em', textTransform: 'uppercase' }}
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+
+              {/* Helpers Grid / Recent Searches */}
+              {searchQuery.trim().length < 2 ? (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2.5rem', marginTop: '1rem' }}>
+                  
+                  {/* Recent Searches */}
+                  <div>
+                    <h4 style={{ fontFamily: 'var(--font-sans)', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.2em', color: '#8c6239', textTransform: 'uppercase', marginBottom: '1.2rem' }}>
+                      RECENT SEARCHES
+                    </h4>
+                    {recentSearches.length === 0 ? (
+                      <p style={{ color: '#666', fontSize: '0.8rem', fontStyle: 'italic' }}>No recent searches found.</p>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                        {recentSearches.map((term, index) => (
+                          <div key={index} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <button 
+                              onClick={() => { setSearchQuery(term); }}
+                              style={{ color: '#ddd', fontSize: '0.85rem', textAlign: 'left', flex: 1, display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                            >
+                              <i className="ph ph-clock" style={{ color: '#666' }}></i> {term}
+                            </button>
+                            <button 
+                              onClick={() => removeRecentSearch(term)}
+                              style={{ color: '#555', fontSize: '0.8rem' }}
+                              aria-label="Remove search"
+                            >
+                              <i className="ph ph-x"></i>
+                            </button>
+                          </div>
+                        ))}
+                        <button 
+                          onClick={clearAllRecentSearches}
+                          style={{ color: '#8c6239', fontSize: '0.7rem', fontWeight: '700', letterSpacing: '0.1em', marginTop: '0.5rem', textTransform: 'uppercase', alignSelf: 'flex-start' }}
+                        >
+                          Clear History
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Popular Terms */}
+                  <div>
+                    <h4 style={{ fontFamily: 'var(--font-sans)', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.2em', color: '#8c6239', textTransform: 'uppercase', marginBottom: '1.2rem' }}>
+                      POPULAR TERM SUGGESTIONS
+                    </h4>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+                      {['18K Gold', 'Solitaire', 'Earrings', 'Diamond Rings', 'Bespoke', 'Pendants', 'Platinum', 'Bracelets'].map((term, index) => (
+                        <button
+                          key={index}
+                          onClick={() => { setSearchQuery(term); }}
+                          style={{
+                            padding: '0.5rem 1rem',
+                            background: 'rgba(255, 255, 255, 0.03)',
+                            border: '1px solid rgba(255, 255, 255, 0.08)',
+                            fontSize: '0.75rem',
+                            color: '#ddd',
+                            letterSpacing: '0.05em',
+                            transition: 'all 0.3s'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.target.style.background = 'rgba(140, 98, 57, 0.15)';
+                            e.target.style.borderColor = '#8c6239';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.target.style.background = 'rgba(255, 255, 255, 0.03)';
+                            e.target.style.borderColor = 'rgba(255, 255, 255, 0.08)';
+                          }}
+                        >
+                          {term}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                </div>
+              ) : (
+                
+                /* Preview Panel */
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '0.5rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#8c6239', fontWeight: '700', letterSpacing: '0.1em' }}>
+                      MATCHING ATELIER DESIGNS ({instantResults.length} DISPLAYED)
+                    </span>
+                    {instantResults.length > 0 && (
+                      <button 
+                        onClick={() => executeSearch(searchQuery)}
+                        style={{ color: '#fff', fontSize: '0.75rem', borderBottom: '1px solid #8c6239', paddingBottom: '0.1rem', letterSpacing: '0.05em' }}
+                      >
+                        View All Results →
+                      </button>
+                    )}
+                  </div>
+
+                  {instantResults.length === 0 ? (
+                    <div style={{ padding: '3rem 2rem', textAlign: 'center', background: 'rgba(255, 255, 255, 0.01)', border: '1px dashed rgba(255, 255, 255, 0.05)' }}>
+                      <p style={{ color: '#999', fontSize: '0.9rem' }}>No blueprint matches found for "{searchQuery}".</p>
+                      <p style={{ color: '#666', fontSize: '0.75rem', marginTop: '0.5rem' }}>Try searching by category, material or price point.</p>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                      {instantResults.map(p => (
+                        <div 
+                          key={p.id} 
+                          onClick={() => {
+                            setIsSearchOpen(false);
+                            navigate(`/product/${p.id}`);
+                          }}
+                          style={{
+                            display: 'flex',
+                            gap: '1.2rem',
+                            padding: '0.8rem',
+                            background: 'rgba(255, 255, 255, 0.02)',
+                            border: '1px solid rgba(255, 255, 255, 0.04)',
+                            cursor: 'pointer',
+                            transition: 'all 0.3s'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
+                            e.currentTarget.style.borderColor = 'rgba(140, 98, 57, 0.3)';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.02)';
+                            e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.04)';
+                          }}
+                        >
+                          <div style={{ width: '50px', height: '50px', overflow: 'hidden', backgroundColor: '#222' }}>
+                            <img src={p.image || '/diamond_ring_sketch.png'} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', flex: 1 }}>
+                            <span style={{ fontSize: '0.9rem', fontWeight: '500', color: '#fff' }}>{highlightText(p.name, searchQuery)}</span>
+                            <span style={{ fontSize: '0.7rem', color: '#aaa', marginTop: '0.2rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                              {highlightText(p.category, searchQuery)} {p.material ? `• ${highlightText(p.material, searchQuery)}` : ''}
+                            </span>
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-end' }}>
+                            <span style={{ fontSize: '0.85rem', color: '#8c6239', fontWeight: '600' }}>₹{parseFloat(p.price).toLocaleString('en-IN')}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

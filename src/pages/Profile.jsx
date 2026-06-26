@@ -67,6 +67,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [editPdtName, setEditPdtName] = useState('');
   const [editPdtPrice, setEditPdtPrice] = useState('');
   const [editPdtSpecs, setEditPdtSpecs] = useState('');
+  const [editPdtMaterial, setEditPdtMaterial] = useState('');
+  const [editPdtTags, setEditPdtTags] = useState('');
   const [editPdtCategory, setEditPdtCategory] = useState('RINGS');
   const [editPdtDesc, setEditPdtDesc] = useState('');
   const [editPdtQuantity, setEditPdtQuantity] = useState('');
@@ -112,6 +114,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [newPdtPrice, setNewPdtPrice] = useState('');
   const [newPdtDesc, setNewPdtDesc] = useState('');
   const [newPdtSpecs, setNewPdtSpecs] = useState('');
+  const [newPdtMaterial, setNewPdtMaterial] = useState('');
+  const [newPdtTags, setNewPdtTags] = useState('');
   const [newPdtCategory, setNewPdtCategory] = useState('RINGS');
   const [newPdtQuantity, setNewPdtQuantity] = useState('');
   const [newPdtFiles, setNewPdtFiles] = useState([]); // array of File objects (max 6 total)
@@ -919,7 +923,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           media: mediaUrls,
           stock_status: 'available',
           stock_quantity: parseInt(newPdtQuantity),
-          seller_id: session.user.id
+          seller_id: session.user.id,
+          material: newPdtMaterial,
+          tags: newPdtTags.split(',').map(t => t.trim()).filter(Boolean)
         })
         .select()
         .single();
@@ -943,6 +949,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       setNewPdtDesc('');
       setNewPdtSpecs('');
       setNewPdtQuantity('');
+      setNewPdtMaterial('');
+      setNewPdtTags('');
       setNewPdtFiles([]);
       loadData(true);
       navigate('/profile?tab=products');
@@ -1078,6 +1086,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     setEditPdtQuantity(product.stock_quantity !== undefined ? product.stock_quantity.toString() : '0');
     setEditPdtFiles([]);
     setExistingMedia(product.media || (product.image ? [product.image] : []));
+    setEditPdtMaterial(product.material || '');
+    setEditPdtTags(product.tags ? product.tags.join(', ') : '');
   };
 
   // Admin Actions: Update product details
@@ -1127,7 +1137,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           category: editPdtCategory,
           image: imageUrl,
           media: finalMedia,
-          stock_quantity: parseInt(editPdtQuantity) || 0
+          stock_quantity: parseInt(editPdtQuantity) || 0,
+          material: editPdtMaterial,
+          tags: editPdtTags.split(',').map(t => t.trim()).filter(Boolean)
         })
         .eq('id', editingProduct.id);
 
@@ -1550,6 +1562,14 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         <div className="input-group">
           <label>SPECS LABEL</label>
           <input type="text" placeholder="e.g. 18K ROSE GOLD • 1.5CT EMERALD CUT" value={newPdtSpecs} onChange={(e) => setNewPdtSpecs(e.target.value)} />
+        </div>
+        <div className="input-group">
+          <label>DESIGN MATERIAL</label>
+          <input type="text" placeholder="e.g. 18K Yellow Gold, Platinum, Sterling Silver" value={newPdtMaterial} onChange={(e) => setNewPdtMaterial(e.target.value)} />
+        </div>
+        <div className="input-group">
+          <label>SEARCH TAGS (COMMA SEPARATED)</label>
+          <input type="text" placeholder="e.g. diamond, engagement, classic, vintage" value={newPdtTags} onChange={(e) => setNewPdtTags(e.target.value)} />
         </div>
         <div className="input-group">
           <label>STOCK QUANTITY</label>
@@ -3120,6 +3140,24 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   type="text" 
                   value={editPdtSpecs} 
                   onChange={(e) => setEditPdtSpecs(e.target.value)} 
+                />
+              </div>
+              <div className="input-group">
+                <label>DESIGN MATERIAL</label>
+                <input 
+                  type="text" 
+                  placeholder="e.g. 18K Yellow Gold, Platinum, Sterling Silver" 
+                  value={editPdtMaterial} 
+                  onChange={(e) => setEditPdtMaterial(e.target.value)} 
+                />
+              </div>
+              <div className="input-group">
+                <label>SEARCH TAGS (COMMA SEPARATED)</label>
+                <input 
+                  type="text" 
+                  placeholder="e.g. diamond, engagement, classic, vintage" 
+                  value={editPdtTags} 
+                  onChange={(e) => setEditPdtTags(e.target.value)} 
                 />
               </div>
 
