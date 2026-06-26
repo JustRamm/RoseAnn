@@ -186,7 +186,7 @@ const Cart = () => {
           user_id: session.user.id,
           total_amount: total + shippingCost,
           shipping_address: shippingAddress,
-          status: 'delivered', // set to delivered so customer can immediately test issues
+          status: 'placed', // default status for order tracking lifecycle
           gift_wrap: giftWrap,
           gift_message: giftMessage,
           shipping_cost: shippingCost,

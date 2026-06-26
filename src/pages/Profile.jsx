@@ -296,6 +296,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           .from('orders')
           .select(`
             *,
+            profile:profiles(email, name),
             order_items(
               *,
               product:products(*)
@@ -621,6 +622,11 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   };
 
   const handleCancelOrder = async (orderId) => {
+    const targetOrder = orders.find(o => o.id === orderId);
+    if (targetOrder && targetOrder.status !== 'placed' && targetOrder.status !== 'confirmed') {
+      alert('Order cannot be cancelled as it has already been shipped or processed.');
+      return;
+    }
     if (!confirm('Are you sure you want to cancel this order? This action cannot be undone.')) return;
     try {
       const { error } = await supabase
@@ -636,6 +642,258 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       console.error('Error cancelling order:', err.message);
       alert('Failed to cancel order: ' + err.message);
     }
+  };
+
+  const handleDownloadReceipt = (order) => {
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const subtotalAmount = order.total_amount - order.shipping_cost;
+    const baseExclGst = subtotalAmount / 1.18;
+    const gstTotal = subtotalAmount - baseExclGst;
+
+    const itemsRows = order.order_items?.map(item => {
+      const price = parseFloat(item.price_at_purchase);
+      const exclGst = price / 1.18;
+      const itemGst = price - exclGst;
+      const totalExcl = exclGst * item.quantity;
+      const totalIncl = price * item.quantity;
+
+      return `
+        <tr>
+          <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: left;">
+            <div style="font-weight: bold; color: #1a1a1a;">${item.product?.name || 'Architectural Piece'}</div>
+            <div style="font-size: 0.7rem; color: #666;">${item.product?.specs || 'Bespoke Collection Blueprint'}</div>
+          </td>
+          <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${item.quantity}</td>
+          <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">₹${exclGst.toFixed(2)}</td>
+          <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">18%</td>
+          <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">₹${itemGst.toFixed(2)}</td>
+          <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right; font-weight: bold;">₹${totalIncl.toFixed(2)}</td>
+        </tr>
+      `;
+    }).join('') || '';
+
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Receipt_ORD_${order.id.substring(0,8).toUpperCase()}</title>
+        <style>
+          @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@300;400;600;700&display=swap');
+          body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 40px;
+            color: #1a1a1a;
+            background: #fff;
+          }
+          .invoice-container {
+            max-width: 800px;
+            margin: 0 auto;
+            border: 1px solid #eaeaea;
+            padding: 40px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.02);
+          }
+          .header-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+          }
+          .logo-text {
+            font-family: 'Cinzel', serif;
+            font-size: 1.8rem;
+            color: #8c6239;
+            letter-spacing: 0.15em;
+            margin: 0 0 5px 0;
+            font-weight: 700;
+          }
+          .subtitle {
+            font-size: 0.75rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #666;
+            margin: 0;
+          }
+          .meta-title {
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #1a1a1a;
+            text-align: right;
+            margin: 0 0 10px 0;
+          }
+          .meta-value {
+            font-size: 0.85rem;
+            text-align: right;
+            color: #555;
+            line-height: 1.6;
+          }
+          .divider {
+            border-top: 2px solid #8c6239;
+            margin: 20px 0;
+          }
+          .details-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+          }
+          .details-table td {
+            vertical-align: top;
+            width: 50%;
+            font-size: 0.85rem;
+            line-height: 1.6;
+          }
+          .details-title {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #8c6239;
+            margin-bottom: 8px;
+          }
+          .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+          }
+          .items-table th {
+            background-color: #faf9f6;
+            padding: 12px 10px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #8c6239;
+            border-bottom: 2px solid #eaeaea;
+          }
+          .summary-table {
+            width: 40%;
+            margin-left: auto;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            line-height: 1.8;
+          }
+          .summary-table td {
+            padding: 5px 0;
+          }
+          .footer {
+            margin-top: 60px;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #888;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+            line-height: 1.6;
+          }
+          @media print {
+            body { padding: 0; }
+            .invoice-container { border: none; box-shadow: none; padding: 0; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="invoice-container">
+          <table class="header-table">
+            <tr>
+              <td>
+                <h1 class="logo-text">ROSEANN ATELIER</h1>
+                <p class="subtitle">Architectural Jewelry & Haute Design</p>
+              </td>
+              <td>
+                <h2 class="meta-title">TAX INVOICE</h2>
+                <div class="meta-value">
+                  <strong>Invoice No:</strong> INV-ORD-${order.id.substring(0,8).toUpperCase()}<br/>
+                  <strong>Date:</strong> ${new Date(order.created_at).toLocaleDateString()}<br/>
+                  <strong>GSTIN:</strong> 27AAPCR1234M1Z5
+                </div>
+              </td>
+            </tr>
+          </table>
+
+          <div class="divider"></div>
+
+          <table class="details-table">
+            <tr>
+              <td>
+                <div class="details-title">ISSUED BY</div>
+                <strong>Roseann Atelier Private Ltd.</strong><br/>
+                Gothic Arch Chambers, Heritage Square<br/>
+                Fort, Mumbai — 400001<br/>
+                Maharashtra, India<br/>
+                Email: atelier@roseann.com
+              </td>
+              <td>
+                <div class="details-title">SHIPPED TO</div>
+                <strong>${order.profile?.name || 'Valued Atelier Client'}</strong><br/>
+                ${(order.shipping_address || '').replace(/,/g, '<br/>')}<br/>
+                Client Reference: ${order.user_id.substring(0,8).toUpperCase()}
+              </td>
+            </tr>
+          </table>
+
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th style="text-align: left;">Item Description</th>
+                <th style="width: 8%; text-align: center;">Qty</th>
+                <th style="width: 18%; text-align: right;">Unit Price (Excl. GST)</th>
+                <th style="width: 10%; text-align: center;">GST Rate</th>
+                <th style="width: 15%; text-align: right;">GST Amount</th>
+                <th style="width: 18%; text-align: right;">Total (Incl. GST)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${itemsRows}
+            </tbody>
+          </table>
+
+          <table class="summary-table">
+            <tr>
+              <td>Subtotal (Excl. GST):</td>
+              <td style="text-align: right;">₹${(order.total_amount - order.shipping_cost - order.gst_amount).toFixed(2)}</td>
+            </tr>
+            <tr>
+              <td>GST Breakdown (CGST 9% + SGST 9%):</td>
+              <td style="text-align: right;">₹${parseFloat(order.gst_amount).toFixed(2)}</td>
+            </tr>
+            <tr>
+              <td>Shipping Charges:</td>
+              <td style="text-align: right;">₹${parseFloat(order.shipping_cost).toFixed(2)}</td>
+            </tr>
+            <tr style="font-weight: bold; border-top: 1px solid #ddd; font-size: 1rem; color: #8c6239;">
+              <td style="padding-top: 10px;">Grand Total:</td>
+              <td style="padding-top: 10px; text-align: right;">₹${parseFloat(order.total_amount).toFixed(2)}</td>
+            </tr>
+          </table>
+
+          <div class="footer">
+            <p>Thank you for commissioning your architectural creation with Roseann Atelier.</p>
+            <p style="font-size: 0.65rem; color: #aaa;">This is a system-generated compliant tax document. No signature required. Subject to terms & conditions of Roseann Atelier.</p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+    iframeDoc.open();
+    iframeDoc.write(htmlContent);
+    iframeDoc.close();
+
+    iframe.contentWindow.onload = () => {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+      setTimeout(() => {
+        document.body.removeChild(iframe);
+      }, 3000);
+    };
   };
 
   const handleCancelCustomOrder = async (bookingId) => {
@@ -784,6 +1042,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       // Notify client of status change
       if (prevOrder?.user_id) {
         const statusMessages = {
+          confirmed: 'Your order has been confirmed by our atelier.',
           shipped: 'Your order has been dispatched from our atelier.',
           delivered: 'Your order has been delivered. We hope you love your piece.',
           cancelled: 'Your order has been cancelled. If you have questions, please reach out.'
@@ -1789,10 +2048,12 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                       onClick={(e) => e.stopPropagation()} 
                       onChange={(e) => handleOrderStatusChange(order.id, e.target.value)}
                     >
-                      <option value="pending">Pending</option>
+                      <option value="placed">Placed</option>
+                      <option value="confirmed">Confirmed</option>
                       <option value="shipped">Shipped</option>
                       <option value="delivered">Delivered</option>
                       <option value="cancelled">Cancelled</option>
+                      <option value="pending">Pending</option>
                     </select>
                   </div>
                   <div className="tags-meta" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
@@ -1882,6 +2143,59 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                           {order.gst_amount > 0 && <span>GST component: ₹{parseFloat(order.gst_amount).toLocaleString('en-IN')}</span>}
                         </div>
                         <span style={{ fontWeight: '600' }}>Atelier GSTIN: 27AAPCR1234M1Z5</span>
+                      </div>
+
+                      {/* Admin Tracking Input */}
+                      <div className="admin-tracking-container" style={{ marginTop: '1rem', borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '1rem' }} onClick={(e) => e.stopPropagation()}>
+                        <label style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.08em', color: '#8c6239', display: 'block', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
+                          Shipping Tracking Number
+                        </label>
+                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                          <input 
+                            type="text" 
+                            placeholder="Enter Tracking Number (e.g. TRK123456789)" 
+                            defaultValue={order.tracking_number || ''}
+                            id={`tracking-input-${order.id}`}
+                            style={{
+                              flex: 1,
+                              padding: '0.4rem 0.6rem',
+                              fontSize: '0.75rem',
+                              border: '1px solid rgba(140, 98, 57, 0.3)',
+                              borderRadius: '2px',
+                              fontFamily: 'monospace'
+                            }}
+                          />
+                          <button
+                            onClick={async (e) => {
+                              e.preventDefault();
+                              const val = document.getElementById(`tracking-input-${order.id}`).value;
+                              try {
+                                const { error } = await supabase
+                                  .from('orders')
+                                  .update({ tracking_number: val })
+                                  .eq('id', order.id);
+                                if (error) throw error;
+                                alert('Tracking number updated successfully.');
+                                setOrders(prev => prev.map(o => o.id === order.id ? { ...o, tracking_number: val } : o));
+                              } catch (err) {
+                                alert('Error updating tracking number: ' + err.message);
+                              }
+                            }}
+                            style={{
+                              backgroundColor: '#8c6239',
+                              color: '#fff',
+                              border: 'none',
+                              padding: '0.4rem 1rem',
+                              fontSize: '0.65rem',
+                              fontWeight: '700',
+                              letterSpacing: '0.05em',
+                              cursor: 'pointer',
+                              textTransform: 'uppercase'
+                            }}
+                          >
+                            Save
+                          </button>
+                        </div>
                       </div>
 
                       {order.gift_wrap && (
@@ -3106,6 +3420,145 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                         <span className={`status-pill ${order.status}`}>{order.status}</span>
                       </div>
                     </div>
+
+                    {/* ORDER TRACKING STEPPER */}
+                    {order.status === 'cancelled' ? (
+                      <div style={{ margin: '1rem 0', padding: '1.2rem', background: 'rgba(217, 83, 79, 0.03)', border: '1px solid rgba(217, 83, 79, 0.15)', borderRadius: '2px', color: '#d9534f', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                        <i className="ph ph-x-circle" style={{ fontSize: '1.25rem' }}></i>
+                        <span style={{ fontWeight: '500', letterSpacing: '0.02em' }}>This order has been cancelled. If this was done in error or you require refund details, please contact Support.</span>
+                      </div>
+                    ) : (
+                      <div className="order-tracking-stepper" style={{ margin: '1.5rem 0', padding: '1rem 0', borderBottom: '1px solid rgba(0,0,0,0.03)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', position: 'relative', marginBottom: '0.5rem' }}>
+                          {/* Connecting Line */}
+                          <div style={{
+                            position: 'absolute',
+                            top: '50%',
+                            left: '12.5%',
+                            right: '12.5%',
+                            height: '2px',
+                            backgroundColor: '#e0e0e0',
+                            zIndex: 1,
+                            transform: 'translateY(-50%)'
+                          }} />
+                          
+                          {/* Active Progress Line */}
+                          {(() => {
+                            const statuses = ['placed', 'confirmed', 'shipped', 'delivered'];
+                            const currentIndex = statuses.indexOf(order.status);
+                            let widthPercent = 0;
+                            if (currentIndex > 0) {
+                              widthPercent = (currentIndex / (statuses.length - 1)) * 75;
+                            }
+                            return (
+                              <div style={{
+                                position: 'absolute',
+                                top: '50%',
+                                left: '12.5%',
+                                width: `${widthPercent}%`,
+                                height: '2px',
+                                backgroundColor: '#8c6239',
+                                zIndex: 1,
+                                transform: 'translateY(-50%)',
+                                transition: 'width 0.4s ease'
+                              }} />
+                            );
+                          })()}
+
+                          {/* Steps */}
+                          {['placed', 'confirmed', 'shipped', 'delivered'].map((step, idx) => {
+                            const statuses = ['placed', 'confirmed', 'shipped', 'delivered'];
+                            const currentIndex = statuses.indexOf(order.status);
+                            const isCompleted = idx <= currentIndex;
+                            const isActive = idx === currentIndex;
+                            
+                            return (
+                              <div key={step} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 2, width: '25%' }}>
+                                <div style={{
+                                  width: isActive ? '26px' : '18px',
+                                  height: isActive ? '26px' : '18px',
+                                  borderRadius: '50%',
+                                  backgroundColor: isCompleted ? '#8c6239' : '#fff',
+                                  border: `2px solid ${isCompleted ? '#8c6239' : '#e0e0e0'}`,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  transition: 'all 0.3s ease',
+                                  boxShadow: isActive ? '0 0 0 4px rgba(140, 98, 57, 0.25)' : 'none',
+                                  color: '#fff',
+                                  fontSize: '10px'
+                                }}>
+                                  {isCompleted && idx < currentIndex ? (
+                                    <i className="ph ph-check" style={{ fontSize: '10px' }}></i>
+                                  ) : (
+                                    isActive && <div style={{ width: '6px', height: '6px', backgroundColor: '#fff', borderRadius: '50%' }}></div>
+                                  )}
+                                </div>
+                                <span style={{
+                                  marginTop: '0.5rem',
+                                  fontSize: '0.6rem',
+                                  fontWeight: isActive ? '700' : '500',
+                                  letterSpacing: '0.08em',
+                                  textTransform: 'uppercase',
+                                  color: isActive ? '#8c6239' : (isCompleted ? '#444' : '#aaa'),
+                                  textAlign: 'center'
+                                }}>
+                                  {step}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* ACTIVE SHIPPING TRACKING */}
+                    {order.tracking_number && order.status !== 'cancelled' && (
+                      <div style={{ 
+                        margin: '1rem 0 1.5rem 0', 
+                        padding: '1rem 1.2rem', 
+                        background: '#faf9f6', 
+                        border: '1px solid rgba(140, 98, 57, 0.15)', 
+                        borderRadius: '2px', 
+                        fontSize: '0.75rem', 
+                        display: 'flex', 
+                        justifyContent: 'space-between', 
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '1rem'
+                      }}>
+                        <div>
+                          <span style={{ color: '#8c6239', fontWeight: '700', letterSpacing: '0.08em', display: 'block', fontSize: '0.55rem', textTransform: 'uppercase', marginBottom: '0.2rem' }}>
+                            SHIPMENT TRACKING REGISTERED
+                          </span>
+                          <span style={{ fontFamily: 'monospace', color: '#1a1a1a', fontSize: '0.8rem', fontWeight: '700' }}>
+                            {order.tracking_number}
+                          </span>
+                        </div>
+                        <a 
+                          href={`https://www.delhivery.com/track/package/${order.tracking_number}`} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          style={{
+                            backgroundColor: '#8c6239',
+                            color: '#fff',
+                            textDecoration: 'none',
+                            padding: '0.4rem 1rem',
+                            fontSize: '0.6rem',
+                            fontWeight: '700',
+                            letterSpacing: '0.08em',
+                            textTransform: 'uppercase',
+                            borderRadius: '2px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.3rem',
+                            border: '1px solid #8c6239'
+                          }}
+                        >
+                          <i className="ph ph-truck"></i> Track package
+                        </a>
+                      </div>
+                    )}
                     
                     <div className="order-products-listing">
                       {order.order_items?.map(item => (
@@ -3143,22 +3596,31 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                     </div>
 
                     {/* ORDER ACTIONS */}
-                    {order.status !== 'delivered' && order.status !== 'cancelled' && (
-                      <div className="order-actions-row" style={{ display: 'flex', gap: '1.5rem', marginTop: '1.5rem', borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '1.5rem' }}>
-                        <button 
-                          onClick={() => handleUpdateOrderAddress(order.id, order.shipping_address)} 
-                          style={{ background: 'none', border: 'none', color: '#8c6239', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', padding: '0' }}
-                        >
-                          <i className="ph ph-note-pencil"></i> EDIT SHIPPING DESTINATION
-                        </button>
-                        <button 
-                          onClick={() => handleCancelOrder(order.id)} 
-                          style={{ background: 'none', border: 'none', color: '#d9534f', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', padding: '0' }}
-                        >
-                          <i className="ph ph-x-circle"></i> CANCEL ORDER
-                        </button>
-                      </div>
-                    )}
+                    <div className="order-actions-row" style={{ display: 'flex', gap: '1.5rem', marginTop: '1.5rem', borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '1.5rem', flexWrap: 'wrap' }}>
+                      <button 
+                        onClick={() => handleDownloadReceipt(order)} 
+                        style={{ background: 'none', border: 'none', color: '#8c6239', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', padding: '0' }}
+                      >
+                        <i className="ph ph-download-simple"></i> DOWNLOAD RECEIPT (PDF)
+                      </button>
+                      
+                      {order.status !== 'shipped' && order.status !== 'delivered' && order.status !== 'cancelled' && (
+                        <>
+                          <button 
+                            onClick={() => handleUpdateOrderAddress(order.id, order.shipping_address)} 
+                            style={{ background: 'none', border: 'none', color: '#8c6239', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', padding: '0' }}
+                          >
+                            <i className="ph ph-note-pencil"></i> EDIT SHIPPING DESTINATION
+                          </button>
+                          <button 
+                            onClick={() => handleCancelOrder(order.id)} 
+                            style={{ background: 'none', border: 'none', color: '#d9534f', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', padding: '0' }}
+                          >
+                            <i className="ph ph-x-circle"></i> CANCEL ORDER
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

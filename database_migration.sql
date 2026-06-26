@@ -72,3 +72,18 @@ BEGIN
         CREATE POLICY "Allow admin full access" ON contact_messages FOR ALL TO authenticated USING (true);
     END IF;
 END $$;
+
+-- 6. Add tracking_number column to orders table if it doesn't exist
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS tracking_number text;
+
+-- 7. Update status constraint check on orders if necessary
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'orders_status_check'
+    ) THEN
+        ALTER TABLE orders DROP CONSTRAINT orders_status_check;
+    END IF;
+END $$;
+
+ALTER TABLE orders ADD CONSTRAINT orders_status_check CHECK (status IN ('placed', 'confirmed', 'shipped', 'delivered', 'cancelled', 'pending'));
