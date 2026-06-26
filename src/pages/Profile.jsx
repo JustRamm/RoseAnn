@@ -45,6 +45,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [editPdtSpecs, setEditPdtSpecs] = useState('');
   const [editPdtCategory, setEditPdtCategory] = useState('RINGS');
   const [editPdtDesc, setEditPdtDesc] = useState('');
+  const [editPdtQuantity, setEditPdtQuantity] = useState('');
   const [editPdtFiles, setEditPdtFiles] = useState([]); // array of File objects (max 6 total with existing)
   const [existingMedia, setExistingMedia] = useState([]); // array of URLs already uploaded
 
@@ -87,8 +88,13 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [newPdtDesc, setNewPdtDesc] = useState('');
   const [newPdtSpecs, setNewPdtSpecs] = useState('');
   const [newPdtCategory, setNewPdtCategory] = useState('RINGS');
+  const [newPdtQuantity, setNewPdtQuantity] = useState('');
   const [newPdtFiles, setNewPdtFiles] = useState([]); // array of File objects (max 6 total)
   const [uploadLoading, setUploadLoading] = useState(false);
+
+  // Admin stock edit inline state
+  const [editingStockId, setEditingStockId] = useState(null);
+  const [editStockVal, setEditStockVal] = useState('');
 
   // Admin Broadcast state
   const [broadcastTitle, setBroadcastTitle] = useState('');
@@ -609,15 +615,64 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   // Admin Actions: Change order status
   const handleOrderStatusChange = async (orderId, newStatus) => {
     try {
+      const prevOrder = orders.find(o => o.id === orderId);
+      const wasCancelled = prevOrder?.status === 'cancelled';
+
       await supabase
         .from('orders')
         .update({ status: newStatus })
         .eq('id', orderId);
+
       setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
+
+      // Restore stock if cancelling a previously non-cancelled order
+      if (newStatus === 'cancelled' && !wasCancelled && prevOrder?.order_items?.length > 0) {
+        for (const item of prevOrder.order_items) {
+          if (!item.product_id) continue;
+
+          // Fetch current stock
+          const { data: pdt } = await supabase
+            .from('products')
+            .select('stock_quantity, name')
+            .eq('id', item.product_id)
+            .single();
+
+          if (pdt) {
+            const newQty = (pdt.stock_quantity || 0) + (item.quantity || 1);
+            await supabase
+              .from('products')
+              .update({ stock_quantity: newQty })
+              .eq('id', item.product_id);
+
+            // Update admin products list locally
+            setAdminProducts(prev => prev.map(p =>
+              p.id === item.product_id ? { ...p, stock_quantity: newQty } : p
+            ));
+          }
+        }
+      }
+
+      // Notify client of status change
+      if (prevOrder?.user_id) {
+        const statusMessages = {
+          shipped: 'Your order has been dispatched from our atelier.',
+          delivered: 'Your order has been delivered. We hope you love your piece.',
+          cancelled: 'Your order has been cancelled. If you have questions, please reach out.'
+        };
+        if (statusMessages[newStatus]) {
+          await supabase.from('notifications').insert({
+            user_id: prevOrder.user_id,
+            title: `Order ${newStatus.charAt(0).toUpperCase() + newStatus.slice(1)}`,
+            message: statusMessages[newStatus],
+            type: 'standard'
+          });
+        }
+      }
     } catch (err) {
       console.error(err.message);
     }
   };
+
 
   // Admin Actions: Confirm / cancel bookings
   const handleBookingStatusChange = async (bookingId, newStatus, clientUserId) => {
@@ -764,6 +819,10 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const handleProductUpload = async (e) => {
     e.preventDefault();
     if (!newPdtName || !newPdtPrice || !newPdtDesc) return;
+    if (!newPdtQuantity || parseInt(newPdtQuantity) < 0) {
+      alert('Please enter a valid stock quantity.');
+      return;
+    }
 
     if (newPdtFiles.length > 6) {
       alert("A maximum of 6 media files (photos or videos) can be attached.");
@@ -811,6 +870,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           image: imageUrl,
           media: mediaUrls,
           stock_status: 'available',
+          stock_quantity: parseInt(newPdtQuantity),
           seller_id: session.user.id
         })
         .select()
@@ -833,6 +893,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       setNewPdtPrice('');
       setNewPdtDesc('');
       setNewPdtSpecs('');
+      setNewPdtQuantity('');
       setNewPdtFiles([]);
       loadData();
     } catch (err) {
@@ -964,6 +1025,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     setEditPdtSpecs(product.specs || '');
     setEditPdtCategory(product.category || 'RINGS');
     setEditPdtDesc(product.description || '');
+    setEditPdtQuantity(product.stock_quantity !== undefined ? product.stock_quantity.toString() : '0');
     setEditPdtFiles([]);
     setExistingMedia(product.media || (product.image ? [product.image] : []));
   };
@@ -1014,7 +1076,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           specs: editPdtSpecs,
           category: editPdtCategory,
           image: imageUrl,
-          media: finalMedia
+          media: finalMedia,
+          stock_quantity: parseInt(editPdtQuantity) || 0
         })
         .eq('id', editingProduct.id);
 
@@ -1048,6 +1111,44 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     } catch (err) {
       console.error('Delete failed:', err.message);
       alert('Product deletion failed: ' + err.message);
+    }
+  };
+
+  // Admin Actions: Inline stock quantity update
+  const handleStockUpdate = async (productId) => {
+    const qty = parseInt(editStockVal);
+    if (isNaN(qty) || qty < 0) {
+      alert('Please enter a valid quantity (0 or more).');
+      return;
+    }
+    try {
+      const { error } = await supabase
+        .from('products')
+        .update({ stock_quantity: qty })
+        .eq('id', productId);
+
+      if (error) throw error;
+
+      // Update local state
+      setAdminProducts(prev => prev.map(p =>
+        p.id === productId ? { ...p, stock_quantity: qty } : p
+      ));
+
+      // If restocked from 0, fire a notification
+      const product = adminProducts.find(p => p.id === productId);
+      if (product && product.stock_quantity === 0 && qty > 0) {
+        await supabase.from('notifications').insert({
+          title: 'Stock Replenished',
+          message: `"${product.name}" has been restocked with ${qty} units and is now live in the catalog.`,
+          type: 'standard'
+        });
+      }
+
+      setEditingStockId(null);
+      setEditStockVal('');
+    } catch (err) {
+      console.error('Stock update failed:', err.message);
+      alert('Failed to update stock: ' + err.message);
     }
   };
 
@@ -1398,6 +1499,18 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         <div className="input-group">
           <label>SPECS LABEL</label>
           <input type="text" placeholder="e.g. 18K ROSE GOLD • 1.5CT EMERALD CUT" value={newPdtSpecs} onChange={(e) => setNewPdtSpecs(e.target.value)} />
+        </div>
+        <div className="input-group">
+          <label>STOCK QUANTITY</label>
+          <input
+            type="number"
+            min="0"
+            placeholder="e.g. 5"
+            value={newPdtQuantity}
+            onChange={(e) => setNewPdtQuantity(e.target.value)}
+            required
+          />
+          <span style={{ fontSize: '0.65rem', color: '#999', marginTop: '0.3rem', display: 'block' }}>Number of units available. Setting to 0 hides the product from the catalog.</span>
         </div>
         <div className="input-group">
           <label>CATELOG CATEGORY</label>
@@ -2026,6 +2139,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                 <th>Category</th>
                 <th>Specs & Description</th>
                 <th>Price</th>
+                <th style={{ textAlign: 'center' }}>Stock</th>
                 <th style={{ textAlign: 'center' }}>Showcase (Max 3)</th>
                 <th>Actions</th>
               </tr>
@@ -2049,6 +2163,46 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                     </p>
                   </td>
                   <td><strong>₹{parseFloat(pdt.price).toLocaleString('en-IN')}</strong></td>
+                  {/* Inline Stock Editor */}
+                  <td style={{ textAlign: 'center', minWidth: '120px' }}>
+                    {editingStockId === pdt.id ? (
+                      <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', justifyContent: 'center' }}>
+                        <input
+                          type="number"
+                          min="0"
+                          value={editStockVal}
+                          onChange={(e) => setEditStockVal(e.target.value)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') handleStockUpdate(pdt.id); if (e.key === 'Escape') { setEditingStockId(null); setEditStockVal(''); } }}
+                          style={{ width: '60px', padding: '0.3rem 0.5rem', border: '1px solid #8c6239', fontSize: '0.8rem', textAlign: 'center' }}
+                          autoFocus
+                        />
+                        <button onClick={() => handleStockUpdate(pdt.id)} style={{ background: '#8c6239', color: '#fff', border: 'none', padding: '0.3rem 0.6rem', fontSize: '0.65rem', cursor: 'pointer', fontWeight: '700' }}>✓</button>
+                        <button onClick={() => { setEditingStockId(null); setEditStockVal(''); }} style={{ background: '#f0f0f0', color: '#666', border: 'none', padding: '0.3rem 0.6rem', fontSize: '0.65rem', cursor: 'pointer', fontWeight: '700' }}>✕</button>
+                      </div>
+                    ) : (
+                      <div
+                        onClick={() => { setEditingStockId(pdt.id); setEditStockVal(pdt.stock_quantity?.toString() || '0'); }}
+                        title="Click to edit stock"
+                        style={{
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.4rem',
+                          padding: '0.3rem 0.8rem',
+                          borderRadius: '20px',
+                          fontSize: '0.75rem',
+                          fontWeight: '700',
+                          background: pdt.stock_quantity === 0 ? 'rgba(217,83,79,0.12)' : pdt.stock_quantity <= 3 ? 'rgba(240,173,78,0.15)' : 'rgba(140,98,57,0.1)',
+                          color: pdt.stock_quantity === 0 ? '#d9534f' : pdt.stock_quantity <= 3 ? '#b8860b' : '#8c6239',
+                          border: `1px solid ${pdt.stock_quantity === 0 ? 'rgba(217,83,79,0.3)' : pdt.stock_quantity <= 3 ? 'rgba(240,173,78,0.4)' : 'rgba(140,98,57,0.2)'}`
+                        }}
+                      >
+                        <i className={`ph ${pdt.stock_quantity === 0 ? 'ph-warning' : 'ph-package'}`} style={{ fontSize: '0.75rem' }}></i>
+                        {pdt.stock_quantity === 0 ? 'OUT OF STOCK' : `${pdt.stock_quantity} units`}
+                        <i className="ph ph-pencil-simple" style={{ fontSize: '0.65rem', opacity: 0.6 }}></i>
+                      </div>
+                    )}
+                  </td>
                   <td style={{ textAlign: 'center' }}>
                     <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                       <label className="switch-toggle-wrapper" style={{ position: 'relative', display: 'inline-block', width: '48px', height: '24px' }}>
@@ -2804,6 +2958,18 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   value={editPdtSpecs} 
                   onChange={(e) => setEditPdtSpecs(e.target.value)} 
                 />
+              </div>
+
+              <div className="input-group">
+                <label>STOCK QUANTITY</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={editPdtQuantity}
+                  onChange={(e) => setEditPdtQuantity(e.target.value)}
+                  required
+                />
+                <span style={{ fontSize: '0.65rem', color: '#999', marginTop: '0.3rem', display: 'block' }}>Setting to 0 hides this product from the catalog.</span>
               </div>
 
               <div className="input-group">

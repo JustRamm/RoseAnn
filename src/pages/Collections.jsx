@@ -49,7 +49,9 @@ const Collections = ({ profile }) => {
 
   // Filter products by category and status
   const filteredProducts = products.filter(
-    (p) => (activeCategory === 'ALL' || p.category === activeCategory) && p.stock_status !== 'sold'
+    (p) => (activeCategory === 'ALL' || p.category === activeCategory)
+      && p.stock_status !== 'sold'
+      && (p.stock_quantity === undefined || p.stock_quantity === null || p.stock_quantity > 0)
   );
 
   const indexOfLastProduct = currentPage * cardsPerPage;
@@ -156,8 +158,13 @@ const Collections = ({ profile }) => {
           {paginatedProducts.length > 0 ? (
             paginatedProducts.map(product => (
               <div key={product.id} className="product-card">
-                <div className="product-image-wrapper" onClick={() => navigate(`/product/${product.id}`)} style={{ cursor: 'pointer' }}>
+                <div className="product-image-wrapper" onClick={() => navigate(`/product/${product.id}`)} style={{ cursor: 'pointer', position: 'relative' }}>
                   <img src={product.image} alt={product.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                  {product.stock_quantity !== undefined && product.stock_quantity <= 3 && product.stock_quantity > 0 && (
+                    <div style={{ position: 'absolute', top: '0.6rem', left: '0.6rem', background: 'rgba(184,134,11,0.92)', color: '#fff', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.08em', padding: '0.25rem 0.6rem' }}>
+                      ONLY {product.stock_quantity} LEFT
+                    </div>
+                  )}
                 </div>
                 <div className="product-info">
                   <div className="product-header">

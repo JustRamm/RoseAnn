@@ -149,7 +149,7 @@ const Cart = () => {
 
       if (orderError) throw orderError;
 
-      // 2. Create Order Items & check customizations
+      // 2. Create Order Items & check customizations + decrement stock
       for (const item of cartItems) {
         const { data: orderItem, error: itemError } = await supabase
           .from('order_items')
@@ -163,6 +163,32 @@ const Cart = () => {
           .single();
 
         if (itemError) throw itemError;
+
+        // Decrement stock_quantity
+        const { data: pdt, error: stockFetchErr } = await supabase
+          .from('products')
+          .select('stock_quantity, name')
+          .eq('id', item.product.id)
+          .single();
+
+        if (!stockFetchErr && pdt) {
+          const newQty = Math.max(0, (pdt.stock_quantity || 0) - item.quantity);
+          await supabase
+            .from('products')
+            .update({ stock_quantity: newQty })
+            .eq('id', item.product.id);
+
+          // If stock hits 0 — notify admin via issues
+          if (newQty === 0) {
+            await supabase.from('issues').insert({
+              user_id: session.user.id,
+              title: `⚠️ OUT OF STOCK: ${pdt.name}`,
+              description: `The product "${pdt.name}" has sold out after order ${order.id.substring(0,8).toUpperCase()}. Please restock or delist this product.`,
+              status: 'open',
+              type: 'stock_alert'
+            });
+          }
+        }
 
         // If it's a bespoke/customization item, link it
         // Find most recent customization for this user that hasn't been linked to an order item
@@ -181,6 +207,7 @@ const Cart = () => {
             .eq('id', customList[0].id);
         }
       }
+
 
       // 3. Clear Cart
       const { error: clearError } = await supabase

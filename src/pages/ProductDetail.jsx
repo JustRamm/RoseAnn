@@ -409,13 +409,38 @@ const ProductDetail = ({ profile }) => {
             </div>
           ) : (
             <div className="detail-actions-block">
-              <button 
-                className="btn-add-basket" 
-                onClick={handleAddToCart}
-                disabled={actionLoading}
-              >
-                <i className="ph ph-shopping-bag"></i> ADD TO BASKET
-              </button>
+              {product.stock_quantity === 0 ? (
+                <div style={{
+                  padding: '1rem 1.5rem',
+                  background: 'rgba(217,83,79,0.07)',
+                  border: '1px solid rgba(217,83,79,0.2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.7rem',
+                  fontSize: '0.75rem',
+                  fontWeight: '700',
+                  letterSpacing: '0.12em',
+                  color: '#d9534f'
+                }}>
+                  <i className="ph ph-warning-circle" style={{ fontSize: '1.1rem' }}></i>
+                  THIS PIECE IS CURRENTLY OUT OF STOCK — CHECK BACK SOON
+                </div>
+              ) : (
+                <>
+                  {product.stock_quantity !== undefined && product.stock_quantity <= 3 && (
+                    <div style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', color: '#b8860b', marginBottom: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <i className="ph ph-fire"></i> ONLY {product.stock_quantity} UNIT{product.stock_quantity > 1 ? 'S' : ''} REMAINING
+                    </div>
+                  )}
+                  <button 
+                    className="btn-add-basket" 
+                    onClick={handleAddToCart}
+                    disabled={actionLoading}
+                  >
+                    <i className="ph ph-shopping-bag"></i> ADD TO BASKET
+                  </button>
+                </>
+              )}
               <button 
                 className="btn-add-wishlist" 
                 onClick={handleAddToWishlist}
@@ -425,6 +450,7 @@ const ProductDetail = ({ profile }) => {
               </button>
             </div>
           )}
+
 
           <div className="guarantee-box">
             <div className="guarantee-header">
