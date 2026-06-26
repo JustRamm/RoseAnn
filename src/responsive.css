@@ -620,8 +620,9 @@
     width: 100% !important;
   }
   .footer-links {
-    flex-direction: column !important;
-    gap: 1.5rem !important;
+    flex-direction: row !important;
+    gap: 1rem !important;
+    flex-wrap: nowrap !important;
   }
 
   /* Heritage Vault Schema Grid */

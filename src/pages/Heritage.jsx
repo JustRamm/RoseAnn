@@ -1,31 +1,6 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '../supabaseClient';
+import { useEffect } from 'react';
 import Footer from '../components/Footer';
-
 const Heritage = () => {
-  const [showcaseProducts, setShowcaseProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchShowcase = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('products')
-          .select('*')
-          .eq('showcase', true)
-          .order('created_at', { ascending: false });
-
-        if (error) throw error;
-        setShowcaseProducts(data || []);
-      } catch (err) {
-        console.error('Error fetching showcase products:', err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchShowcase();
-  }, []);
-
   useEffect(() => {
     document.title = "Our Design Philosophy & Architectural Heritage | Roseann";
     const descMeta = document.querySelector('meta[name="description"]');
@@ -92,40 +67,7 @@ const Heritage = () => {
         </div>
       </section>
 
-      {/* Section 3: The Master's Archive */}
-      <section className="archive-section">
-        <div className="overline">THE VAULT</div>
-        <h2 className="section-title center">The Master's Archive</h2>
-        <div className="schema-grid">
-          {loading ? (
-            <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '6rem 0', color: '#8c6239', fontWeight: '600', fontSize: '0.8rem', letterSpacing: '0.15em' }}>
-              DECRYPTING ARCHIVE ARTIFACTS...
-            </div>
-          ) : showcaseProducts.length === 0 ? (
-            <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '6rem 0', color: '#999', fontStyle: 'italic', border: '1px dashed rgba(0,0,0,0.1)' }}>
-              No blueprints currently designated for archive showcase.
-            </div>
-          ) : (
-            showcaseProducts.map((pdt, index) => (
-              <div key={pdt.id} className={`schema-card ${index === 1 ? 'center' : ''}`}>
-                <div className="schema-image">
-                  <img src={pdt.image || '/diamond_ring_sketch.png'} alt={pdt.name} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
-                </div>
-                <div className="schema-info">
-                  <div className="schema-header">
-                    <h3>{pdt.name}</h3>
-                    <span className="schema-meta">{pdt.specs || 'Structural Blueprint'}</span>
-                  </div>
-                  <div className="schema-sub">
-                    <span>{pdt.category}</span>
-                    <span>Ref: ARCH-{pdt.id.substring(0, 3).toUpperCase()}</span>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </section>
+
 
 
       <Footer />

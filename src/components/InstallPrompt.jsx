@@ -1,0 +1,199 @@
+import { useState, useEffect } from 'react';
+
+const InstallPrompt = () => {
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [visible, setVisible] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    // Don't show if already installed (standalone) or already dismissed
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+
+    if (isStandalone) return;
+
+    const alreadyDismissed = sessionStorage.getItem('pwa-install-dismissed');
+    if (alreadyDismissed) return;
+
+    const handler = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+
+      // Only show on mobile
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        window.innerWidth <= 768;
+
+      if (isMobile) {
+        // Slight delay so the page loads first
+        setTimeout(() => setVisible(true), 1800);
+      }
+    };
+
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstall = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setVisible(false);
+      setDeferredPrompt(null);
+    } else {
+      handleDismiss();
+    }
+  };
+
+  const handleDismiss = () => {
+    setDismissed(true);
+    setVisible(false);
+    sessionStorage.setItem('pwa-install-dismissed', 'true');
+  };
+
+  if (!visible || dismissed) return null;
+
+  return (
+    <>
+      <div className="install-prompt-overlay" onClick={handleDismiss} />
+      <div className="install-prompt" role="dialog" aria-label="Install Roseann app">
+        <div className="install-prompt-icon">
+          <img src="/roseann_pwa_icon.png" alt="Roseann" />
+        </div>
+        <div className="install-prompt-body">
+          <p className="install-prompt-title">ADD TO HOME SCREEN</p>
+          <p className="install-prompt-sub">Experience Roseann as a native app — faster, offline-ready, and distraction-free.</p>
+        </div>
+        <div className="install-prompt-actions">
+          <button className="install-btn-primary" onClick={handleInstall} id="pwa-install-btn">
+            INSTALL
+          </button>
+          <button className="install-btn-dismiss" onClick={handleDismiss} id="pwa-dismiss-btn" aria-label="Dismiss install prompt">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <style>{`
+        .install-prompt-overlay {
+          position: fixed;
+          inset: 0;
+          z-index: 8888;
+          background: transparent;
+        }
+
+        .install-prompt {
+          position: fixed;
+          bottom: 1.5rem;
+          left: 50%;
+          transform: translateX(-50%);
+          z-index: 8889;
+          background: #1a1a1a;
+          border: 1px solid rgba(140, 98, 57, 0.4);
+          border-radius: 16px;
+          padding: 1rem 1.2rem;
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          max-width: calc(100vw - 2.5rem);
+          width: 420px;
+          box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(140,98,57,0.15);
+          animation: install-slide-up 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+        }
+
+        @keyframes install-slide-up {
+          from {
+            opacity: 0;
+            transform: translateX(-50%) translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+          }
+        }
+
+        .install-prompt-icon {
+          flex-shrink: 0;
+          width: 44px;
+          height: 44px;
+          border-radius: 10px;
+          overflow: hidden;
+          border: 1px solid rgba(140, 98, 57, 0.3);
+        }
+
+        .install-prompt-icon img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
+        .install-prompt-body {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .install-prompt-title {
+          font-size: 0.65rem;
+          letter-spacing: 0.2em;
+          color: #8c6239;
+          font-weight: 700;
+          margin: 0 0 0.25rem 0;
+          font-family: 'Inter', sans-serif;
+        }
+
+        .install-prompt-sub {
+          font-size: 0.6rem;
+          letter-spacing: 0.05em;
+          color: rgba(255, 255, 255, 0.55);
+          margin: 0;
+          line-height: 1.5;
+          font-family: 'Inter', sans-serif;
+        }
+
+        .install-prompt-actions {
+          display: flex;
+          align-items: center;
+          gap: 0.6rem;
+          flex-shrink: 0;
+        }
+
+        .install-btn-primary {
+          background: linear-gradient(135deg, #8c6239, #a0734a);
+          color: #fff;
+          border: none;
+          border-radius: 8px;
+          padding: 0.5rem 1rem;
+          font-size: 0.6rem;
+          letter-spacing: 0.15em;
+          font-weight: 700;
+          cursor: pointer;
+          font-family: 'Inter', sans-serif;
+          white-space: nowrap;
+          transition: opacity 0.2s;
+        }
+
+        .install-btn-primary:hover {
+          opacity: 0.85;
+        }
+
+        .install-btn-dismiss {
+          background: none;
+          border: none;
+          color: rgba(255,255,255,0.35);
+          font-size: 0.9rem;
+          cursor: pointer;
+          padding: 0.25rem;
+          line-height: 1;
+          transition: color 0.2s;
+        }
+
+        .install-btn-dismiss:hover {
+          color: rgba(255,255,255,0.7);
+        }
+      `}</style>
+    </>
+  );
+};
+
+export default InstallPrompt;

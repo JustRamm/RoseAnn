@@ -16,10 +16,16 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import ReturnsPolicy from './pages/ReturnsPolicy';
 import TermsOfService from './pages/TermsOfService';
 import CookieConsent from './components/CookieConsent';
+import InstallPrompt from './components/InstallPrompt';
 import './App.css';
 
 function App() {
-  const [showSplash, setShowSplash] = useState(true);
+  // Skip splash when app is installed as a PWA (running in standalone mode)
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true; // iOS Safari
+
+  const [showSplash, setShowSplash] = useState(!isStandalone);
 
   return (
     <Router>
@@ -278,6 +284,7 @@ function AppContent() {
         </Routes>
       </div>
       <CookieConsent />
+      <InstallPrompt />
     </div>
   );
 }

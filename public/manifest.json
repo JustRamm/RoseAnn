@@ -1,21 +1,26 @@
 {
   "short_name": "Roseann",
   "name": "Roseann Atelier",
+  "description": "Luxury fine jewelry atelier — architectural precision in fine jewelry.",
   "icons": [
     {
       "src": "/roseann_pwa_icon.png",
       "type": "image/png",
-      "sizes": "192x192"
+      "sizes": "192x192",
+      "purpose": "any maskable"
     },
     {
       "src": "/roseann_pwa_icon.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "512x512",
+      "purpose": "any maskable"
     }
   ],
   "start_url": "/",
+  "scope": "/",
   "background_color": "#ffffff",
   "theme_color": "#1a1a1a",
   "display": "standalone",
-  "orientation": "any"
+  "orientation": "portrait-primary",
+  "categories": ["shopping", "lifestyle"]
 }
