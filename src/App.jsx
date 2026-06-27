@@ -205,6 +205,64 @@ function AppContent() {
     return () => clearInterval(interval);
   }, [session]);
 
+  // Request native system notification permissions on login
+  useEffect(() => {
+    if (session?.user?.id && 'Notification' in window) {
+      if (Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+    }
+  }, [session]);
+
+  // Supabase Realtime Listener for Native System Notifications
+  useEffect(() => {
+    if (!session?.user?.id) return;
+
+    const userId = session.user.id;
+
+    const notificationsChannel = supabase
+      .channel('pwa-system-notifications')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'notifications' },
+        (payload) => {
+          const newNotif = payload.new;
+          // Trigger only if broadcast (null user_id) or designated specifically for this user
+          if (newNotif.user_id === userId || newNotif.user_id === null) {
+            fetchCounts(userId);
+            window.dispatchEvent(new Event('notifications-updated'));
+
+            // Show native mobile/desktop system notification
+            if ('Notification' in window && Notification.permission === 'granted') {
+              const title = newNotif.title || "Roseann Atelier Update";
+              const options = {
+                body: newNotif.message || "",
+                icon: '/roseann_pwa_icon.png',
+                badge: '/favicon.svg',
+                vibrate: [100, 50, 100],
+                data: {
+                  url: '/profile?tab=notifications'
+                }
+              };
+
+              if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+                navigator.serviceWorker.ready.then((reg) => {
+                  reg.showNotification(title, options);
+                });
+              } else {
+                new Notification(title, options);
+              }
+            }
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(notificationsChannel);
+    };
+  }, [session]);
+
   // Focus & Visibility Change Listeners
   useEffect(() => {
     const handleFocusRefresh = () => {
