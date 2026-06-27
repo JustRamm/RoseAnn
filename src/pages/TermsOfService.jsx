@@ -79,8 +79,7 @@ const TermsOfService = () => {
             <div className="officer-details">
               <strong>Mr. Arjun Mehta</strong><br/>
               Grievance Officer & Nodal Officer, Roseann Atelier<br/>
-              <strong>Email:</strong> grievance.officer@roseann.com<br/>
-              <strong>Address:</strong> Roseann Atelier Private Limited, 5th Floor, Maker Chambers VI, Nariman Point, Mumbai - 400021, Maharashtra, India.
+              <strong>Email:</strong> grievance.officer@roseann.com
             </div>
           </div>
         </section>

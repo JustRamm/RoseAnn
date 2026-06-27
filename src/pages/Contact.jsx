@@ -15,7 +15,7 @@ const Contact = () => {
     document.title = "Contact Us | Roseann Atelier";
     const descMeta = document.querySelector('meta[name="description"]');
     if (descMeta) {
-      descMeta.setAttribute("content", "Get in touch with Roseann Atelier. Visit our Nariman Point showroom in Mumbai, our London Knightsbridge private archives, or submit a support inquiry.");
+      descMeta.setAttribute("content", "Get in touch with Roseann Atelier. Submit an inquiry to our digital concierge and curatorial offices for customized architectural jewelry.");
     }
   }, []);
 
@@ -60,41 +60,26 @@ const Contact = () => {
         </div>
 
         <div className="contact-grid">
-          {/* Showrooms Information */}
+          {/* Digital Concierge Information */}
           <div className="contact-info">
-            <h2 className="section-title">Our Ateliers</h2>
+            <h2 className="section-title">Digital Concierge</h2>
             
             <div className="atelier-card">
-              <h3>Mumbai Nariman Point</h3>
+              <h3>Client Support Office</h3>
               <p className="address">
-                Roseann Atelier Private Limited<br />
-                5th Floor, Maker Chambers VI, Nariman Point,<br />
-                Mumbai - 400021, Maharashtra, India.
+                Our workshop operates exclusively as an online digital atelier, delivering custom, architecturally precise fine jewelry worldwide.
               </p>
               <p className="contact-detail">
-                <strong>Phone:</strong> +91 22 8888 8888<br />
-                <strong>Email:</strong> concierge.mumbai@roseann.com
-              </p>
-            </div>
-
-            <div className="atelier-card">
-              <h3>London Knightsbridge</h3>
-              <p className="address">
-                Roseann Atelier UK Vaults<br />
-                12 Knightsbridge, Brompton,<br />
-                London SW1X 7XL, United Kingdom.
-              </p>
-              <p className="contact-detail">
-                <strong>Phone:</strong> +44 20 7777 7777<br />
-                <strong>Email:</strong> concierge.london@roseann.com
+                <strong>General Support:</strong> logistics@roseann.com<br />
+                <strong>Concierge Inquiries:</strong> concierge@roseann.com
               </p>
             </div>
 
             <div className="atelier-card hours">
               <h3>Operating Hours</h3>
               <p className="details">
-                Monday to Saturday: 11:00 AM – 7:30 PM (Local Time)<br />
-                Private archives viewings strictly by appointment.
+                Monday to Saturday: 11:00 AM – 7:30 PM (IST)<br />
+                Our curatorial and structural design coordinates are monitored actively during these hours.
               </p>
             </div>
           </div>

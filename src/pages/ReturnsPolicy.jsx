@@ -76,8 +76,7 @@ const ReturnsPolicy = () => {
             <div className="officer-details">
               <strong>Mr. Arjun Mehta</strong><br/>
               Nodal Officer & Grievance Manager, Roseann Atelier<br/>
-              <strong>Email:</strong> grievance.officer@roseann.com<br/>
-              <strong>Address:</strong> Roseann Atelier Private Limited, 5th Floor, Maker Chambers VI, Nariman Point, Mumbai - 400021, Maharashtra, India.
+              <strong>Email:</strong> grievance.officer@roseann.com
             </div>
           </div>
         </section>
