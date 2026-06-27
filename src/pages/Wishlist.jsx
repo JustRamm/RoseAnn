@@ -190,7 +190,6 @@ const Wishlist = () => {
           <a href="#">CONCIERGE</a>
           <Link to="/terms-of-service">TERMS</Link>
           <Link to="/privacy-policy">PRIVACY</Link>
-          <Link to="/returns-policy">RETURNS</Link>
         </div>
         <div className="footer-copyright">
           © 2024 ROSEANN. ARCHITECTURAL PRECISION IN FINE JEWELRY.

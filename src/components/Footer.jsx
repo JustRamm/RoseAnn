@@ -9,10 +9,6 @@ const Footer = () => {
         <span className="footer-divider" aria-hidden="true">·</span>
         <Link to="/privacy-policy" aria-label="Read our Privacy Policy">PRIVACY</Link>
         <span className="footer-divider" aria-hidden="true">·</span>
-        <Link to="/returns-policy" aria-label="Read our Returns & Refunds Policy">RETURNS</Link>
-        <span className="footer-divider" aria-hidden="true">·</span>
-        <Link to="/shipping-policy" aria-label="Read our Shipping Policy">SHIPPING</Link>
-        <span className="footer-divider" aria-hidden="true">·</span>
         <Link to="/contact" aria-label="Contact support and ateliers">CONTACT</Link>
       </nav>
       <div className="footer-bottom">

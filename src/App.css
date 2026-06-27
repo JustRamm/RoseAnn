@@ -531,7 +531,29 @@
   }
 }
 
-/* Standardized Footer Styles */
+.footer,
+.cart-footer,
+.wishlist-footer,
+.profile-footer {
+  width: 100vw !important;
+  position: relative !important;
+  left: 50% !important;
+  margin-left: -50vw !important;
+  box-sizing: border-box !important;
+}
+
+.cart-footer,
+.wishlist-footer,
+.profile-footer {
+  padding-left: 3rem !important;
+  padding-right: 3rem !important;
+}
+
+.footer {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
 .footer {
   margin-top: 6rem;
   padding-top: 6rem;
@@ -541,8 +563,6 @@
   align-items: center;
   gap: 2.5rem;
   text-align: center;
-  width: 100%;
-  box-sizing: border-box;
 }
 
 .footer-logo {
@@ -558,6 +578,9 @@
   gap: 1.5rem;
   flex-wrap: wrap;
   justify-content: center;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+  box-sizing: border-box;
 }
 
 .footer-links a {
@@ -586,7 +609,7 @@
   display: flex;
   flex-direction: column;
   gap: 2rem;
-  padding: 4rem 0;
+  padding: 4rem 1.5rem;
   background-color: rgba(0, 0, 0, 0.02);
   box-sizing: border-box;
 }

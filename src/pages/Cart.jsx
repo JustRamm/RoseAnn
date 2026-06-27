@@ -667,8 +667,6 @@ const Cart = () => {
         <div className="footer-logo">ROSEANN</div>
         <nav className="footer-links">
           <Link to="/heritage">HERITAGE</Link>
-          <Link to="/shipping-policy">SHIPPING</Link>
-          <Link to="/returns-policy">RETURNS</Link>
           <Link to="/privacy-policy">PRIVACY</Link>
           <Link to="/contact">CONTACT</Link>
         </nav>

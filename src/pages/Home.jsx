@@ -307,28 +307,37 @@ const Home = () => {
 
         .side-item {
           flex: 1;
-          background: #f9f9f9;
+          background: #eee;
           position: relative;
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          align-items: center;
-          padding: 2rem;
           overflow: hidden;
         }
 
         .side-item img {
-          max-width: 80%;
-          height: 160px;
-          object-fit: contain;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          transition: transform 0.8s ease;
+        }
+
+        .side-item:hover img {
+          transform: scale(1.05);
         }
 
         .item-name {
           position: absolute;
-          bottom: 2rem;
-          left: 2rem;
-          font-size: 1.25rem;
-          font-family: 'Playfair Display', serif;
+          bottom: 1.5rem;
+          left: 1.5rem;
+          font-family: var(--font-serif);
+          color: #1a1a1a;
+          background: rgba(255, 255, 255, 0.85);
+          backdrop-filter: blur(4px);
+          padding: 0.4rem 0.8rem;
+          border: 1px solid rgba(140, 98, 57, 0.2);
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+          font-size: 0.7rem;
+          font-weight: 700;
+          z-index: 2;
         }
 
         /* Bespoke Journey */

@@ -19,7 +19,7 @@
   .collections-page,
   .cart-page,
   .bespoke-page {
-    padding: 1.5rem 1.5rem 3rem !important;
+    padding: 1.5rem 1.5rem 0 !important;
   }
 
   /* Home Section Margin Normalization */
@@ -246,8 +246,14 @@
   .atelier-side {
     gap: 1.5rem !important;
   }
+  .side-item {
+    padding: 0 !important;
+  }
   .side-item img {
+    width: 100% !important;
     height: 120px !important;
+    max-width: 100% !important;
+    object-fit: cover !important;
   }
 
   /* Curated signature pieces grid */
@@ -373,6 +379,66 @@
   .metrics-grid {
     grid-template-columns: 1fr !important;
     gap: 1.2rem !important;
+  }
+
+  /* Footers responsiveness */
+  .footer,
+  .cart-footer,
+  .wishlist-footer,
+  .profile-footer {
+    padding-top: 4rem !important;
+    margin-top: 5rem !important;
+    gap: 2.2rem !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .cart-footer,
+  .wishlist-footer,
+  .profile-footer {
+    padding-bottom: 4rem !important;
+  }
+  .footer {
+    padding-bottom: 0 !important;
+  }
+  .cart-footer,
+  .wishlist-footer,
+  .profile-footer {
+    padding-left: 2rem !important;
+    padding-right: 2rem !important;
+  }
+  .footer {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  .footer-links,
+  .cart-footer .footer-links,
+  .wishlist-footer .footer-nav {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 1rem 1.8rem !important;
+    margin-bottom: 3rem !important;
+    padding-left: 1.5rem !important;
+    padding-right: 1.5rem !important;
+    box-sizing: border-box !important;
+  }
+  .footer-divider {
+    display: none !important;
+  }
+  .footer-logo {
+    font-size: 2rem !important;
+    letter-spacing: 0.3em !important;
+    margin-bottom: 2rem !important;
+  }
+  .footer-bottom {
+    padding: 3rem 1.5rem !important;
+    box-sizing: border-box !important;
+  }
+  .footer-copy,
+  .footer-copyright,
+  .footer-bottom p {
+    font-size: 0.65rem !important;
+    padding-top: 3rem !important;
   }
 }
 
@@ -613,16 +679,64 @@
   }
 
   /* Footers spacing overrides */
-  .footer {
-    padding-top: 4rem !important;
+  .footer,
+  .cart-footer,
+  .wishlist-footer,
+  .profile-footer {
+    padding-top: 3rem !important;
     margin-top: 4rem !important;
-    gap: 2.5rem !important;
+    gap: 2rem !important;
     width: 100% !important;
+    box-sizing: border-box !important;
   }
-  .footer-links {
+  .cart-footer,
+  .wishlist-footer,
+  .profile-footer {
+    padding-bottom: 3rem !important;
+  }
+  .footer {
+    padding-bottom: 0 !important;
+  }
+  .cart-footer,
+  .wishlist-footer,
+  .profile-footer {
+    padding-left: 1.5rem !important;
+    padding-right: 1.5rem !important;
+  }
+  .footer {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  .footer-links,
+  .cart-footer .footer-links,
+  .wishlist-footer .footer-nav {
     flex-direction: row !important;
-    gap: 1rem !important;
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 0.8rem 1.2rem !important;
+    margin-bottom: 2.5rem !important;
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+    box-sizing: border-box !important;
+  }
+  .footer-divider {
+    display: none !important;
+  }
+  .footer-logo {
+    font-size: 1.8rem !important;
+    letter-spacing: 0.25em !important;
+    margin-bottom: 1.5rem !important;
+  }
+  .footer-bottom {
+    padding: 2.5rem 1rem !important;
+    box-sizing: border-box !important;
+  }
+  .footer-copy,
+  .footer-copyright,
+  .footer-bottom p {
+    font-size: 0.6rem !important;
+    line-height: 1.6 !important;
+    padding-top: 2rem !important;
   }
 
   /* Heritage Vault Schema Grid */
@@ -639,12 +753,14 @@
     gap: 0.8rem !important;
   }
   .side-item {
-    padding: 0.5rem !important;
+    padding: 0 !important;
     min-height: 100px !important;
   }
   .side-item img {
-    height: 100px !important;
-    max-width: 95% !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    object-fit: cover !important;
   }
   .item-name {
     bottom: 0.6rem !important;
@@ -665,5 +781,45 @@
   .product-tag .btn-link {
     font-size: 0.55rem !important;
     margin-top: 0.2rem !important;
+  }
+}
+
+/* ==========================================================================
+   Gothic Architectural Platform - Order & Product Feature Mobile Overrides
+   ========================================================================== */
+@media (max-width: 768px) {
+  /* Stepper responsive scaling */
+  .order-tracking-stepper span {
+    font-size: 0.55rem !important;
+    letter-spacing: 0.02em !important;
+  }
+  .order-tracking-stepper .ph-check, 
+  .order-tracking-stepper div div {
+    font-size: 8px !important;
+  }
+  
+  /* Specifications accordion padding */
+  .product-specifications-accordion {
+    margin-top: 1.5rem !important;
+    padding-top: 1rem !important;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Stepper labels wrapping and spacing */
+  .order-tracking-stepper span {
+    font-size: 0.5rem !important;
+    line-height: 1.2 !important;
+    margin-top: 0.3rem !important;
+  }
+  
+  /* Admin tracking layout stacking */
+  .admin-tracking-container > div {
+    flex-direction: column !important;
+    gap: 0.6rem !important;
+  }
+  .admin-tracking-container button {
+    width: 100% !important;
+    padding: 0.5rem !important;
   }
 }
