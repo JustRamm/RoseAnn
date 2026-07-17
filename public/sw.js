@@ -3,8 +3,7 @@ const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/favicon.svg',
-  '/roseann_pwa_icon.png',
-  '/icons.svg'
+  '/roseann_pwa_icon.png'
 ];
 
 // Install Event - Pre-cache basic shells
