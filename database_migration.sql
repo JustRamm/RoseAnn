@@ -93,3 +93,6 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS weight text;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS dimensions text;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS stone_details text;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS care_instructions text;
+
+-- 9. Remove stock_quantity column from products table
+ALTER TABLE products DROP COLUMN IF EXISTS stock_quantity;

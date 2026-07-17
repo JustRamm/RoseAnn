@@ -90,8 +90,7 @@ const Collections = ({ profile }) => {
         (activeCategory === 'ALL' || p.category === activeCategory) &&
         (materialFilter === 'ALL' || (p.material && p.material.toLowerCase() === materialFilter.toLowerCase())) &&
         p.price <= priceFilter &&
-        p.stock_status !== 'sold' &&
-        (p.stock_quantity === undefined || p.stock_quantity === null || p.stock_quantity > 0)
+        p.stock_status !== 'sold'
     )
     .sort((a, b) => {
       if (sortBy === 'newest') {
@@ -128,12 +127,8 @@ const Collections = ({ profile }) => {
       if (checkError) throw checkError;
 
       if (existing) {
-        // Increment quantity
-        const { error: updateError } = await supabase
-          .from('cart_items')
-          .update({ quantity: existing.quantity + 1 })
-          .eq('id', existing.id);
-        if (updateError) throw updateError;
+        alert('This design draft is already under review in your basket.');
+        return;
       } else {
         // Insert new cart item
         const { error: insertError } = await supabase
@@ -479,12 +474,7 @@ const Collections = ({ profile }) => {
                     )}
                   </div>
 
-                  {/* Stock Availability status indicator (Top-Right if < 5) */}
-                  {product.stock_quantity !== undefined && product.stock_quantity <= 5 && product.stock_quantity > 0 && (
-                    <div style={{ position: 'absolute', top: '0.6rem', right: '0.6rem', background: '#b22222', color: '#fff', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.08em', padding: '0.25rem 0.6rem', zIndex: 10 }}>
-                      ONLY {product.stock_quantity} LEFT
-                    </div>
-                  )}
+
                 </div>
                 <div className="product-info">
                   <div className="product-header">

@@ -127,12 +127,8 @@ const Search = ({ profile }) => {
       if (checkError) throw checkError;
 
       if (existing) {
-        // Increment quantity
-        const { error: updateError } = await supabase
-          .from('cart_items')
-          .update({ quantity: existing.quantity + 1 })
-          .eq('id', existing.id);
-        if (updateError) throw updateError;
+        alert('This design draft is already under review in your basket.');
+        return;
       } else {
         // Insert new cart item
         const { error: insertError } = await supabase
@@ -300,12 +296,7 @@ const Search = ({ profile }) => {
                         )}
                       </div>
 
-                      {/* Stock availability warning (Top-Right if < 5) */}
-                      {product.stock_quantity !== undefined && product.stock_quantity <= 5 && product.stock_quantity > 0 && (
-                        <div className="stock-alert-badge" style={{ position: 'absolute', top: '0.6rem', right: '0.6rem', background: '#b22222', zIndex: 10 }}>
-                          ONLY {product.stock_quantity} LEFT
-                        </div>
-                      )}
+
                     </div>
                     <div className="product-info">
                       <div className="product-header">
@@ -443,12 +434,7 @@ const Search = ({ profile }) => {
                             )}
                           </div>
 
-                          {/* Stock status warning (Top-Right if < 5) */}
-                          {product.stock_quantity !== undefined && product.stock_quantity <= 5 && product.stock_quantity > 0 && (
-                            <div className="stock-alert-badge" style={{ position: 'absolute', top: '0.6rem', right: '0.6rem', background: '#b22222', zIndex: 10 }}>
-                              ONLY {product.stock_quantity} LEFT
-                            </div>
-                          )}
+
                         </div>
                         <div className="product-info">
                           <div className="product-header">

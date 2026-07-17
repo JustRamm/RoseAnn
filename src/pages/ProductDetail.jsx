@@ -221,9 +221,7 @@ const ProductDetail = ({ profile }) => {
         "url": window.location.href,
         "priceCurrency": "INR",
         "price": product.price,
-        "availability": product.stock_quantity === 0
-          ? "https://schema.org/OutOfStock"
-          : "https://schema.org/InStock",
+        "availability": "https://schema.org/InStock",
         "itemCondition": "https://schema.org/NewCondition"
       },
       ...(avgRating && reviews.length > 0 ? {
@@ -474,12 +472,8 @@ const ProductDetail = ({ profile }) => {
       if (checkError) throw checkError;
 
       if (existing) {
-        // Increment quantity
-        const { error: updateError } = await supabase
-          .from('cart_items')
-          .update({ quantity: existing.quantity + 1 })
-          .eq('id', existing.id);
-        if (updateError) throw updateError;
+        alert('This design draft is already under review in your basket.');
+        return;
       } else {
         // Insert new cart item
         const { error: insertError } = await supabase
@@ -766,29 +760,6 @@ const ProductDetail = ({ profile }) => {
             </div>
           ) : (
             <div className="detail-actions-block">
-              {product.stock_quantity === 0 ? (
-                <div style={{
-                  padding: '1rem 1.5rem',
-                  background: 'rgba(217,83,79,0.07)',
-                  border: '1px solid rgba(217,83,79,0.2)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.7rem',
-                  fontSize: '0.75rem',
-                  fontWeight: '700',
-                  letterSpacing: '0.12em',
-                  color: '#d9534f'
-                }}>
-                  <i className="ph ph-warning-circle" style={{ fontSize: '1.1rem' }}></i>
-                  THIS PIECE IS CURRENTLY OUT OF STOCK — CHECK BACK SOON
-                </div>
-              ) : (
-                <>
-                  {product.stock_quantity !== undefined && product.stock_quantity <= 5 && (
-                    <div style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', color: '#b8860b', marginBottom: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                      <i className="ph ph-fire"></i> ONLY {product.stock_quantity} UNIT{product.stock_quantity > 1 ? 'S' : ''} REMAINING
-                    </div>
-                  )}
                   <button 
                     className="btn-add-basket" 
                     onClick={handleAddToCart}
@@ -796,8 +767,6 @@ const ProductDetail = ({ profile }) => {
                   >
                     <i className="ph ph-shopping-bag"></i> ADD TO BASKET
                   </button>
-                </>
-              )}
               {/* Ring Size Guide trigger — only for RINGS */}
               {product.category === 'RINGS' && (
                 <button

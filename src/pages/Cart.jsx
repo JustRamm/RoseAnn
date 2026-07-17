@@ -99,21 +99,7 @@ const Cart = () => {
     }
   };
 
-  const handleQuantityChange = async (itemId, newQty) => {
-    try {
-      const { error } = await supabase
-        .from('cart_items')
-        .update({ quantity: newQty })
-        .eq('id', itemId);
 
-      if (error) throw error;
-      
-      setCartItems(prev => prev.map(item => item.id === itemId ? { ...item, quantity: newQty } : item));
-      window.dispatchEvent(new Event('cart-updated'));
-    } catch (err) {
-      console.error('Error updating quantity:', err.message);
-    }
-  };
 
   const handleRemoveItem = async (itemId) => {
     try {
@@ -212,31 +198,7 @@ const Cart = () => {
 
         if (itemError) throw itemError;
 
-        // Decrement stock_quantity
-        const { data: pdt, error: stockFetchErr } = await supabase
-          .from('products')
-          .select('stock_quantity, name')
-          .eq('id', item.product.id)
-          .single();
 
-        if (!stockFetchErr && pdt) {
-          const newQty = Math.max(0, (pdt.stock_quantity || 0) - item.quantity);
-          await supabase
-            .from('products')
-            .update({ stock_quantity: newQty })
-            .eq('id', item.product.id);
-
-          // If stock hits 0 — notify admin via issues
-          if (newQty === 0) {
-            await supabase.from('issues').insert({
-              user_id: session.user.id,
-              title: `⚠️ OUT OF STOCK: ${pdt.name}`,
-              description: `The product "${pdt.name}" has sold out after order ${order.id.substring(0,8).toUpperCase()}. Please restock or delist this product.`,
-              status: 'open',
-              type: 'stock_alert'
-            });
-          }
-        }
 
         // If it's a bespoke/customization item, link it
         // Find most recent customization for this user that hasn't been linked to an order item
@@ -384,22 +346,7 @@ const Cart = () => {
                       <span className="spec-value">A1 Master Draft</span>
                     </div>
                   </div>
-
                   <div className="item-controls">
-                    <div className="quantity-selector">
-                      <span className="control-label">QUANTITY</span>
-                      <select 
-                        value={item.quantity} 
-                        onChange={(e) => handleQuantityChange(item.id, parseInt(e.target.value))}
-                      >
-                        <option value="1">01</option>
-                        <option value="2">02</option>
-                        <option value="3">03</option>
-                        <option value="4">04</option>
-                        <option value="5">05</option>
-                      </select>
-                    </div>
-
                     <div className="action-links" style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
                       <button className="action-btn remove" onClick={() => handleRemoveItem(item.id)}>
                         <i className="ph ph-x"></i>

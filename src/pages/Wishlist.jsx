@@ -83,10 +83,7 @@ const Wishlist = () => {
         .maybeSingle();
 
       if (existing) {
-        await supabase
-          .from('cart_items')
-          .update({ quantity: existing.quantity + 1 })
-          .eq('id', existing.id);
+        alert('This design draft is already under review in your basket.');
       } else {
         await supabase
           .from('cart_items')
