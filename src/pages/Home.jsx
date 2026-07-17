@@ -330,6 +330,7 @@ const Home = () => {
           font-family: var(--font-serif);
           color: #1a1a1a;
           background: rgba(255, 255, 255, 0.85);
+          -webkit-backdrop-filter: blur(4px);
           backdrop-filter: blur(4px);
           padding: 0.4rem 0.8rem;
           border: 1px solid rgba(140, 98, 57, 0.2);

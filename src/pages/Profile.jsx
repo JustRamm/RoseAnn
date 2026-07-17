@@ -4323,6 +4323,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           align-items: center;
           justify-content: center;
           z-index: 200;
+          -webkit-backdrop-filter: blur(5px);
           backdrop-filter: blur(5px);
         }
 

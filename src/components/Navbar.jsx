@@ -12,10 +12,12 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
   const [allProducts, setAllProducts] = useState([]);
   const [instantResults, setInstantResults] = useState([]);
   const [recentSearches, setRecentSearches] = useState([]);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   useEffect(() => {
     setIsMenuOpen(false);
     setIsSearchOpen(false);
+    setIsMobileSidebarOpen(false);
   }, [location]);
 
   useEffect(() => {
@@ -143,70 +145,114 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
  
   if (showAdminSidebar) {
     return (
-      <aside className="admin-sidebar" role="navigation" aria-label="Admin Navigation">
-        <div className="sidebar-brand">
-          <Link to="/" className="logo">ROSEANN</Link>
-          <span className="brand-badge">ATELIER CORE</span>
-        </div>
- 
-        <nav className="sidebar-nav" aria-label="Admin Sidebar">
-          <Link 
-            to="/profile?tab=dashboard" 
-            className={location.pathname === '/profile' && (!new URLSearchParams(location.search).get('tab') || new URLSearchParams(location.search).get('tab') === 'dashboard') ? 'active' : ''}
+      <>
+        {/* Mobile Admin Header/Top Bar */}
+        <header className="admin-mobile-header">
+          <button 
+            className="admin-hamburger" 
+            onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
+            aria-label="Toggle Navigation Drawer"
+            aria-expanded={isMobileSidebarOpen}
           >
-            <i className="ph ph-layout"></i> Dashboard
-          </Link>
-          <Link 
-            to="/profile?tab=products" 
-            className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'products' ? 'active' : ''}
-          >
-            <i className="ph ph-tag"></i> Product
-          </Link>
-          <Link 
-            to="/profile?tab=orders" 
-            className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'orders' ? 'active' : ''}
-          >
-            <i className="ph ph-package"></i> Orders
-          </Link>
-          <Link 
-            to="/profile?tab=custom_orders" 
-            className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'custom_orders' ? 'active' : ''}
-          >
-            <i className="ph ph-calendar"></i> Custom Orders
-          </Link>
-          <Link 
-            to="/profile?tab=issues" 
-            className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'issues' ? 'active' : ''}
-          >
-            <i className="ph ph-warning-circle"></i> Issues
-          </Link>
-          <Link 
-            to="/profile?tab=broadcast" 
-            className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'broadcast' ? 'active' : ''}
-          >
-            <i className="ph ph-megaphone"></i> Broadcast
-          </Link>
-          <Link 
-            to="/profile?tab=reviews" 
-            className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'reviews' ? 'active' : ''}
-          >
-            <i className="ph ph-star"></i> Reviews
-          </Link>
-          <Link 
-            to="/profile?tab=pricing" 
-            className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'pricing' ? 'active' : ''}
-          >
-            <i className="ph ph-coins"></i> Pricing
-          </Link>
-        </nav>
- 
-        <div className="sidebar-footer">
-          <Link to="/" className="btn-storefront"><i className="ph ph-globe"></i> View Storefront</Link>
-          <button className="btn-logout" onClick={handleLogout}>
-            <i className="ph ph-sign-out"></i> Log Out
+            <i className={`ph ${isMobileSidebarOpen ? 'ph-x' : 'ph-list'}`}></i>
           </button>
-        </div>
-      </aside>
+          <div className="admin-mobile-brand">
+            <Link to="/" className="logo">ROSEANN</Link>
+            <span className="brand-badge">ATELIER CORE</span>
+          </div>
+          <div style={{ width: '32px' }}></div> {/* Spacer to keep brand center-aligned */}
+        </header>
+
+        {/* Sidebar Drawer */}
+        <aside className={`admin-sidebar ${isMobileSidebarOpen ? 'open' : ''}`} role="navigation" aria-label="Admin Navigation">
+          <button 
+            className="sidebar-close-btn" 
+            onClick={() => setIsMobileSidebarOpen(false)}
+            aria-label="Close Navigation Drawer"
+          >
+            <i className="ph ph-x"></i>
+          </button>
+          
+          <div className="sidebar-brand">
+            <Link to="/" className="logo">ROSEANN</Link>
+            <span className="brand-badge">ATELIER CORE</span>
+          </div>
+  
+          <nav className="sidebar-nav" aria-label="Admin Sidebar">
+            <Link 
+              to="/profile?tab=dashboard" 
+              className={location.pathname === '/profile' && (!new URLSearchParams(location.search).get('tab') || new URLSearchParams(location.search).get('tab') === 'dashboard') ? 'active' : ''}
+              onClick={() => setIsMobileSidebarOpen(false)}
+            >
+              <i className="ph ph-layout"></i> Dashboard
+            </Link>
+            <Link 
+              to="/profile?tab=products" 
+              className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'products' ? 'active' : ''}
+              onClick={() => setIsMobileSidebarOpen(false)}
+            >
+              <i className="ph ph-tag"></i> Product
+            </Link>
+            <Link 
+              to="/profile?tab=orders" 
+              className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'orders' ? 'active' : ''}
+              onClick={() => setIsMobileSidebarOpen(false)}
+            >
+              <i className="ph ph-package"></i> Orders
+            </Link>
+            <Link 
+              to="/profile?tab=custom_orders" 
+              className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'custom_orders' ? 'active' : ''}
+              onClick={() => setIsMobileSidebarOpen(false)}
+            >
+              <i className="ph ph-calendar"></i> Custom Orders
+            </Link>
+            <Link 
+              to="/profile?tab=issues" 
+              className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'issues' ? 'active' : ''}
+              onClick={() => setIsMobileSidebarOpen(false)}
+            >
+              <i className="ph ph-warning-circle"></i> Issues
+            </Link>
+            <Link 
+              to="/profile?tab=broadcast" 
+              className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'broadcast' ? 'active' : ''}
+              onClick={() => setIsMobileSidebarOpen(false)}
+            >
+              <i className="ph ph-megaphone"></i> Broadcast
+            </Link>
+            <Link 
+              to="/profile?tab=reviews" 
+              className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'reviews' ? 'active' : ''}
+              onClick={() => setIsMobileSidebarOpen(false)}
+            >
+              <i className="ph ph-star"></i> Reviews
+            </Link>
+            <Link 
+              to="/profile?tab=pricing" 
+              className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'pricing' ? 'active' : ''}
+              onClick={() => setIsMobileSidebarOpen(false)}
+            >
+              <i className="ph ph-coins"></i> Pricing
+            </Link>
+          </nav>
+  
+          <div className="sidebar-footer">
+            <Link to="/" className="btn-storefront" onClick={() => setIsMobileSidebarOpen(false)}><i className="ph ph-globe"></i> View Storefront</Link>
+            <button className="btn-logout" onClick={() => { setIsMobileSidebarOpen(false); handleLogout(); }}>
+              <i className="ph ph-sign-out"></i> Log Out
+            </button>
+          </div>
+        </aside>
+
+        {/* Sidebar Drawer Overlay */}
+        {isMobileSidebarOpen && (
+          <div 
+            className="admin-sidebar-overlay" 
+            onClick={() => setIsMobileSidebarOpen(false)}
+          ></div>
+        )}
+      </>
     );
   }
  
