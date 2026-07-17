@@ -4,6 +4,7 @@ const InstallPrompt = () => {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const [isIOS, setIsIOS] = useState(false);
 
   useEffect(() => {
     // Don't show if already installed (standalone) or already dismissed
@@ -15,6 +16,16 @@ const InstallPrompt = () => {
 
     const alreadyDismissed = sessionStorage.getItem('pwa-install-dismissed');
     if (alreadyDismissed) return;
+
+    // Detect iOS
+    const isIOSDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent) && !window.MSStream;
+    setIsIOS(isIOSDevice);
+
+    if (isIOSDevice) {
+      // iOS Safari does not support beforeinstallprompt, show instructions after delay
+      setTimeout(() => setVisible(true), 1800);
+      return;
+    }
 
     const handler = (e) => {
       e.preventDefault();
@@ -66,9 +77,15 @@ const InstallPrompt = () => {
           <p className="install-prompt-sub">Experience Roseann as a native app — faster, offline-ready, and distraction-free.</p>
         </div>
         <div className="install-prompt-actions">
-          <button className="install-btn-primary" onClick={handleInstall} id="pwa-install-btn">
-            INSTALL
-          </button>
+          {isIOS ? (
+            <span className="install-ios-instructions">
+              TAP <i className="ph ph-export" style={{ fontSize: '0.85rem', verticalAlign: 'middle', margin: '0 0.15rem 0.15rem 0.15rem', color: '#8c6239' }}></i> THEN <strong>'ADD TO HOME SCREEN'</strong>
+            </span>
+          ) : (
+            <button className="install-btn-primary" onClick={handleInstall} id="pwa-install-btn">
+              INSTALL
+            </button>
+          )}
           <button className="install-btn-dismiss" onClick={handleDismiss} id="pwa-dismiss-btn" aria-label="Dismiss install prompt">
             ✕
           </button>
@@ -190,6 +207,21 @@ const InstallPrompt = () => {
 
         .install-btn-dismiss:hover {
           color: rgba(255,255,255,0.7);
+        }
+
+        .install-ios-instructions {
+          font-size: 0.58rem;
+          color: rgba(255, 255, 255, 0.7);
+          letter-spacing: 0.05em;
+          font-family: 'Inter', sans-serif;
+          line-height: 1.4;
+          max-width: 160px;
+          text-align: right;
+        }
+
+        .install-ios-instructions strong {
+          color: #8c6239;
+          font-weight: 700;
         }
       `}</style>
     </>

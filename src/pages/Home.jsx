@@ -550,16 +550,11 @@ const Home = () => {
           padding-bottom: 1rem;
           scroll-snap-type: x mandatory;
           -webkit-overflow-scrolling: touch;
+          scrollbar-width: none; /* Firefox */
+          -ms-overflow-style: none; /* IE and Edge */
         }
         .rv-scroll-strip::-webkit-scrollbar {
-          height: 4px;
-        }
-        .rv-scroll-strip::-webkit-scrollbar-track {
-          background: rgba(0,0,0,0.03);
-        }
-        .rv-scroll-strip::-webkit-scrollbar-thumb {
-          background: #8c6239;
-          border-radius: 2px;
+          display: none; /* Chrome, Safari, Opera */
         }
 
         .rv-card {

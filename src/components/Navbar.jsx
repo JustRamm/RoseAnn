@@ -160,7 +160,27 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
             <Link to="/" className="logo">ROSEANN</Link>
             <span className="brand-badge">ATELIER CORE</span>
           </div>
-          <div style={{ width: '32px' }}></div> {/* Spacer to keep brand center-aligned */}
+          <div className="admin-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+            <button 
+              onClick={() => setIsSearchOpen(true)} 
+              className="navbar-icon-link" 
+              aria-label="Search Blueprints"
+              style={{
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: '#fff',
+                fontSize: '1.45rem',
+                padding: '0.2rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transition: 'color 0.3s'
+              }}
+            >
+              <i className="ph ph-magnifying-glass"></i>
+            </button>
+          </div>
         </header>
 
         {/* Sidebar Drawer */}
@@ -252,6 +272,107 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
             onClick={() => setIsMobileSidebarOpen(false)}
           ></div>
         )}
+
+        {/* Global Search Overlay */}
+        <AnimatePresence>
+          {isSearchOpen && (
+            <motion.div
+              className="search-overlay"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25 }}
+              style={{
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                width: '100vw',
+                height: '100vh',
+                backgroundColor: 'rgba(26, 26, 26, 0.96)',
+                backdropFilter: 'blur(12px)',
+                zIndex: 99999,
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'flex-start',
+                padding: '12vh 2rem 2rem 2rem',
+                overflowY: 'auto'
+              }}
+            >
+              <div style={{ width: '100%', maxWidth: '750px', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+                
+                {/* Header */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '1rem' }}>
+                   <span style={{ fontFamily: 'var(--font-serif)', fontSize: '1.25rem', letterSpacing: '0.15em', color: '#8c6239' }}>SEARCH THE ATELIER ARCHIVES</span>
+                  <button 
+                    onClick={() => setIsSearchOpen(false)}
+                    style={{ color: '#fff', fontSize: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    aria-label="Close search"
+                  >
+                    <i className="ph ph-x"></i>
+                  </button>
+                </div>
+
+                {/* Input Box */}
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <i className="ph ph-magnifying-glass" style={{ position: 'absolute', left: '1.2rem', fontSize: '1.4rem', color: '#8c6239' }}></i>
+                  <input
+                    type="text"
+                    placeholder="Search by name, category, material, price, tags..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        executeSearch(searchQuery);
+                      } else if (e.key === 'Escape') {
+                        setIsSearchOpen(false);
+                      }
+                    }}
+                    autoFocus
+                    style={{
+                      width: '100%',
+                      background: 'rgba(255, 255, 255, 0.05)',
+                      border: '1px solid rgba(140, 98, 57, 0.3)',
+                      padding: '1.2rem 1.2rem 1.2rem 3.5rem',
+                      fontSize: '1.1rem',
+                      color: '#fff',
+                      fontFamily: 'var(--font-sans)',
+                      outline: 'none',
+                      borderRadius: '8px'
+                    }}
+                  />
+                </div>
+
+                {/* Results */}
+                {instantResults.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                    {instantResults.map(res => (
+                      <div 
+                        key={res.id} 
+                        onClick={() => { executeSearch(res.name); }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '1rem',
+                          padding: '0.8rem 1rem',
+                          background: 'rgba(255, 255, 255, 0.02)',
+                          border: '1px solid rgba(255, 255, 255, 0.03)',
+                          borderRadius: '6px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <i className="ph ph-magnifying-glass" style={{ color: '#8c6239' }}></i>
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                          <span style={{ fontSize: '0.85rem', color: '#fff', fontWeight: '500' }}>{highlightText(res.name, searchQuery)}</span>
+                          <span style={{ fontSize: '0.7rem', color: 'rgba(255, 255, 255, 0.4)' }}>{res.category} • ₹{parseFloat(res.price).toLocaleString('en-IN')}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </>
     );
   }
@@ -275,27 +396,25 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
       {/* Desktop and Mobile Icons Group */}
       <div className="icons" role="group" aria-label="Account and Actions">
         {/* Search Magnifier Icon */}
-        {!isAdmin && (
-          <button 
-            onClick={() => setIsSearchOpen(true)} 
-            className="navbar-icon-link" 
-            aria-label="Search Blueprints"
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--accent-color)',
-              fontSize: '1.25rem',
-              padding: '0.2rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'color 0.3s'
-            }}
-          >
-            <i className="ph ph-magnifying-glass"></i>
-          </button>
-        )}
+        <button 
+          onClick={() => setIsSearchOpen(true)} 
+          className="navbar-icon-link" 
+          aria-label="Search Blueprints"
+          style={{
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+            color: 'var(--accent-color)',
+            fontSize: '1.25rem',
+            padding: '0.2rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            transition: 'color 0.3s'
+          }}
+        >
+          <i className="ph ph-magnifying-glass"></i>
+        </button>
         {/* Wishlist & Notifications (Always visible next to menu trigger on mobile) */}
         {isLoggedIn && !isAdmin && (
           <Link to="/profile?tab=notifications" className="navbar-icon-link notif-bell" aria-label="Notifications Archive Inbox">
@@ -328,25 +447,23 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
         )}
 
         {/* Mobile Hamburger Toggle */}
-        {!isAdmin && (
-          <button 
-            className="hamburger-toggle" 
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            aria-label="Toggle menu"
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--accent-color)',
-              fontSize: '1.5rem',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '0.2rem'
-            }}
-          >
-            <i className={`ph ${isMenuOpen ? 'ph-x' : 'ph-list'}`}></i>
-          </button>
-        )}
+        <button 
+          className="hamburger-toggle" 
+          onClick={() => setIsMenuOpen(!isMenuOpen)}
+          aria-label="Toggle menu"
+          style={{
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+            color: 'var(--accent-color)',
+            fontSize: '1.5rem',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '0.2rem'
+          }}
+        >
+          <i className={`ph ${isMenuOpen ? 'ph-x' : 'ph-list'}`}></i>
+        </button>
       </div>
 
       {/* Mobile Drawer */}
