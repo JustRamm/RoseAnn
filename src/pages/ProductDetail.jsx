@@ -171,6 +171,13 @@ const ProductDetail = ({ profile }) => {
       document.head.appendChild(twitterImage);
     }
     twitterImage.setAttribute('content', product.image || '/roseann_pwa_icon.png');
+
+    return () => {
+      document.title = "Roseann | Fine Architectural & Gothic Jewelry Atelier";
+      if (descMeta && originalDesc) {
+        descMeta.setAttribute("content", originalDesc);
+      }
+    };
   }, [product]);
 
   useEffect(() => {
@@ -251,10 +258,6 @@ const ProductDetail = ({ profile }) => {
 
 
     return () => {
-      document.title = "Roseann | Fine Architectural & Gothic Jewelry Atelier";
-      if (descMeta && originalDesc) {
-        descMeta.setAttribute("content", originalDesc);
-      }
       const existingScript = document.getElementById('product-schema-jsonld');
       if (existingScript) {
         existingScript.remove();
