@@ -25,6 +25,14 @@
   color: var(--accent-color);
   font-family: 'Playfair Display', serif;
   grid-column: 1;
+  display: inline-flex;
+  align-items: center;
+}
+
+.logo-o-char {
+  height: 0.72em;
+  width: auto;
+  margin: 0 0.02em 0.02em 0.02em;
 }
 
 .nav {

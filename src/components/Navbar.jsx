@@ -157,7 +157,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
             <i className={`ph ${isMobileSidebarOpen ? 'ph-x' : 'ph-list'}`}></i>
           </button>
           <div className="admin-mobile-brand">
-            <Link to="/" className="logo">ROSEANN</Link>
+            <Link to="/" className="logo">R<img src="/O.png" alt="O" className="logo-o-char" />SEANN</Link>
             <span className="brand-badge">ATELIER CORE</span>
           </div>
           <div className="admin-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
@@ -194,7 +194,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
           </button>
           
           <div className="sidebar-brand">
-            <Link to="/" className="logo">ROSEANN</Link>
+            <Link to="/" className="logo">R<img src="/O.png" alt="O" className="logo-o-char" />SEANN</Link>
             <span className="brand-badge">ATELIER CORE</span>
           </div>
   
@@ -384,7 +384,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
 
   return (
     <header className="header" role="banner">
-      <Link to="/" className="logo" aria-label="Roseann Atelier — Fine Jewelry Home">ROSEANN</Link>
+      <Link to="/" className="logo" aria-label="Roseann Atelier — Fine Jewelry Home">R<img src="/O.png" alt="O" className="logo-o-char" />SEANN</Link>
       
       {/* Desktop Navigation Links */}
       <nav className="nav desktop-only" aria-label="Primary Navigation">
