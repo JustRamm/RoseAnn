@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 const Footer = () => {
   return (
     <footer className="footer animate-fade" role="contentinfo" aria-label="Roseann Atelier site footer">
-      <Link to="/" className="footer-logo" aria-label="Roseann Atelier — Return to Homepage">ROSEANN</Link>
+      <Link to="/" className="footer-logo" aria-label="Roseann Atelier — Return to Homepage">R<img src="/O.png" alt="O" className="logo-o-char" />SEANN</Link>
       <nav className="footer-links" aria-label="Footer Navigation">
         <Link to="/terms-of-service" aria-label="Read our Terms of Service">TERMS</Link>
         <span className="footer-divider" aria-hidden="true">·</span>

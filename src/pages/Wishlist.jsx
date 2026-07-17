@@ -180,7 +180,7 @@ const Wishlist = () => {
       )}
 
       <footer className="wishlist-footer">
-        <div className="footer-logo">ROSEANN</div>
+        <div className="footer-logo">R<img src="/O.png" alt="O" className="logo-o-char" />SEANN</div>
         <div className="footer-nav">
           <a href="#">SUSTAINABILITY</a>
           <a href="#">TECHNICAL DRAWINGS</a>
@@ -511,6 +511,9 @@ const Wishlist = () => {
           font-size: 2rem;
           letter-spacing: 0.2em;
           margin-bottom: 4rem;
+          display: flex;
+          justify-content: center;
+          align-items: center;
         }
 
         .wishlist-footer .footer-nav {

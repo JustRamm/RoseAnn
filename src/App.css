@@ -30,7 +30,7 @@
 }
 
 .logo-o-char {
-  height: 0.72em;
+  height: 0.82em;
   width: auto;
   margin: 0 0.02em 0.02em 0.02em;
 }
@@ -578,6 +578,8 @@
   font-size: 2rem;
   letter-spacing: 0.2em;
   color: #8c6239;
+  display: inline-flex;
+  align-items: center;
 }
 
 .footer-links {

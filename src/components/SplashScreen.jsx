@@ -26,8 +26,14 @@ const SplashScreen = ({ onFinish }) => {
       {/* Main Content */}
       <div className="splash-center">
         <div className="splash-logo-container">
-          <div className="splash-logo">
-            R O S E A N N
+          <div className="splash-logo" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span>R</span>
+            <img src="/O.png" alt="O" className="logo-o-char" style={{ height: '0.82em', width: 'auto' }} />
+            <span>S</span>
+            <span>E</span>
+            <span>A</span>
+            <span>N</span>
+            <span>N</span>
           </div>
           <div className="splash-subtext">ARCHITECTURAL PRECISION IN FINE JEWELRY</div>
         </div>
