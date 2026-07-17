@@ -21,13 +21,13 @@ const TermsOfService = () => {
 
         <section className="legal-content">
           <p className="intro-text">
-            Welcome to Roseann Atelier. These Terms of Service ("Terms") constitute a legally binding agreement made between you, whether personally or on behalf of an entity ("user", "you"), and Roseann Atelier Private Limited ("Roseann", "we", "us", or "our"), concerning your access to and use of our digital storefront, Client Archive portal, and physical customization workshop services.
+            Welcome to Roseann Atelier. These Terms of Service ("Terms") constitute a legally binding agreement made between you, whether personally or on behalf of an entity ("user", "you"), and Roseann Atelier ("Roseann", "we", "us", or "our"), concerning your access to and use of our digital storefront, Client Archive portal, and physical customization workshop services.
           </p>
 
           <div className="legal-section">
             <h2>1. Legal Acceptance</h2>
             <p>
-              By creating an identity profile or completing a purchase in our digital showcase, you acknowledge that you have read, understood, and agree to be bound by these Terms, our Privacy Policy, and our Returns Policy. If you do not agree, you are prohibited from using the platform.
+              By creating an identity profile or completing a purchase in our digital showcase, you acknowledge that you have read, understood, and agree to be bound by these Terms and our Privacy Policy. If you do not agree, you are prohibited from using the platform.
             </p>
           </div>
 

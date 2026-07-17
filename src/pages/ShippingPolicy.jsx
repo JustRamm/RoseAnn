@@ -21,7 +21,7 @@ const ShippingPolicy = () => {
 
         <section className="legal-content">
           <p className="intro-text">
-            Roseann Atelier Private Limited ("Roseann", "we", "us", or "our") partners with specialized, fully-insured logistics carriers to transport our architectural fine jewelry commissions. Because each piece is custom-made or structurally calculated to order, shipping and handling processes adhere to strict safety protocols.
+            Roseann Atelier ("Roseann", "we", "us", or "our") partners with specialized, fully-insured logistics carriers to transport our architectural fine jewelry commissions. Because each piece is custom-made or structurally calculated to order, shipping and handling processes adhere to strict safety protocols.
           </p>
 
           <div className="legal-section">
@@ -63,7 +63,7 @@ const ShippingPolicy = () => {
           <div className="legal-section">
             <h2>4. Dispatch & Processing Timelines</h2>
             <p>
-              Standard orders are processed and dispatched within 2 to 3 business days of structural approval. Bespoke orders, custom metal settings, or GIA-certified diamond setting commissions require 3 to 4 weeks of workshop time prior to dispatch. You will receive real-time tracking links via email/SMS once your shipment is active.
+              Standard orders are processed and dispatched within 2 to 3 business days of structural approval. Bespoke orders, custom metal settings, or custom diamond setting commissions require 3 to 4 weeks of workshop time prior to dispatch. You will receive real-time tracking links via email/SMS once your shipment is active.
             </p>
           </div>
 

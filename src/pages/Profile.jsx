@@ -812,8 +812,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                 <h2 class="meta-title">TAX INVOICE</h2>
                 <div class="meta-value">
                   <strong>Invoice No:</strong> INV-ORD-${order.id.substring(0,8).toUpperCase()}<br/>
-                  <strong>Date:</strong> ${new Date(order.created_at).toLocaleDateString()}<br/>
-                  <strong>GSTIN:</strong> 27AAPCR1234M1Z5
+                  <strong>Date:</strong> ${new Date(order.created_at).toLocaleDateString()}
                 </div>
               </td>
             </tr>
@@ -2156,7 +2155,6 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                           {order.shipping_cost > 0 && <span>Shipping Cost: ₹{parseFloat(order.shipping_cost).toLocaleString('en-IN')}</span>}
                           {order.gst_amount > 0 && <span>GST component: ₹{parseFloat(order.gst_amount).toLocaleString('en-IN')}</span>}
                         </div>
-                        <span style={{ fontWeight: '600' }}>Atelier GSTIN: 27AAPCR1234M1Z5</span>
                       </div>
 
                       {/* Admin Tracking Input */}
@@ -3566,7 +3564,6 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                         {order.shipping_cost > 0 && <span>Shipping Cost: ₹{parseFloat(order.shipping_cost).toLocaleString('en-IN')}</span>}
                         {order.gst_amount > 0 && <span>GST Component: ₹{parseFloat(order.gst_amount).toLocaleString('en-IN')}</span>}
                       </div>
-                      <span style={{ fontWeight: '600' }}>Atelier GSTIN: 27AAPCR1234M1Z5</span>
                     </div>
 
                     {/* ORDER ACTIONS */}

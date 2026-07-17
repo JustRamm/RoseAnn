@@ -19,7 +19,6 @@ const Auth = lazy(() => import('./pages/Auth'));
 const Profile = lazy(() => import('./pages/Profile'));
 const ProductDetail = lazy(() => import('./pages/ProductDetail'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
-const ReturnsPolicy = lazy(() => import('./pages/ReturnsPolicy'));
 const TermsOfService = lazy(() => import('./pages/TermsOfService'));
 const Search = lazy(() => import('./pages/Search'));
 const ShippingPolicy = lazy(() => import('./pages/ShippingPolicy'));
@@ -65,19 +64,7 @@ function AppContent() {
     }
   }, [location, navigate]);
 
-  // Trigger SPA route analytics tracking
-  useEffect(() => {
-    // 1. Google Analytics
-    if (window.gtag) {
-      window.gtag('config', import.meta.env.VITE_GA_ID || 'G-DEMO123456', {
-        page_path: location.pathname + location.search
-      });
-    }
-    // 2. Facebook Pixel
-    if (window.fbq) {
-      window.fbq('track', 'PageView');
-    }
-  }, [location]);
+
 
   const fetchCounts = async (userId) => {
     if (!userId) {
@@ -375,7 +362,6 @@ function AppContent() {
             element={session ? <Profile session={session} profile={profile} onProfileUpdate={fetchProfile} /> : <Navigate to="/auth" replace />} 
           />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-          <Route path="/returns-policy" element={<ReturnsPolicy />} />
           <Route path="/terms-of-service" element={<TermsOfService />} />
           <Route path="/shipping-policy" element={<ShippingPolicy />} />
           <Route path="/contact" element={<Contact />} />

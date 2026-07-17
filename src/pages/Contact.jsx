@@ -135,7 +135,7 @@ const Contact = () => {
                   <input
                     id="contact-subject"
                     type="text"
-                    placeholder="e.g. Bespoke Status, GST Billing, GIA Certification"
+                    placeholder="e.g. Bespoke Status, GST Billing, Design Specifications"
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                     required

@@ -73,7 +73,7 @@ const Auth = ({ onLogin }) => {
       return;
     }
     if (!consentChecked) {
-      setErrorMsg('You must agree to the Terms, Privacy Policy, and Returns Policy to proceed.');
+      setErrorMsg('You must agree to the Terms of Service and Privacy Policy to proceed.');
       return;
     }
     setErrorMsg('');
@@ -321,7 +321,7 @@ const Auth = ({ onLogin }) => {
                           style={{ marginTop: '0.2rem', width: 'auto', height: 'auto', cursor: 'pointer' }}
                         />
                         <label htmlFor="legalConsent" style={{ fontSize: '0.62rem', color: '#666', letterSpacing: '0.04em', lineHeight: '1.4', cursor: 'pointer', fontFamily: 'var(--font-sans)', fontWeight: '500', textTransform: 'none' }}>
-                          I agree to the <Link to="/terms-of-service" target="_blank" style={{ textDecoration: 'underline', color: 'var(--accent-color)' }}>Terms of Service</Link>, <Link to="/privacy-policy" target="_blank" style={{ textDecoration: 'underline', color: 'var(--accent-color)' }}>Privacy Policy</Link>, and <Link to="/returns-policy" target="_blank" style={{ textDecoration: 'underline', color: 'var(--accent-color)' }}>Returns Policy</Link> (inclusive of GST and Indian consumer disclosures).
+                          I agree to the <Link to="/terms-of-service" target="_blank" style={{ textDecoration: 'underline', color: 'var(--accent-color)' }}>Terms of Service</Link> and <Link to="/privacy-policy" target="_blank" style={{ textDecoration: 'underline', color: 'var(--accent-color)' }}>Privacy Policy</Link> (inclusive of GST and Indian consumer disclosures).
                         </label>
                       </div>
                       <button type="submit" className="btn-primary-auth" disabled={loading}>

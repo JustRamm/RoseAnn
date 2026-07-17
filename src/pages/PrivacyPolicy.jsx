@@ -58,7 +58,7 @@ const PrivacyPolicy = () => {
 
         <section className="legal-content">
           <p className="intro-text">
-            Roseann Atelier Private Limited ("Roseann", "we", "us", or "our") operates the e-commerce design showcase and customer portal. We are committed to protecting the personal data of our esteemed clients. This Privacy Policy details how we process and protect personal data under the <strong>Digital Personal Data Protection (DPDP) Act, 2023</strong> of India and other applicable data protection laws.
+            Roseann Atelier ("Roseann", "we", "us", or "our") operates the e-commerce design showcase and customer portal. We are committed to protecting the personal data of our esteemed clients. This Privacy Policy details how we process and protect personal data under the <strong>Digital Personal Data Protection (DPDP) Act, 2023</strong> of India and other applicable data protection laws.
           </p>
 
           <div className="legal-section">
@@ -68,7 +68,7 @@ const PrivacyPolicy = () => {
             </p>
             <ul>
               <li><strong>Identity Details:</strong> Full Name, email address, password hash, and contact numbers.</li>
-              <li><strong>Transactional Details:</strong> Shipping address, billing details, purchase history, and GIA blueprint certifications.</li>
+              <li><strong>Transactional Details:</strong> Shipping address, billing details, purchase history, and blueprint certifications.</li>
               <li><strong>Customization Details:</strong> CAD dimensions, sizing specifications, metal/gem preferences, and design sketches.</li>
             </ul>
           </div>
@@ -171,7 +171,7 @@ const PrivacyPolicy = () => {
                     required
                   >
                     <option value="Access">Right to Access (Request Personal Data Summary)</option>
-                    <option value="Correction">Right to Correction (Update details or GIA logs)</option>
+                    <option value="Correction">Right to Correction (Update details)</option>
                     <option value="Erasure">Right to Erasure (Permanently delete my account & profile)</option>
                   </select>
                 </div>
