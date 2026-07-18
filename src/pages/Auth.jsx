@@ -26,6 +26,77 @@ const Auth = ({ onLogin }) => {
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+
+  // Check if we are redirected for password reset
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mode') === 'reset') {
+      setMode('reset');
+    }
+  }, []);
+
+  const handleForgotPasswordSubmit = async (e) => {
+    e.preventDefault();
+    if (!email) {
+      setErrorMsg('Please enter your identity email.');
+      return;
+    }
+    setErrorMsg('');
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth?mode=reset`
+      });
+
+      if (error) throw error;
+
+      setErrorMsg('Secure reset link sent. Please verify your inbox.');
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to send reset link.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetSubmit = async (e) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      setErrorMsg('Access keys do not match.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setErrorMsg('Access key must be at least 6 characters.');
+      return;
+    }
+    setErrorMsg('');
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword
+      });
+
+      if (error) throw error;
+
+      setErrorMsg('Access key updated successfully. Transitioning to login...');
+      setTimeout(() => {
+        window.history.replaceState(null, '', window.location.pathname);
+        setMode('login');
+        setEmail('');
+        setPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setErrorMsg('');
+      }, 3000);
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to update access key.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
@@ -163,7 +234,7 @@ const Auth = ({ onLogin }) => {
                       ? 'Where architectural precision meets the timeless beauty of fine jewelry.' 
                       : 'Translating structural blueprints into enduring physical masterpieces.'}
                   </p>
-                  <span className="brand-tag">ROSE ARCHITECTURAL</span>
+                  <span className="brand-tag">ROSEANN DIAMONDS</span>
                 </div>
               </motion.div>
             )}
@@ -180,20 +251,32 @@ const Auth = ({ onLogin }) => {
             <header className="form-header">
               <h1 className="brand-logo">ROSEANN</h1>
               <div className="overline">FINE JEWELRY</div>
-              <div className="mode-toggle">
-                <button 
-                  className={mode === 'login' ? 'active' : ''} 
-                  onClick={mode === 'signup' ? toggleMode : undefined}
-                >
-                  LOGIN
-                </button>
-                <button 
-                  className={mode === 'signup' ? 'active' : ''} 
-                  onClick={mode === 'login' ? toggleMode : undefined}
-                >
-                  SIGN UP
-                </button>
-              </div>
+              {(mode === 'login' || mode === 'signup') && (
+                <div className="mode-toggle">
+                  <button 
+                    className={mode === 'login' ? 'active' : ''} 
+                    onClick={mode === 'signup' ? toggleMode : undefined}
+                  >
+                    LOGIN
+                  </button>
+                  <button 
+                    className={mode === 'signup' ? 'active' : ''} 
+                    onClick={mode === 'login' ? toggleMode : undefined}
+                  >
+                    SIGN UP
+                  </button>
+                </div>
+              )}
+              {mode === 'forgot-password' && (
+                <div style={{ fontSize: '0.95rem', fontWeight: '700', letterSpacing: '0.1em', color: '#1a1a1a', marginBottom: '3rem' }}>
+                  RECOVER ACCESS KEY
+                </div>
+              )}
+              {mode === 'reset' && (
+                <div style={{ fontSize: '0.95rem', fontWeight: '700', letterSpacing: '0.1em', color: '#1a1a1a', marginBottom: '3rem' }}>
+                  RESET ACCESS KEY
+                </div>
+              )}
             </header>
 
             <main className="auth-form">
@@ -207,12 +290,12 @@ const Auth = ({ onLogin }) => {
               <AnimatePresence mode="wait">
                 <motion.div 
                   key={mode}
-                  initial={{ opacity: 0, x: mode === 'login' ? 20 : -20 }}
+                  initial={{ opacity: 0, x: (mode === 'login' || mode === 'forgot-password') ? 20 : -20 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: mode === 'login' ? -20 : 20 }}
+                  exit={{ opacity: 0, x: (mode === 'login' || mode === 'forgot-password') ? -20 : 20 }}
                   transition={{ duration: 0.4 }}
                 >
-                  {mode === 'login' ? (
+                  {mode === 'login' && (
                     <form onSubmit={handleLoginSubmit}>
                       <div className="input-group">
                         <label>ATELIER IDENTITY (EMAIL)</label>
@@ -227,7 +310,13 @@ const Auth = ({ onLogin }) => {
                       <div className="input-group">
                         <div className="label-row">
                           <label>ACCESS KEY (PASSWORD)</label>
-                          <button type="button" className="recover-btn">RECOVER KEY</button>
+                          <button 
+                            type="button" 
+                            className="recover-btn"
+                            onClick={() => { setMode('forgot-password'); setErrorMsg(''); }}
+                          >
+                            RECOVER KEY
+                          </button>
                         </div>
                         <div className="password-input-wrapper">
                           <input 
@@ -260,7 +349,9 @@ const Auth = ({ onLogin }) => {
                         {loading ? 'VERIFYING SECURITY...' : 'ENTER THE ATELIER'}
                       </button>
                     </form>
-                  ) : (
+                  )}
+
+                  {mode === 'signup' && (
                     <form onSubmit={handleSignUpSubmit}>
                       <div className="input-group">
                         <label>FULL NAME</label>
@@ -329,17 +420,78 @@ const Auth = ({ onLogin }) => {
                       </button>
                     </form>
                   )}
+
+                  {mode === 'forgot-password' && (
+                    <form onSubmit={handleForgotPasswordSubmit}>
+                      <div className="input-group">
+                        <label>REGISTERED IDENTITY (EMAIL)</label>
+                        <input 
+                          type="email" 
+                          placeholder="name@domain.com" 
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          required
+                        />
+                      </div>
+                      <button type="submit" className="btn-primary-auth" disabled={loading}>
+                        {loading ? 'SENDING RESET SECURE LINK...' : 'SEND RESET LINK'}
+                      </button>
+                      <button 
+                        type="button" 
+                        className="btn-back-login" 
+                        onClick={() => { setMode('login'); setErrorMsg(''); }}
+                        style={{
+                          width: '100%',
+                          background: 'none',
+                          border: 'none',
+                          color: '#8c6239',
+                          fontSize: '0.7rem',
+                          fontWeight: '700',
+                          letterSpacing: '0.1em',
+                          marginTop: '1.5rem',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        BACK TO LOGIN
+                      </button>
+                    </form>
+                  )}
+
+                  {mode === 'reset' && (
+                    <form onSubmit={handleResetSubmit}>
+                      <div className="input-group">
+                        <label>NEW ACCESS KEY (PASSWORD)</label>
+                        <div className="password-input-wrapper">
+                          <input 
+                            type={showPassword ? "text" : "password"} 
+                            placeholder="••••••••" 
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            required
+                            className="password-input"
+                          />
+                        </div>
+                      </div>
+                      <div className="input-group">
+                        <label>CONFIRM NEW ACCESS KEY</label>
+                        <div className="password-input-wrapper">
+                          <input 
+                            type={showPassword ? "text" : "password"} 
+                            placeholder="••••••••" 
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            required
+                            className="password-input"
+                          />
+                        </div>
+                      </div>
+                      <button type="submit" className="btn-primary-auth" disabled={loading}>
+                        {loading ? 'UPDATING SECURE KEY...' : 'UPDATE ACCESS KEY'}
+                      </button>
+                    </form>
+                  )}
                 </motion.div>
               </AnimatePresence>
-
-              <div className="divider">
-                <span>OR</span>
-              </div>
-
-              <button className="btn-google" type="button">
-                <i className="ph ph-google-logo"></i>
-                CONTINUE WITH GOOGLE
-              </button>
 
               <footer className="form-footer">
                 <div className="footer-item">
@@ -355,7 +507,7 @@ const Auth = ({ onLogin }) => {
 
             <footer className="page-footer">
               <span className="series-label">ARCHITECTURAL SERIES</span>
-              <span className="copyright">© 2024 ROSE ARCHITECTURAL JEWELRY. ALL RIGHTS RESERVED. AUTH // VER 1.02</span>
+              <span className="copyright">© 2026 ROSEANN DIAMONDS. ALL RIGHTS RESERVED. AUTH // VER 1.02</span>
             </footer>
           </div>
         </motion.div>
@@ -558,6 +710,12 @@ const Auth = ({ onLogin }) => {
           letter-spacing: 0.1em;
           color: #999;
           font-weight: 700;
+          transition: color 0.2s;
+        }
+
+        .recover-btn:hover {
+          color: #8c6239;
+          cursor: pointer;
         }
 
         .input-group input {

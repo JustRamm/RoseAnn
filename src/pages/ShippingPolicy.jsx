@@ -74,8 +74,8 @@ const ShippingPolicy = () => {
             </p>
             <div className="officer-details">
               <strong>Roseann Concierge Logistics</strong><br/>
-              <strong>Email:</strong> logistics@roseann.com<br/>
-              <strong>Support Hotline:</strong> +91 22 8888 8888 (Mumbai) | +44 20 7777 7777 (London)
+              <strong>Email:</strong> roseanndiamond41@gmail.com<br/>
+              <strong>Support Hotline:</strong> +91 99473 37800
             </div>
           </div>
         </section>

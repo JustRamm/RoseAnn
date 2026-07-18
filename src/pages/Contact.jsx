@@ -70,8 +70,8 @@ const Contact = () => {
                 Our workshop operates exclusively as an online digital atelier, delivering custom, architecturally precise fine jewelry worldwide.
               </p>
               <p className="contact-detail">
-                <strong>General Support:</strong> logistics@roseann.com<br />
-                <strong>Concierge Inquiries:</strong> concierge@roseann.com
+                <strong>General Support:</strong> roseanndiamond41@gmail.com<br />
+                <strong>Concierge Inquiries:</strong> roseanndiamond41@gmail.com
               </p>
             </div>
 

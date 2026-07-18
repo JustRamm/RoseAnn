@@ -622,7 +622,8 @@
   .series-grid::-webkit-scrollbar {
     display: none !important;
   }
-  .series-card {
+  .series-card,
+  .rv-card {
     flex: 0 0 165px !important;
     width: 165px !important;
     background-color: #ffffff !important;
@@ -634,25 +635,48 @@
     gap: 0.6rem !important;
     border-radius: 2px !important;
   }
-  .series-card img {
+  .series-card img,
+  .rv-card-img img {
     width: 100% !important;
     height: auto !important;
     aspect-ratio: 1 / 1 !important;
     object-fit: cover !important;
   }
-  .series-card .card-info {
-    text-align: left !important;
+  .rv-card-img {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
+    border: none !important;
+    background: transparent !important;
+    overflow: hidden !important;
   }
-  .series-card .card-info h3 {
+  .series-card .card-info,
+  .rv-card .rv-card-info {
+    text-align: left !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.25rem !important;
+  }
+  .series-card .card-info h3,
+  .rv-card .rv-card-info h4 {
     font-size: 0.85rem !important;
     line-height: 1.2 !important;
-    margin-bottom: 0.3rem !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
-  .series-card .card-info p {
+  .series-card .card-info p,
+  .rv-card .rv-card-info .rv-category {
     font-size: 0.5rem !important;
-    margin-bottom: 0.4rem !important;
+    margin: 0 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.15em !important;
+    font-weight: 700 !important;
   }
-  .series-card .card-info .price {
+  .series-card .card-info .price,
+  .rv-card .rv-card-info .rv-price {
     font-size: 0.7rem !important;
     font-weight: 600 !important;
     color: var(--accent-color) !important;
@@ -924,6 +948,25 @@
     margin-top: 1.5rem !important;
     padding-top: 1rem !important;
   }
+
+  /* Legal policy responsiveness overrides */
+  .legal-policy-container {
+    padding: 2rem 1.5rem 4rem !important;
+  }
+  .legal-title {
+    font-size: 2.2rem !important;
+  }
+  .dpdp-form-row {
+    grid-template-columns: 1fr !important;
+    gap: 1rem !important;
+  }
+  .dpdp-form-group input,
+  .dpdp-form-group select,
+  .dpdp-form-group textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
 }
 
 @media (max-width: 480px) {
@@ -942,5 +985,34 @@
   .admin-tracking-container button {
     width: 100% !important;
     padding: 0.5rem !important;
+  }
+
+  /* Legal policy responsiveness overrides for small mobile screens */
+  .legal-policy-container {
+    padding: 1.5rem 1rem 4rem !important;
+  }
+  .legal-title {
+    font-size: 1.8rem !important;
+  }
+  .dpdp-form-section {
+    padding: 1rem !important;
+  }
+  .dpdp-form-group input,
+  .dpdp-form-group select,
+  .dpdp-form-group textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .legal-section h2 {
+    font-size: 1.2rem !important;
+  }
+  .intro-text {
+    font-size: 0.9rem !important;
+    line-height: 1.6 !important;
+  }
+  .legal-content p, .legal-content li {
+    font-size: 0.85rem !important;
+    line-height: 1.6 !important;
   }
 }

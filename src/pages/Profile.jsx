@@ -828,7 +828,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                 Gothic Arch Chambers, Heritage Square<br/>
                 Fort, Mumbai — 400001<br/>
                 Maharashtra, India<br/>
-                Email: atelier@roseann.com
+                <strong>GSTIN:</strong> 32AAHFI3535K1ZF<br/>
+                Email: roseanndiamond41@gmail.com
               </td>
               <td>
                 <div class="details-title">SHIPPED TO</div>
@@ -1071,7 +1072,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     if (!newDate) return;
     const newTime = prompt("Enter new scheduled Time (e.g. 02:00 PM):", booking.booking_time);
     if (!newTime) return;
-    const contactInfo = prompt("Enter contact info / instructions for the client:", "Atelier Desk: +91 9061892761");
+    const contactInfo = prompt("Enter contact info / instructions for the client:", "Atelier Desk: +91 99473 37800");
     if (!contactInfo) return;
 
     try {

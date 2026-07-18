@@ -79,7 +79,7 @@ const TermsOfService = () => {
             <div className="officer-details">
               <strong>Mr. Arjun Mehta</strong><br/>
               Grievance Officer & Nodal Officer, Roseann Atelier<br/>
-              <strong>Email:</strong> grievance.officer@roseann.com
+              <strong>Email:</strong> roseanndiamond41@gmail.com
             </div>
           </div>
         </section>

@@ -182,9 +182,6 @@ const Wishlist = () => {
       <footer className="wishlist-footer">
         <div className="footer-logo">R<img src="/O.png" alt="O" className="logo-o-char" />SEANN</div>
         <div className="footer-nav">
-          <a href="#">SUSTAINABILITY</a>
-          <a href="#">TECHNICAL DRAWINGS</a>
-          <a href="#">CONCIERGE</a>
           <Link to="/terms-of-service">TERMS</Link>
           <Link to="/privacy-policy">PRIVACY</Link>
         </div>

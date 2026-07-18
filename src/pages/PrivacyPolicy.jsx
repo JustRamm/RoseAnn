@@ -114,7 +114,7 @@ const PrivacyPolicy = () => {
             <div className="officer-details">
               <strong>Mr. Arjun Mehta</strong><br/>
               Grievance Officer & Data Protection Lead<br/>
-              <strong>Email:</strong> grievance.officer@roseann.com
+              <strong>Email:</strong> roseanndiamond41@gmail.com
             </div>
           </div>
 

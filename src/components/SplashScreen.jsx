@@ -1,16 +1,33 @@
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 
 const SplashScreen = ({ onFinish }) => {
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      onFinish();
-    }, 3000);
+  const [phase, setPhase] = useState('initial'); // 'initial', 'animating', 'complete'
 
-    return () => clearTimeout(timer);
+  useEffect(() => {
+    // Phase 1: Wait for 2 seconds (large rose focus)
+    const animTimer = setTimeout(() => {
+      setPhase('animating');
+    }, 2000);
+
+    // Phase 2: Animation runs for 1.5 seconds, then hold completed logo
+    const completeTimer = setTimeout(() => {
+      setPhase('complete');
+    }, 3500);
+
+    // Phase 3: Hold logo for 1.5 seconds, then transition to main app
+    const finishTimer = setTimeout(() => {
+      onFinish();
+    }, 5000);
+
+    return () => {
+      clearTimeout(animTimer);
+      clearTimeout(completeTimer);
+      clearTimeout(finishTimer);
+    };
   }, [onFinish]);
 
   return (
-    <div className="splash-screen">
+    <div className={`splash-screen ${phase !== 'initial' ? 'reveal-active' : ''}`}>
       {/* Background Grid Lines */}
       <div className="grid-overlay">
         <div className="center-line-v"></div>
@@ -28,7 +45,7 @@ const SplashScreen = ({ onFinish }) => {
         <div className="splash-logo-container">
           <div className="splash-logo" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <span>R</span>
-            <img src="/O.png" alt="O" className="logo-o-char" style={{ height: '0.82em', width: 'auto' }} />
+            <img src="/O.png" alt="O" className="logo-o-char" />
             <span>S</span>
             <span>E</span>
             <span>A</span>
@@ -78,13 +95,34 @@ const SplashScreen = ({ onFinish }) => {
           font-family: 'Inter', sans-serif;
         }
 
+        /* Default state: hidden */
+        .grid-overlay,
+        .info-box,
+        .bottom-center,
+        .drafting-image-container,
+        .splash-subtext,
+        .initializing-box {
+          opacity: 0;
+          transition: opacity 1.5s ease-in-out;
+          pointer-events: none;
+        }
+
+        /* Revealed state */
+        .reveal-active .grid-overlay,
+        .reveal-active .info-box,
+        .reveal-active .bottom-center,
+        .reveal-active .drafting-image-container,
+        .reveal-active .splash-subtext,
+        .reveal-active .initializing-box {
+          opacity: 1;
+        }
+
         .grid-overlay {
           position: absolute;
           top: 0;
           left: 0;
           width: 100%;
           height: 100%;
-          pointer-events: none;
         }
 
         .center-line-v {
@@ -150,16 +188,42 @@ const SplashScreen = ({ onFinish }) => {
 
         .splash-logo {
           font-family: 'Playfair Display', serif;
-          /* fluid: min 1.6rem on tiny phones, max 3.5rem on desktop */
           font-size: clamp(1.6rem, 8vw, 3.5rem);
-          /* letter-spacing scales with font so the word never wraps */
           letter-spacing: clamp(0.12em, 0.8vw, 0.3em);
           color: #8c6239;
           display: flex;
           align-items: center;
-          gap: clamp(0.3rem, 1vw, 1rem);
+          gap: 0;
           white-space: nowrap;
           max-width: 100%;
+          transition: gap 1.5s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .reveal-active .splash-logo {
+          gap: clamp(0.3rem, 1vw, 1rem);
+        }
+
+        .splash-logo span {
+          display: inline-block;
+          max-width: 0;
+          opacity: 0;
+          overflow: hidden;
+          transition: max-width 1.5s cubic-bezier(0.25, 1, 0.5, 1), opacity 1.5s ease-in-out;
+        }
+
+        .reveal-active .splash-logo span {
+          max-width: 1.2em;
+          opacity: 1;
+        }
+
+        .logo-o-char {
+          height: clamp(180px, 40vw, 250px);
+          width: auto;
+          transition: height 1.5s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .reveal-active .logo-o-char {
+          height: 0.82em;
         }
 
         .logo-icon {
