@@ -440,7 +440,7 @@
   .profile-container {
     display: flex !important;
     flex-direction: column !important;
-    padding: 0 !important;
+    padding: 0 1.5rem 4rem !important;
     gap: 3rem !important;
   }
   .profile-sidebar {
@@ -778,9 +778,65 @@
 
   /* Cart Layout Card wrapper paddings */
   .cart-item-card {
-    grid-template-columns: 1fr !important;
-    gap: 1.5rem !important;
-    padding: 1.2rem !important;
+    grid-template-columns: 100px 1fr !important;
+    gap: 0.75rem !important;
+    padding: 0.6rem !important;
+    align-items: start !important;
+  }
+  .cart-item-card .item-image-box {
+    aspect-ratio: 1 !important;
+    padding: 0.25rem !important;
+  }
+  .cart-item-card .item-fig {
+    top: 0.25rem !important;
+    left: 0.25rem !important;
+    font-size: 0.4rem !important;
+    padding: 0.1rem 0.3rem !important;
+  }
+  .cart-item-card .item-details-box {
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+  }
+  .cart-item-card .item-header {
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+    margin-bottom: 0.35rem !important;
+  }
+  .cart-item-card .item-name {
+    font-size: 1.05rem !important;
+    line-height: 1.2 !important;
+    font-weight: 500 !important;
+  }
+  .cart-item-card .item-price {
+    font-size: 1rem !important;
+    font-weight: 600 !important;
+    color: #8c6239 !important;
+  }
+  .cart-item-card .item-specs-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 0.35rem !important;
+    margin-bottom: 0.45rem !important;
+  }
+  .cart-item-card .spec-label {
+    font-size: 0.45rem !important;
+    margin-bottom: 0.05rem !important;
+  }
+  .cart-item-card .spec-value {
+    font-size: 0.7rem !important;
+  }
+  .cart-item-card .item-controls {
+    margin-top: 0.15rem !important;
+  }
+  .cart-item-card .action-links {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 0.8rem !important;
+  }
+  .cart-item-card .action-btn {
+    font-size: 0.55rem !important;
   }
   .cart-item-row {
     flex-direction: column !important;
@@ -1017,3 +1073,78 @@
     line-height: 1.6 !important;
   }
 }
+
+/* ==========================================================================
+   4. Profile and Client Dossier Responsiveness Overrides
+   ========================================================================== */
+@media (max-width: 768px) {
+  .dossier-summary-card {
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    padding: 2rem 1.25rem !important;
+    gap: 1.5rem !important;
+  }
+
+  .dossier-avatar-container {
+    margin: 0 auto !important;
+  }
+
+  .dossier-brief-container {
+    width: 100% !important;
+    text-align: center !important;
+    align-items: center !important;
+  }
+
+  .dossier-brief-header {
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 1.25rem !important;
+    text-align: center !important;
+    width: 100% !important;
+  }
+
+  .dossier-meta-info {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    width: 100% !important;
+  }
+
+  .dossier-name-heading {
+    font-size: 1.8rem !important;
+    justify-content: center !important;
+  }
+
+  .completion-gauge-wrapper {
+    text-align: center !important;
+    margin-top: 0.5rem !important;
+  }
+
+  .completion-checklist {
+    justify-content: center !important;
+    gap: 0.8rem 1.25rem !important;
+  }
+
+  .preferences-card {
+    padding: 1.5rem !important;
+    margin-top: 2rem !important;
+  }
+
+  .member-card {
+    padding: 1.5rem !important;
+  }
+
+  .section-header {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 1rem !important;
+  }
+
+  .section-title {
+    font-size: 1.6rem !important;
+  }
+}
+

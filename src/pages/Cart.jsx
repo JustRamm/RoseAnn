@@ -1297,7 +1297,7 @@ const Cart = () => {
             font-size: 3rem;
           }
           .cart-item-card {
-            grid-template-columns: 1fr;
+            grid-template-columns: 160px 1fr;
             padding: 1.5rem;
             gap: 1.5rem;
           }
