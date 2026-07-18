@@ -25,13 +25,7 @@ const ShippingPolicy = lazy(() => import('./pages/ShippingPolicy'));
 const Contact = lazy(() => import('./pages/Contact'));
 
 function App() {
-  // Skip splash when app is installed as a PWA (standalone or minimal-ui)
-  const isStandalone =
-    window.matchMedia('(display-mode: standalone)').matches ||
-    window.matchMedia('(display-mode: minimal-ui)').matches ||
-    (typeof window.navigator.standalone === 'boolean' && window.navigator.standalone); // iOS Safari
-
-  const [showSplash, setShowSplash] = useState(!isStandalone);
+  const [showSplash, setShowSplash] = useState(true);
 
   return (
     <Router>
