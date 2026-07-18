@@ -323,6 +323,7 @@
     top: 0 !important;
     background-color: #ffffff !important;
     z-index: 1000 !important;
+    border-bottom: none !important;
   }
   .logo {
     font-size: 1.5rem !important;
