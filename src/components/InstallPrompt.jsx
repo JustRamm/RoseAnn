@@ -7,15 +7,12 @@ const InstallPrompt = () => {
   const [isIOS, setIsIOS] = useState(false);
 
   useEffect(() => {
-    // Don't show if already installed (standalone) or already dismissed
+    // Don't show if already installed (standalone)
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       window.navigator.standalone === true;
 
     if (isStandalone) return;
-
-    const alreadyDismissed = sessionStorage.getItem('pwa-install-dismissed');
-    if (alreadyDismissed) return;
 
     // Detect iOS
     const isIOSDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent) && !window.MSStream;
@@ -27,22 +24,32 @@ const InstallPrompt = () => {
       return;
     }
 
+    // Check if prompt was already captured globally by index.html
+    if (window.deferredPrompt) {
+      setDeferredPrompt(window.deferredPrompt);
+      setTimeout(() => setVisible(true), 1800);
+    }
+
     const handler = (e) => {
       e.preventDefault();
       setDeferredPrompt(e);
+      setTimeout(() => setVisible(true), 1800);
+    };
 
-      // Only show on mobile
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-        window.innerWidth <= 768;
-
-      if (isMobile) {
-        // Slight delay so the page loads first
+    const handleGlobalPrompt = () => {
+      if (window.deferredPrompt) {
+        setDeferredPrompt(window.deferredPrompt);
         setTimeout(() => setVisible(true), 1800);
       }
     };
 
     window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+    window.addEventListener('pwa-prompt-available', handleGlobalPrompt);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handler);
+      window.removeEventListener('pwa-prompt-available', handleGlobalPrompt);
+    };
   }, []);
 
   const handleInstall = async () => {
@@ -52,6 +59,9 @@ const InstallPrompt = () => {
     if (outcome === 'accepted') {
       setVisible(false);
       setDeferredPrompt(null);
+      if (window.deferredPrompt) {
+        window.deferredPrompt = null;
+      }
     } else {
       handleDismiss();
     }
@@ -60,7 +70,6 @@ const InstallPrompt = () => {
   const handleDismiss = () => {
     setDismissed(true);
     setVisible(false);
-    sessionStorage.setItem('pwa-install-dismissed', 'true');
   };
 
   if (!visible || dismissed) return null;
