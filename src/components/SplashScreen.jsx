@@ -4,20 +4,20 @@ const SplashScreen = ({ onFinish }) => {
   const [phase, setPhase] = useState('initial'); // 'initial', 'animating', 'complete'
 
   useEffect(() => {
-    // Phase 1: Wait for 2 seconds (large rose focus)
+    // Phase 1: Start animating almost instantly
     const animTimer = setTimeout(() => {
       setPhase('animating');
-    }, 2000);
+    }, 100);
 
     // Phase 2: Animation runs for 1.5 seconds, then hold completed logo
     const completeTimer = setTimeout(() => {
       setPhase('complete');
-    }, 3500);
+    }, 1600);
 
-    // Phase 3: Hold logo for 1.5 seconds, then transition to main app
+    // Phase 3: Hold logo for 1.0 second, then transition to main app
     const finishTimer = setTimeout(() => {
       onFinish();
-    }, 5000);
+    }, 2600);
 
     return () => {
       clearTimeout(animTimer);
