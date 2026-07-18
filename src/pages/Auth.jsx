@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import { playSuccessSound, playCancelSound } from '../utils/audio';
 
 const Auth = ({ onLogin }) => {
   const [mode, setMode] = useState('login'); // 'login' or 'signup'
@@ -116,6 +117,7 @@ const Auth = ({ onLogin }) => {
       if (error) throw error;
 
       if (data.session) {
+        playSuccessSound();
         onLogin && onLogin();
         
         const { data: prof } = await supabase
@@ -131,6 +133,7 @@ const Auth = ({ onLogin }) => {
         }
       }
     } catch (err) {
+      playCancelSound();
       setErrorMsg(err.message || 'Verification sequence failed.');
     } finally {
       setLoading(false);
@@ -164,6 +167,7 @@ const Auth = ({ onLogin }) => {
       if (error) throw error;
 
       if (data.user) {
+        playSuccessSound();
         setErrorMsg('Atelier identity requested. Please check your email for confirmation cipher, or log in.');
         // Wait, if email verification is off, they can just login. Let's toggle to login.
         setTimeout(() => {
@@ -172,6 +176,7 @@ const Auth = ({ onLogin }) => {
         }, 3000);
       }
     } catch (err) {
+      playCancelSound();
       setErrorMsg(err.message || 'Identity initialization failed.');
     } finally {
       setLoading(false);

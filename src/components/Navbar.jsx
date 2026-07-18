@@ -418,13 +418,13 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
         {/* Wishlist & Notifications (Always visible next to menu trigger on mobile) */}
         {isLoggedIn && !isAdmin && (
           <Link to="/profile?tab=notifications" className="navbar-icon-link notif-bell" aria-label="Notifications Archive Inbox">
-            <i className={`ph ph-bell ${isNotificationsActive ? 'fill' : ''}`}></i>
+            <i className={isNotificationsActive ? 'ph-fill ph-bell fill' : 'ph ph-bell'}></i>
             {notificationCount > 0 && <span className="icon-badge">{notificationCount}</span>}
           </Link>
         )}
         {!isAdmin && (
           <Link to="/wishlist" className="navbar-icon-link" aria-label="Curated Wishlist Archives">
-            <i className={`ph ph-heart ${location.pathname === '/wishlist' ? 'fill' : ''}`}></i>
+            <i className={location.pathname === '/wishlist' ? 'ph-fill ph-heart fill' : 'ph ph-heart'}></i>
             {wishlistCount > 0 && <span className="icon-badge">{wishlistCount}</span>}
           </Link>
         )}
@@ -432,13 +432,13 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
         {/* Desktop-only Cart & User Icons */}
         {!isAdmin && (
           <Link to="/cart" className="navbar-icon-link" aria-label="Digital Blueprint Review Basket">
-            <i className={`ph ph-shopping-bag ${location.pathname === '/cart' ? 'fill' : ''}`}></i>
+            <i className={location.pathname === '/cart' ? 'ph-fill ph-shopping-bag fill' : 'ph ph-shopping-bag'}></i>
             {cartCount > 0 && <span className="icon-badge">{cartCount}</span>}
           </Link>
         )}
         {isLoggedIn ? (
           <Link to="/profile" className="desktop-only" aria-label="Client Profile Archives and Settings">
-            <i className={`ph ph-user ${isProfileActive ? 'fill' : ''}`}></i>
+            <i className={isProfileActive ? 'ph-fill ph-user fill' : 'ph ph-user'}></i>
           </Link>
         ) : (
           <Link to="/auth" className="auth-trigger desktop-only" aria-label="Sign In or Sign Up to Atelier">

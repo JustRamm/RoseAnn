@@ -4,6 +4,7 @@ import { supabase } from '../supabaseClient';
 import { motion, AnimatePresence } from 'framer-motion';
 import Footer from '../components/Footer';
 import { ProductCardSkeleton } from '../components/Skeleton';
+import { playNotificationSound } from '../utils/audio';
 
 const Collections = ({ profile }) => {
   const navigate = useNavigate();
@@ -142,6 +143,7 @@ const Collections = ({ profile }) => {
       }
 
       window.dispatchEvent(new Event('cart-updated'));
+      playNotificationSound();
       alert(`Added "${product.name}" to your blueprint review.`);
     } catch (err) {
       console.error('Error adding to cart:', err.message);
@@ -172,6 +174,7 @@ const Collections = ({ profile }) => {
         }
       } else {
         window.dispatchEvent(new Event('wishlist-updated'));
+        playNotificationSound();
         alert(`Curated "${product.name}" into your personal archive.`);
       }
     } catch (err) {

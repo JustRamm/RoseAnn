@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import Footer from '../components/Footer';
+import { playSuccessSound, playCancelSound } from '../utils/audio';
 
 const Contact = () => {
   const [name, setName] = useState('');
@@ -36,7 +37,7 @@ const Contact = () => {
         ]);
 
       if (error) throw error;
-
+      playSuccessSound();
       setSuccess(true);
       setName('');
       setEmail('');
@@ -44,6 +45,7 @@ const Contact = () => {
       setMessage('');
     } catch (err) {
       console.error('Error submitting contact query:', err.message);
+      playCancelSound();
       setErrorMsg('Failed to send message. Please try again.');
     } finally {
       setLoading(false);

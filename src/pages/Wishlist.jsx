@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { ProductCardSkeleton } from '../components/Skeleton';
+import { playNotificationSound, playCancelSound } from '../utils/audio';
 
 const Wishlist = () => {
   // SEO: private user-specific page — noindex
@@ -64,6 +65,7 @@ const Wishlist = () => {
       if (error) throw error;
       setArchiveItems(prev => prev.filter(item => item.id !== itemId));
       window.dispatchEvent(new Event('wishlist-updated'));
+      playCancelSound();
     } catch (err) {
       console.error('Error removing wishlist item:', err.message);
     }
@@ -104,6 +106,7 @@ const Wishlist = () => {
       setArchiveItems(prev => prev.filter(i => i.id !== item.id));
       window.dispatchEvent(new Event('cart-updated'));
       window.dispatchEvent(new Event('wishlist-updated'));
+      playNotificationSound();
       alert(`Moved "${item.product.name}" to your blueprint review.`);
     } catch (err) {
       console.error('Error moving item to cart:', err.message);

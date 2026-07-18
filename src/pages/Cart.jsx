@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { useNavigate, Link } from 'react-router-dom';
-import { playSuccessSound } from '../utils/audio';
+import { playSuccessSound, playNotificationSound, playCancelSound } from '../utils/audio';
 import { CartItemSkeleton, Skeleton } from '../components/Skeleton';
 
 const Cart = () => {
@@ -112,6 +112,7 @@ const Cart = () => {
 
       setCartItems(prev => prev.filter(item => item.id !== itemId));
       window.dispatchEvent(new Event('cart-updated'));
+      playCancelSound();
     } catch (err) {
       console.error('Error removing item:', err.message);
     }
@@ -148,6 +149,7 @@ const Cart = () => {
       setCartItems(prev => prev.filter(i => i.id !== item.id));
       window.dispatchEvent(new Event('cart-updated'));
       window.dispatchEvent(new Event('wishlist-updated'));
+      playNotificationSound();
       alert(`Moved "${item.product.name}" to your wishlist archive.`);
     } catch (err) {
       console.error('Error moving item to wishlist:', err.message);
@@ -329,7 +331,12 @@ const Cart = () => {
         <main className="cart-container animate-fade">
           <div className="cart-items-section">
             {cartItems.map((item, index) => (
-              <div key={item.id} className="cart-item-card">
+              <div 
+                key={item.id} 
+                className="cart-item-card"
+                onClick={() => navigate(`/product/${item.product?.id}`)}
+                style={{ cursor: 'pointer' }}
+              >
                 <div className="item-image-box">
                   <span className="item-fig">FIG. {index + 1 < 10 ? `0${index + 1}` : index + 1} / ATELIER</span>
                   <img src={item.product?.image || '/diamond_ring_sketch.png'} alt={`${item.product?.name || 'Selected Design'} - Gothic Architectural Jewelry Design Draft under review`} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
@@ -357,13 +364,16 @@ const Cart = () => {
                   </div>
                   <div className="item-controls">
                     <div className="action-links" style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
-                      <button className="action-btn remove" onClick={() => handleRemoveItem(item.id)}>
+                      <button 
+                        className="action-btn remove" 
+                        onClick={(e) => { e.stopPropagation(); handleRemoveItem(item.id); }}
+                      >
                         <i className="ph ph-x"></i>
                         REMOVE DRAFT
                       </button>
                       <button 
                         className="action-btn" 
-                        onClick={() => handleMoveToWishlist(item)}
+                        onClick={(e) => { e.stopPropagation(); handleMoveToWishlist(item); }}
                         style={{
                           background: 'none',
                           border: 'none',

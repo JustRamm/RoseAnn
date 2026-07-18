@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { ProductDetailSkeleton } from '../components/Skeleton';
+import { playNotificationSound } from '../utils/audio';
 
 const isVideoUrl = (url) => {
   if (!url) return false;
@@ -491,6 +492,7 @@ const ProductDetail = ({ profile }) => {
 
       // Dispatch global custom event for Navbar count update
       window.dispatchEvent(new Event('cart-updated'));
+      playNotificationSound();
       alert(`Added "${product.name}" to your blueprint review.`);
     } catch (err) {
       console.error('Error adding to cart:', err.message);
@@ -527,6 +529,7 @@ const ProductDetail = ({ profile }) => {
       } else {
         // Dispatch global custom event for Navbar count update
         window.dispatchEvent(new Event('wishlist-updated'));
+        playNotificationSound();
         alert(`Curated "${product.name}" into your personal archive.`);
       }
     } catch (err) {

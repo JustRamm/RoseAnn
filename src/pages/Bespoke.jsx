@@ -359,7 +359,7 @@ const Bespoke = ({ profile }) => {
       <form className="bespoke-main" onSubmit={handleIntakeSubmit}>
         <div className="bespoke-sidebar">
           <div className="figure-box">
-            <span className="fig-label">FIG. 01_REFERENCE (MAX 3 IMAGES)</span>
+            <span className="fig-label">UPLOAD REFERENCE JEWELLERY</span>
             <div className="reference-upload-container" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div 
                 className="upload-dropzone" 
