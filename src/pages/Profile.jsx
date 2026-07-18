@@ -59,6 +59,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [personalPhone, setPersonalPhone] = useState(profile?.phone || '');
   const [personalBirthday, setPersonalBirthday] = useState(profile?.birthday || '');
   const [saveLoading, setSaveLoading] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarFile, setAvatarFile] = useState(null);
   const avatarInputRef = useRef(null);
 
@@ -355,6 +356,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     const file = e.target.files[0];
     if (!file) return;
 
+    setAvatarUploading(true);
     setSaveLoading(true);
     try {
       const fileExt = file.name.split('.').pop();
@@ -389,6 +391,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       console.error('Error uploading avatar:', err.message);
       alert('Failed to upload avatar: ' + err.message);
     } finally {
+      setAvatarUploading(false);
       setSaveLoading(false);
     }
   };
@@ -494,7 +497,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   };
 
   const handleDeleteAccount = async () => {
-    const confirmation = confirm('Are you absolutely sure you want to permanently delete your Atelier account and archive records? This action is irreversible!');
+    const confirmation = await confirm('Are you absolutely sure you want to permanently delete your Atelier account and archive records? This action is irreversible!');
     if (!confirmation) return;
     
     try {
@@ -590,7 +593,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   };
 
   const handleDeleteAddress = async (addrId) => {
-    if (!confirm('Are you sure you want to delete this shipping destination?')) return;
+    if (!await confirm('Are you sure you want to delete this shipping destination?')) return;
     try {
       const { error } = await supabase
         .from('shipping_addresses')
@@ -629,7 +632,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       alert('Order cannot be cancelled as it has already been shipped or processed.');
       return;
     }
-    if (!confirm('Are you sure you want to cancel this order? This action cannot be undone.')) return;
+    if (!await confirm('Are you sure you want to cancel this order? This action cannot be undone.')) return;
     try {
       const { error } = await supabase
         .from('orders')
@@ -899,7 +902,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   };
 
   const handleCancelCustomOrder = async (bookingId) => {
-    if (!confirm('Are you sure you want to cancel this bespoke custom order? This action cannot be undone.')) return;
+    if (!await confirm('Are you sure you want to cancel this bespoke custom order? This action cannot be undone.')) return;
     try {
       const { error } = await supabase
         .from('custom_orders')
@@ -1491,7 +1494,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
   // Admin Actions: Delete product
   const handleDeleteProduct = async (productId) => {
-    if (!confirm('Are you sure you want to permanently delete this product?')) return;
+    if (!await confirm('Are you sure you want to permanently delete this product?')) return;
     try {
       const { error } = await supabase
         .from('products')
@@ -2621,7 +2624,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
   // Admin Actions: Delete a review
   const handleDeleteReview = async (reviewId, productName, reviewerName) => {
-    if (!confirm(`Delete review by ${reviewerName} for "${productName}"? This cannot be undone.`)) return;
+    if (!await confirm(`Delete review by ${reviewerName} for "${productName}"? This cannot be undone.`)) return;
     try {
       const { error } = await supabase
         .from('product_reviews')
@@ -3044,11 +3047,10 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             accept="image/*" 
             onChange={handleDirectAvatarUpload} 
           />
-
           {/* DOSSIER HEADER SUMMARY CARD */}
           <div className="dossier-summary-card">
             {/* AVATAR WITH INTERACTIVE HOVER */}
-            <div className="dossier-avatar-container" onClick={() => avatarInputRef.current?.click()}>
+            <div className="dossier-avatar-container" onClick={() => !avatarUploading && avatarInputRef.current?.click()}>
               <div className="dossier-avatar-wrapper">
                 {profile?.avatar_url ? (
                   <img src={profile.avatar_url} alt={profile.name || 'Client Portrait'} className="dossier-avatar-img" />
@@ -3062,8 +3064,14 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   <i className="ph ph-camera"></i>
                   <span>UPLOAD</span>
                 </div>
+                {avatarUploading && (
+                  <div className="avatar-loading-overlay">
+                    <div className="avatar-spinner"></div>
+                    <span className="avatar-loading-text">UPLOADING...</span>
+                  </div>
+                )}
               </div>
-              <button className="edit-avatar-icon-btn" title="Upload Portrait" onClick={(e) => { e.stopPropagation(); avatarInputRef.current?.click(); }}>
+              <button className="edit-avatar-icon-btn" title="Upload Portrait" disabled={avatarUploading} onClick={(e) => { e.stopPropagation(); !avatarUploading && avatarInputRef.current?.click(); }}>
                 <i className="ph ph-pencil-simple-line"></i>
               </button>
             </div>
@@ -4412,6 +4420,46 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           gap: 0.5rem;
           font-size: 0.7rem;
           letter-spacing: 0.1em;
+        }
+
+        .avatar-loading-overlay {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(26, 26, 26, 0.85);
+          backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
+          color: #c5a880;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 0.5rem;
+          font-family: var(--font-sans);
+          z-index: 3;
+          pointer-events: none;
+        }
+
+        .avatar-spinner {
+          width: 24px;
+          height: 24px;
+          border: 2px solid rgba(197, 168, 128, 0.2);
+          border-top-color: #c5a880;
+          border-radius: 50%;
+          animation: spinAvatar 0.8s linear infinite;
+        }
+
+        .avatar-loading-text {
+          font-size: 0.6rem;
+          letter-spacing: 0.15em;
+          text-transform: uppercase;
+          font-weight: 500;
+        }
+
+        @keyframes spinAvatar {
+          to { transform: rotate(360deg); }
         }
 
         .dossier-avatar-container:hover .avatar-hover-overlay {

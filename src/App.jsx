@@ -6,6 +6,7 @@ import Navbar from './components/Navbar';
 import SplashScreen from './components/SplashScreen';
 import CookieConsent from './components/CookieConsent';
 import InstallPrompt from './components/InstallPrompt';
+import { NotificationProvider } from './components/NotificationProvider';
 import './App.css';
 
 // Lazy load pages for dynamic code splitting
@@ -29,11 +30,13 @@ function App() {
 
   return (
     <Router>
-      {showSplash ? (
-        <SplashScreen onFinish={() => setShowSplash(false)} />
-      ) : (
-        <AppContent />
-      )}
+      <NotificationProvider>
+        {showSplash ? (
+          <SplashScreen onFinish={() => setShowSplash(false)} />
+        ) : (
+          <AppContent />
+        )}
+      </NotificationProvider>
     </Router>
   );
 }
