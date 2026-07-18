@@ -238,6 +238,15 @@ const Cart = () => {
           type: 'standard'
         });
 
+      // 5. Trigger email confirmation edge function
+      try {
+        await supabase.functions.invoke('send-order-email', {
+          body: { orderId: order.id }
+        });
+      } catch (emailErr) {
+        console.error('Failed to send order confirmation email:', emailErr.message);
+      }
+
       setCheckoutModal(false);
       setCartItems([]);
       playSuccessSound();
