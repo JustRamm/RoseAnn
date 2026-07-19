@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import Footer from '../components/Footer';
@@ -14,18 +14,19 @@ const Search = ({ profile }) => {
     return new URLSearchParams(location.search).get('q') || '';
   };
   
+  const [prevSearch, setPrevSearch] = useState(location.search);
   const [query, setQuery] = useState(getQueryParam());
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState([]);
-  const [filteredProducts, setFilteredProducts] = useState([]);
   const [ratings, setRatings] = useState({});
   const [recommendations, setRecommendations] = useState([]);
 
-  // Sync state if query in URL changes (e.g. from navbar search)
-  useEffect(() => {
-    const urlQuery = getQueryParam();
-    setQuery(urlQuery);
-  }, [location.search]);
+  if (location.search !== prevSearch) {
+    setPrevSearch(location.search);
+    setQuery(getQueryParam());
+  }
+
+
 
   // Fetch all products + ratings
   useEffect(() => {
@@ -73,21 +74,19 @@ const Search = ({ profile }) => {
   }, []);
 
   // Filter products based on search term
-  useEffect(() => {
+  const filteredProducts = useMemo(() => {
     if (!query.trim()) {
-      setFilteredProducts([]);
-      return;
+      return [];
     }
 
     const q = query.toLowerCase().trim();
     const words = q.split(/\s+/).filter(Boolean);
 
     if (words.length === 0) {
-      setFilteredProducts([]);
-      return;
+      return [];
     }
 
-    const filtered = products.filter(p => {
+    return products.filter(p => {
       // We check if all typed words are matched somewhere in name, category, material, specs, description, tags, price
       return words.every(word => {
         const nameMatch = (p.name || '').toLowerCase().includes(word);
@@ -104,8 +103,6 @@ const Search = ({ profile }) => {
         return nameMatch || catMatch || matMatch || descMatch || specsMatch || tagsMatch || priceMatch;
       });
     });
-
-    setFilteredProducts(filtered);
   }, [query, products]);
 
   // Handle Add to Cart
@@ -193,7 +190,9 @@ const Search = ({ profile }) => {
       const saved = JSON.parse(localStorage.getItem('ra_recent_searches') || '[]');
       const updated = [query.trim(), ...saved.filter(s => s !== query.trim())].slice(0, 6);
       localStorage.setItem('ra_recent_searches', JSON.stringify(updated));
-    } catch (_) {}
+    } catch {
+      // Empty catch
+    }
     
     navigate(`/search?q=${encodeURIComponent(query.trim())}`);
   };
@@ -206,7 +205,7 @@ const Search = ({ profile }) => {
     const words = queryStr.split(/\s+/).filter(Boolean);
     if (words.length === 0) return text;
     
-    const escapedWords = words.map(w => w.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'));
+    const escapedWords = words.map(w => w.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&'));
     const regex = new RegExp(`(${escapedWords.join('|')})`, 'gi');
     const parts = text.split(regex);
     

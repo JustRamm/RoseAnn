@@ -18,13 +18,11 @@ const Wishlist = () => {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    fetchWishlistItems();
-  }, []);
-
-  const fetchWishlistItems = async () => {
+  const fetchWishlistItems = async (showLoading = false) => {
     try {
-      setLoading(true);
+      if (showLoading) {
+        setLoading(true);
+      }
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         setArchiveItems([]);
@@ -54,6 +52,12 @@ const Wishlist = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    setTimeout(() => {
+      fetchWishlistItems(false);
+    }, 0);
+  }, []);
 
   const handleRemove = async (itemId) => {
     try {

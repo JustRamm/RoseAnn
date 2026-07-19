@@ -120,6 +120,48 @@ function AppContent() {
     }
   };
 
+  const fetchProfile = async (userId) => {
+    try {
+      let { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle();
+      
+      if (error) throw error;
+
+      if (!data) {
+        // Automatically register profile row if it doesn't exist
+        const { data: { session: currentSession } } = await supabase.auth.getSession();
+        if (currentSession && currentSession.user.id === userId) {
+          const defaultName = currentSession.user.user_metadata?.name || 'Valued Client';
+          const defaultEmail = currentSession.user.email;
+          const defaultRole = 'client';
+
+          const { data: newProfile, error: insertError } = await supabase
+            .from('profiles')
+            .insert({
+              id: userId,
+              email: defaultEmail,
+              name: defaultName,
+              role: defaultRole
+            })
+            .select()
+            .single();
+
+          if (insertError) throw insertError;
+          data = newProfile;
+        }
+      }
+      
+      setProfile(data);
+    } catch (err) {
+      console.error('Error loading or initializing user profile:', err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     // Check active session
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -271,47 +313,7 @@ function AppContent() {
     };
   }, [session]);
 
-  const fetchProfile = async (userId) => {
-    try {
-      let { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .maybeSingle();
-      
-      if (error) throw error;
 
-      if (!data) {
-        // Automatically register profile row if it doesn't exist
-        const { data: { session: currentSession } } = await supabase.auth.getSession();
-        if (currentSession && currentSession.user.id === userId) {
-          const defaultName = currentSession.user.user_metadata?.name || 'Valued Client';
-          const defaultEmail = currentSession.user.email;
-          const defaultRole = 'client';
-
-          const { data: newProfile, error: insertError } = await supabase
-            .from('profiles')
-            .insert({
-              id: userId,
-              email: defaultEmail,
-              name: defaultName,
-              role: defaultRole
-            })
-            .select()
-            .single();
-
-          if (insertError) throw insertError;
-          data = newProfile;
-        }
-      }
-      
-      setProfile(data);
-    } catch (err) {
-      console.error('Error loading or initializing user profile:', err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const isAdmin = profile?.role === 'admin';
   const showAdminLayout = isAdmin && location.pathname === '/profile';

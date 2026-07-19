@@ -4,7 +4,12 @@ const InstallPrompt = () => {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
+  const [isIOS] = useState(() => {
+    if (typeof navigator !== 'undefined') {
+      return /iPhone|iPad|iPod/i.test(navigator.userAgent) && !window.MSStream;
+    }
+    return false;
+  });
 
   useEffect(() => {
     // Don't show if already installed (standalone)
@@ -14,11 +19,7 @@ const InstallPrompt = () => {
 
     if (isStandalone) return;
 
-    // Detect iOS
-    const isIOSDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent) && !window.MSStream;
-    setIsIOS(isIOSDevice);
-
-    if (isIOSDevice) {
+    if (isIOS) {
       // iOS Safari does not support beforeinstallprompt, show instructions after delay
       setTimeout(() => setVisible(true), 1800);
       return;
@@ -26,8 +27,10 @@ const InstallPrompt = () => {
 
     // Check if prompt was already captured globally by index.html
     if (window.deferredPrompt) {
-      setDeferredPrompt(window.deferredPrompt);
-      setTimeout(() => setVisible(true), 1800);
+      setTimeout(() => {
+        setDeferredPrompt(window.deferredPrompt);
+        setVisible(true);
+      }, 1800);
     }
 
     const handler = (e) => {
@@ -50,7 +53,7 @@ const InstallPrompt = () => {
       window.removeEventListener('beforeinstallprompt', handler);
       window.removeEventListener('pwa-prompt-available', handleGlobalPrompt);
     };
-  }, []);
+  }, [isIOS]);
 
   const handleInstall = async () => {
     if (!deferredPrompt) return;
@@ -60,7 +63,7 @@ const InstallPrompt = () => {
       setVisible(false);
       setDeferredPrompt(null);
       if (window.deferredPrompt) {
-        window.deferredPrompt = null;
+        Reflect.set(window, 'deferredPrompt', null);
       }
     } else {
       handleDismiss();

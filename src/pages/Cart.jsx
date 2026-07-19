@@ -24,19 +24,6 @@ const Cart = () => {
   const [giftMessage, setGiftMessage] = useState('');
   const navigate = useNavigate();
 
-  useEffect(() => {
-    fetchCartItems();
-    fetchSavedAddresses();
-  }, []);
-
-  useEffect(() => {
-    const handleUpdate = () => {
-      fetchCartItems();
-    };
-    window.addEventListener('cart-updated', handleUpdate);
-    return () => window.removeEventListener('cart-updated', handleUpdate);
-  }, []);
-
   const fetchSavedAddresses = async () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -85,7 +72,8 @@ const Cart = () => {
             price,
             image,
             specs,
-            description
+            description,
+            stock_status
           )
         `)
         .eq('user_id', session.user.id);
@@ -98,6 +86,21 @@ const Cart = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    setTimeout(() => {
+      fetchCartItems();
+      fetchSavedAddresses();
+    }, 0);
+  }, []);
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      fetchCartItems();
+    };
+    window.addEventListener('cart-updated', handleUpdate);
+    return () => window.removeEventListener('cart-updated', handleUpdate);
+  }, []);
 
 
 
@@ -159,105 +162,155 @@ const Cart = () => {
 
   const handleCheckout = async () => {
     if (cartItems.length === 0) return;
+    if (!shippingAddress.trim()) {
+      alert('Please enter a delivery destination address.');
+      return;
+    }
+    
     setCheckoutLoading(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
+      if (!session) {
+        alert('Please log in to complete checkout.');
+        return;
+      }
 
       const shippingCost = calculateShipping(shippingAddress);
+      const orderAmount = total + shippingCost;
       const gstAmount = total - (total / 1.18);
 
-      // 1. Create Order
-      const { data: order, error: orderError } = await supabase
-        .from('orders')
-        .insert({
-          user_id: session.user.id,
-          total_amount: total + shippingCost,
-          shipping_address: shippingAddress,
-          status: 'placed', // default status for order tracking lifecycle
-          gift_wrap: giftWrap,
-          gift_message: giftMessage,
-          shipping_cost: shippingCost,
-          gst_amount: gstAmount
-        })
-        .select()
-        .single();
+      if (!window.Razorpay) {
+        throw new Error('Razorpay SDK not loaded. Please check your internet connection and try again.');
+      }
 
-      if (orderError) throw orderError;
+      const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_TFQJEwl6JVLEtV';
 
-      // 2. Create Order Items & check customizations + decrement stock
-      for (const item of cartItems) {
-        const { data: orderItem, error: itemError } = await supabase
-          .from('order_items')
-          .insert({
-            order_id: order.id,
-            product_id: item.product.id,
-            quantity: item.quantity,
-            price_at_purchase: item.product.price
-          })
-          .select()
-          .single();
+      const options = {
+        key: razorpayKey,
+        amount: Math.round(orderAmount * 100), // amount in paise
+        currency: 'INR',
+        name: 'Roseann Atelier',
+        description: 'Luxury Fine Jewelry Architectural Order',
+        image: '/roseann_pwa_icon.png',
+        handler: async function (response) {
+          try {
+            setCheckoutLoading(true);
+            const paymentId = response.razorpay_payment_id;
 
-        if (itemError) throw itemError;
+            // 1. Create Order
+            const { data: order, error: orderError } = await supabase
+              .from('orders')
+              .insert({
+                user_id: session.user.id,
+                total_amount: orderAmount,
+                shipping_address: shippingAddress,
+                status: 'placed', // default status for order tracking lifecycle
+                gift_wrap: giftWrap,
+                gift_message: giftMessage,
+                shipping_cost: shippingCost,
+                gst_amount: gstAmount,
+                tracking_number: `PAY-${paymentId}` // Store payment ID as audit proof
+              })
+              .select()
+              .single();
 
+            if (orderError) throw orderError;
 
+            // 2. Create Order Items & check customizations + decrement stock
+            for (const item of cartItems) {
+              const { data: orderItem, error: itemError } = await supabase
+                .from('order_items')
+                .insert({
+                  order_id: order.id,
+                  product_id: item.product.id,
+                  quantity: item.quantity,
+                  price_at_purchase: item.product.price
+                })
+                .select()
+                .single();
 
-        // If it's a bespoke/customization item, link it
-        // Find most recent customization for this user that hasn't been linked to an order item
-        const { data: customList } = await supabase
-          .from('customizations')
-          .select('id')
-          .eq('user_id', session.user.id)
-          .is('order_item_id', null)
-          .order('created_at', { ascending: false });
+              if (itemError) throw itemError;
 
-        if (customList && customList.length > 0) {
-          // Link the most recent customization to this order item
-          await supabase
-            .from('customizations')
-            .update({ order_item_id: orderItem.id })
-            .eq('id', customList[0].id);
+              // If it's a bespoke/customization item, link it
+              if (item.product?.stock_status === 'bespoke_only') {
+                // Find most recent customization for this user that hasn't been linked to an order item
+                const { data: customList } = await supabase
+                  .from('customizations')
+                  .select('id')
+                  .eq('user_id', session.user.id)
+                  .is('order_item_id', null)
+                  .order('created_at', { ascending: false });
+
+                if (customList && customList.length > 0) {
+                  // Link the most recent customization to this order item
+                  await supabase
+                    .from('customizations')
+                    .update({ order_item_id: orderItem.id })
+                    .eq('id', customList[0].id);
+                }
+              }
+            }
+
+            // 3. Clear Cart
+            const { error: clearError } = await supabase
+              .from('cart_items')
+              .delete()
+              .eq('user_id', session.user.id);
+
+            if (clearError) throw clearError;
+            window.dispatchEvent(new Event('cart-updated'));
+
+            // 4. Success notifications
+            await supabase
+              .from('notifications')
+              .insert({
+                user_id: session.user.id,
+                title: 'Order Blueprint Finalized',
+                message: `Your architectural jewelry order (${order.id.substring(0,8)}) has been registered. Payment ID: ${paymentId}`,
+                type: 'standard'
+              });
+
+            // 5. Trigger email confirmation edge function
+            try {
+              await supabase.functions.invoke('send-order-email', {
+                body: { orderId: order.id }
+              });
+            } catch (emailErr) {
+              console.error('Failed to send order confirmation email:', emailErr.message);
+            }
+
+            setCheckoutModal(false);
+            setCartItems([]);
+            playSuccessSound();
+            alert(`Order placed successfully. Payment ID: ${paymentId}. Blueprints added to your Client Archive.`);
+            navigate('/profile');
+          } catch (err) {
+            console.error('Error during database update after payment success:', err.message);
+            alert(`Payment was successful (ID: ${response.razorpay_payment_id}) but order registration failed: ${err.message}. Please contact support.`);
+          } finally {
+            setCheckoutLoading(false);
+          }
+        },
+        prefill: {
+          name: session.user.user_metadata?.full_name || '',
+          email: session.user.email || '',
+          contact: ''
+        },
+        theme: {
+          color: '#8c6239'
+        },
+        modal: {
+          ondismiss: function () {
+            setCheckoutLoading(false);
+          }
         }
-      }
+      };
 
-
-      // 3. Clear Cart
-      const { error: clearError } = await supabase
-        .from('cart_items')
-        .delete()
-        .eq('user_id', session.user.id);
-
-      if (clearError) throw clearError;
-      window.dispatchEvent(new Event('cart-updated'));
-
-      // 4. Success notifications
-      await supabase
-        .from('notifications')
-        .insert({
-          user_id: session.user.id,
-          title: 'Order Blueprint Finalized',
-          message: `Your architectural jewelry order (${order.id.substring(0,8)}) has been registered.`,
-          type: 'standard'
-        });
-
-      // 5. Trigger email confirmation edge function
-      try {
-        await supabase.functions.invoke('send-order-email', {
-          body: { orderId: order.id }
-        });
-      } catch (emailErr) {
-        console.error('Failed to send order confirmation email:', emailErr.message);
-      }
-
-      setCheckoutModal(false);
-      setCartItems([]);
-      playSuccessSound();
-      alert('Order placed successfully. Blueprints added to your Client Archive.');
-      navigate('/profile');
+      const rzp = new window.Razorpay(options);
+      rzp.open();
     } catch (err) {
-      console.error('Error during checkout:', err.message);
+      console.error('Error initiating checkout:', err.message);
       alert('Checkout error: ' + err.message);
-    } finally {
       setCheckoutLoading(false);
     }
   };
@@ -627,7 +680,7 @@ const Cart = () => {
       )}
 
       <footer className="cart-footer">
-        <div className="footer-logo">ROSEANN</div>
+        <div className="footer-logo">R<img src="/O.png" alt="O" className="logo-o-char" />SEANN</div>
         <nav className="footer-links">
           <Link to="/heritage">HERITAGE</Link>
           <Link to="/privacy-policy">PRIVACY</Link>

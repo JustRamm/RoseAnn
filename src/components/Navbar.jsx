@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -10,15 +10,16 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [allProducts, setAllProducts] = useState([]);
-  const [instantResults, setInstantResults] = useState([]);
   const [recentSearches, setRecentSearches] = useState([]);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  useEffect(() => {
+  const [prevPath, setPrevPath] = useState(location.pathname);
+  if (location.pathname !== prevPath) {
+    setPrevPath(location.pathname);
     setIsMenuOpen(false);
     setIsSearchOpen(false);
     setIsMobileSidebarOpen(false);
-  }, [location]);
+  }
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -46,8 +47,12 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('ra_recent_searches') || '[]');
-      setRecentSearches(saved);
-    } catch (_) {}
+      setTimeout(() => {
+        setRecentSearches(saved);
+      }, 0);
+    } catch {
+      // Empty catch
+    }
   }, [isSearchOpen]);
 
   useEffect(() => {
@@ -60,18 +65,20 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
           if (data) setAllProducts(data);
         });
     } else {
-      setSearchQuery('');
-      setInstantResults([]);
+      if (searchQuery !== '') {
+        setTimeout(() => {
+          setSearchQuery('');
+        }, 0);
+      }
     }
-  }, [isSearchOpen]);
+  }, [isSearchOpen, searchQuery]);
 
-  useEffect(() => {
+  const instantResults = useMemo(() => {
     if (searchQuery.trim().length < 2) {
-      setInstantResults([]);
-      return;
+      return [];
     }
     const q = searchQuery.toLowerCase();
-    const filtered = allProducts.filter(p => {
+    return allProducts.filter(p => {
       const nameMatch = (p.name || '').toLowerCase().includes(q);
       const catMatch = (p.category || '').toLowerCase().includes(q);
       const matMatch = (p.material || '').toLowerCase().includes(q);
@@ -84,7 +91,6 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
       
       return nameMatch || catMatch || matMatch || descMatch || specsMatch || tagsMatch || priceMatch;
     }).slice(0, 5);
-    setInstantResults(filtered);
   }, [searchQuery, allProducts]);
 
   const executeSearch = (queryText) => {
@@ -95,7 +101,9 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
       const updated = [term, ...saved.filter(s => s !== term)].slice(0, 6);
       localStorage.setItem('ra_recent_searches', JSON.stringify(updated));
       setRecentSearches(updated);
-    } catch (_) {}
+    } catch {
+      // Empty catch
+    }
     setIsSearchOpen(false);
     navigate(`/search?q=${encodeURIComponent(term)}`);
   };
@@ -106,14 +114,18 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
       const updated = saved.filter(s => s !== term);
       localStorage.setItem('ra_recent_searches', JSON.stringify(updated));
       setRecentSearches(updated);
-    } catch (_) {}
+    } catch {
+      // Empty catch
+    }
   };
 
   const clearAllRecentSearches = () => {
     try {
       localStorage.removeItem('ra_recent_searches');
       setRecentSearches([]);
-    } catch (_) {}
+    } catch {
+      // Empty catch
+    }
   };
 
   const highlightText = (text, query) => {
@@ -121,7 +133,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
     if (!query) return text;
     const words = query.split(/\s+/).filter(Boolean);
     if (words.length === 0) return text;
-    const escapedWords = words.map(w => w.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'));
+    const escapedWords = words.map(w => w.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&'));
     const regex = new RegExp(`(${escapedWords.join('|')})`, 'gi');
     const parts = text.split(regex);
     return parts.map((part, index) => 

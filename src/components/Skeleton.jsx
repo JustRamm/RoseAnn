@@ -1,4 +1,3 @@
-import React from 'react';
 
 // Basic customizable skeleton block
 export const Skeleton = ({ width = '100%', height = '20px', borderRadius = '2px', margin = '0', style = {} }) => {

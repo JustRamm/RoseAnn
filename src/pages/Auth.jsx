@@ -5,7 +5,10 @@ import { supabase } from '../supabaseClient';
 import { playSuccessSound, playCancelSound } from '../utils/audio';
 
 const Auth = ({ onLogin }) => {
-  const [mode, setMode] = useState('login'); // 'login' or 'signup'
+  const [mode, setMode] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('mode') === 'reset' ? 'reset' : 'login';
+  }); // 'login' or 'signup'
   const [showImage, setShowImage] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const navigate = useNavigate();
@@ -29,14 +32,6 @@ const Auth = ({ onLogin }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-
-  // Check if we are redirected for password reset
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('mode') === 'reset') {
-      setMode('reset');
-    }
-  }, []);
 
   const handleForgotPasswordSubmit = async (e) => {
     e.preventDefault();

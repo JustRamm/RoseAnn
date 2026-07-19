@@ -23,22 +23,6 @@ const Collections = ({ profile }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const cardsPerPage = 10;
 
-  useEffect(() => {
-    fetchProducts();
-  }, []);
-
-  useEffect(() => {
-    document.title = "Architectural Collections | Roseann Atelier";
-    const descMeta = document.querySelector('meta[name="description"]');
-    if (descMeta) {
-      descMeta.setAttribute("content", "Browse the Roseann collections. Filter by rings, pendants, bracelets, and earrings structured on gothic drawing principles.");
-    }
-  }, []);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [activeCategory, materialFilter, priceFilter, sortBy]);
-
   const fetchProducts = async () => {
     try {
       setLoading(true);
@@ -81,6 +65,37 @@ const Collections = ({ profile }) => {
       setLoading(false);
     }
   };
+
+  const [prevFilterState, setPrevFilterState] = useState({
+    activeCategory,
+    materialFilter,
+    priceFilter,
+    sortBy
+  });
+
+  if (
+    activeCategory !== prevFilterState.activeCategory ||
+    materialFilter !== prevFilterState.materialFilter ||
+    priceFilter !== prevFilterState.priceFilter ||
+    sortBy !== prevFilterState.sortBy
+  ) {
+    setPrevFilterState({ activeCategory, materialFilter, priceFilter, sortBy });
+    setCurrentPage(1);
+  }
+
+  useEffect(() => {
+    setTimeout(() => {
+      fetchProducts();
+    }, 0);
+  }, []);
+
+  useEffect(() => {
+    document.title = "Architectural Collections | Roseann Atelier";
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) {
+      descMeta.setAttribute("content", "Browse the Roseann collections. Filter by rings, pendants, bracelets, and earrings structured on gothic drawing principles.");
+    }
+  }, []);
 
   const categories = ['ALL', 'EARRINGS', 'RINGS', 'BRACELETS', 'PENDANTS'];
 

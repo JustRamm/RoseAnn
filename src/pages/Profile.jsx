@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { playCancelSound, playNotificationSound } from '../utils/audio';
@@ -102,8 +102,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [notifications, setNotifications] = useState([]);
   const [allWishlistData, setAllWishlistData] = useState([]); // Admin analytics: wishlisted items
   const [analyticsTimeframe, setAnalyticsTimeframe] = useState('total');
-  const [productReviews, setProductReviews] = useState([]);
   const [allReviews, setAllReviews] = useState([]); // Admin: all reviews across all products
+  const [productReviews, setProductReviews] = useState([]);
   const [reviewReplies, setReviewReplies] = useState({}); // Admin: review replies map { [reviewId]: text }
   const [issueReplies, setIssueReplies] = useState({});
 
@@ -158,43 +158,15 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  useEffect(() => {
-    if (session) {
-      loadData();
-    }
-  }, [session, activeTab]);
+  const [prevProfileId, setPrevProfileId] = useState(profile?.id);
+  if (profile?.id !== prevProfileId) {
+    setPrevProfileId(profile?.id);
+    setPersonalName(profile?.name || '');
+    setPersonalPhone(profile?.phone || '');
+    setPersonalBirthday(profile?.birthday || '');
+  }
 
-  useEffect(() => {
-    if (activeTab === 'notifications') {
-      playNotificationSound();
-    }
-  }, [activeTab]);
-
-  useEffect(() => {
-    const handleRefresh = () => {
-      if (session) {
-        loadData(true);
-      }
-    };
-    window.addEventListener('cart-updated', handleRefresh);
-    window.addEventListener('wishlist-updated', handleRefresh);
-    window.addEventListener('notifications-updated', handleRefresh);
-    return () => {
-      window.removeEventListener('cart-updated', handleRefresh);
-      window.removeEventListener('wishlist-updated', handleRefresh);
-      window.removeEventListener('notifications-updated', handleRefresh);
-    };
-  }, [session]);
-
-  useEffect(() => {
-    if (profile) {
-      setPersonalName(profile.name || '');
-      setPersonalPhone(profile.phone || '');
-      setPersonalBirthday(profile.birthday || '');
-    }
-  }, [profile]);
-
-  const loadData = async (silent = false) => {
+  const loadData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
       if (isAdmin) {
@@ -214,20 +186,18 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             .order('created_at', { ascending: false });
           setOrders(ords || []);
 
+          // Admin: Load all bespoke custom orders
+          const { data: bspk } = await supabase
+            .from('custom_orders')
+            .select('*, profile:profiles(email, name), customization:customizations(*)')
+            .order('booking_date', { ascending: true });
+          setBookings(bspk || []);
+
           // Fetch all product reviews to map with order items in the admin panel
           const { data: revs } = await supabase
             .from('product_reviews')
             .select('*');
           setProductReviews(revs || []);
-        }
-
-        if (activeTab === 'dashboard' || activeTab === 'custom_orders') {
-          // Admin: Load all custom orders with customization details joined
-          const { data: bks } = await supabase
-            .from('custom_orders')
-            .select('*, profile:profiles(email, name), customization:customizations(*)')
-            .order('booking_date', { ascending: true });
-          setBookings(bks || []);
         }
 
         if (activeTab === 'dashboard' || activeTab === 'issues') {
@@ -350,7 +320,37 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     } finally {
       if (!silent) setLoading(false);
     }
-  };
+  }, [isAdmin, activeTab, session]);
+
+  useEffect(() => {
+    if (session) {
+      setTimeout(() => {
+        loadData();
+      }, 0);
+    }
+  }, [session, activeTab, loadData]);
+
+  useEffect(() => {
+    if (activeTab === 'notifications') {
+      playNotificationSound();
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    const handleRefresh = () => {
+      if (session) {
+        loadData(true);
+      }
+    };
+    window.addEventListener('cart-updated', handleRefresh);
+    window.addEventListener('wishlist-updated', handleRefresh);
+    window.addEventListener('notifications-updated', handleRefresh);
+    return () => {
+      window.removeEventListener('cart-updated', handleRefresh);
+      window.removeEventListener('wishlist-updated', handleRefresh);
+      window.removeEventListener('notifications-updated', handleRefresh);
+    };
+  }, [session, loadData]);
 
   const handleDirectAvatarUpload = async (e) => {
     const file = e.target.files[0];
@@ -659,15 +659,10 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     iframe.style.border = '0';
     document.body.appendChild(iframe);
 
-    const subtotalAmount = order.total_amount - order.shipping_cost;
-    const baseExclGst = subtotalAmount / 1.18;
-    const gstTotal = subtotalAmount - baseExclGst;
-
     const itemsRows = order.order_items?.map(item => {
       const price = parseFloat(item.price_at_purchase);
       const exclGst = price / 1.18;
       const itemGst = price - exclGst;
-      const totalExcl = exclGst * item.quantity;
       const totalIncl = price * item.quantity;
 
       return `
@@ -1008,7 +1003,6 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const handleOrderStatusChange = async (orderId, newStatus) => {
     try {
       const prevOrder = orders.find(o => o.id === orderId);
-      const wasCancelled = prevOrder?.status === 'cancelled';
 
       await supabase
         .from('orders')
@@ -3409,18 +3403,19 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                         <span style={{ fontWeight: '500', letterSpacing: '0.02em' }}>This order has been cancelled. If this was done in error or you require refund details, please contact Support.</span>
                       </div>
                     ) : (
-                      <div className="order-tracking-stepper" style={{ margin: '1.5rem 0', padding: '1rem 0', borderBottom: '1px solid rgba(0,0,0,0.03)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', position: 'relative', marginBottom: '0.5rem' }}>
+                      <div className="order-tracking-stepper" style={{ margin: '2rem 0', padding: '1rem 0', borderBottom: '1px solid rgba(0,0,0,0.03)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', position: 'relative' }}>
                           {/* Connecting Line */}
                           <div style={{
                             position: 'absolute',
-                            top: '50%',
+                            top: '18px',
                             left: '12.5%',
                             right: '12.5%',
-                            height: '2px',
-                            backgroundColor: '#e0e0e0',
+                            height: '3px',
+                            backgroundColor: '#f5f0eb',
                             zIndex: 1,
-                            transform: 'translateY(-50%)'
+                            transform: 'translateY(-50%)',
+                            borderRadius: '1.5px'
                           }} />
                           
                           {/* Active Progress Line */}
@@ -3434,14 +3429,15 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                             return (
                               <div style={{
                                 position: 'absolute',
-                                top: '50%',
+                                top: '18px',
                                 left: '12.5%',
                                 width: `${widthPercent}%`,
-                                height: '2px',
+                                height: '3px',
                                 backgroundColor: '#8c6239',
                                 zIndex: 1,
                                 transform: 'translateY(-50%)',
-                                transition: 'width 0.4s ease'
+                                transition: 'width 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+                                borderRadius: '1.5px'
                               }} />
                             );
                           })()}
@@ -3455,34 +3451,70 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                             
                             return (
                               <div key={step} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 2, width: '25%' }}>
+                                {/* Fixed-height circle wrapper to align vertical centers */}
                                 <div style={{
-                                  width: isActive ? '26px' : '18px',
-                                  height: isActive ? '26px' : '18px',
-                                  borderRadius: '50%',
-                                  backgroundColor: isCompleted ? '#8c6239' : '#fff',
-                                  border: `2px solid ${isCompleted ? '#8c6239' : '#e0e0e0'}`,
+                                  height: '36px',
                                   display: 'flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
-                                  transition: 'all 0.3s ease',
-                                  boxShadow: isActive ? '0 0 0 4px rgba(140, 98, 57, 0.25)' : 'none',
-                                  color: '#fff',
-                                  fontSize: '10px'
+                                  width: '100%'
                                 }}>
-                                  {isCompleted && idx < currentIndex ? (
-                                    <i className="ph ph-check" style={{ fontSize: '10px' }}></i>
+                                  {isActive ? (
+                                    /* Active double-ring */
+                                    <div style={{
+                                      width: '24px',
+                                      height: '24px',
+                                      borderRadius: '50%',
+                                      border: '2.5px solid #8c6239',
+                                      backgroundColor: '#fff',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      boxShadow: '0 0 0 6px rgba(140, 98, 57, 0.12)',
+                                      transition: 'all 0.3s ease'
+                                    }}>
+                                      <div style={{
+                                        width: '10px',
+                                        height: '10px',
+                                        borderRadius: '50%',
+                                        backgroundColor: '#8c6239'
+                                      }}></div>
+                                    </div>
+                                  ) : isCompleted && idx < currentIndex ? (
+                                    /* Completed circle with check */
+                                    <div style={{
+                                      width: '20px',
+                                      height: '20px',
+                                      borderRadius: '50%',
+                                      backgroundColor: '#8c6239',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      transition: 'all 0.3s ease'
+                                    }}>
+                                      <i className="ph ph-check" style={{ fontSize: '10px', color: '#fff', fontWeight: 'bold' }}></i>
+                                    </div>
                                   ) : (
-                                    isActive && <div style={{ width: '6px', height: '6px', backgroundColor: '#fff', borderRadius: '50%' }}></div>
+                                    /* Inactive dot */
+                                    <div style={{
+                                      width: '12px',
+                                      height: '12px',
+                                      borderRadius: '50%',
+                                      border: '2px solid #dcd1c4',
+                                      backgroundColor: '#fff',
+                                      transition: 'all 0.3s ease'
+                                    }}></div>
                                   )}
                                 </div>
                                 <span style={{
-                                  marginTop: '0.5rem',
-                                  fontSize: '0.6rem',
+                                  marginTop: '0.6rem',
+                                  fontSize: '0.62rem',
                                   fontWeight: isActive ? '700' : '500',
-                                  letterSpacing: '0.08em',
+                                  letterSpacing: '0.12em',
                                   textTransform: 'uppercase',
-                                  color: isActive ? '#8c6239' : (isCompleted ? '#444' : '#aaa'),
-                                  textAlign: 'center'
+                                  color: isActive ? '#8c6239' : (isCompleted ? '#5c5246' : '#c3b7ab'),
+                                  textAlign: 'center',
+                                  transition: 'color 0.3s ease'
                                 }}>
                                   {step}
                                 </span>
@@ -4172,7 +4204,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
       {!isAdmin && activeTab !== 'notifications' && (
         <footer className="profile-footer">
-          <div className="footer-logo">R <span className="logo-x">×</span> SEANN</div>
+          <div className="footer-logo">R<img src="/O.png" alt="O" className="logo-o-char" />SEANN</div>
           <div className="footer-copy">© 2024 Roseann Architectural Jewelry. All Rights Reserved.</div>
         </footer>
       )}
@@ -4618,6 +4650,12 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           position: relative;
           z-index: 1;
           padding: 0 6rem 5rem;
+        }
+
+        .profile-sidebar {
+          position: sticky;
+          top: 100px;
+          align-self: start;
         }
 
         .dossier-section {
@@ -5710,14 +5748,6 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           margin-bottom: 1.5rem;
         }
 
-        .logo-x {
-          font-family: sans-serif;
-          font-size: 1.5rem;
-          color: #8c6239;
-          vertical-align: middle;
-          margin: 0 -0.5rem;
-        }
-
         .footer-copy {
           font-size: 0.65rem;
           color: #999;
@@ -5732,6 +5762,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           }
           .profile-sidebar {
             order: -1;
+            position: static;
           }
           .issues-list {
             grid-template-columns: 1fr;

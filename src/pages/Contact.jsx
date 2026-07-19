@@ -30,13 +30,25 @@ const Contact = () => {
     setLoading(true);
     setErrorMsg('');
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('contact_messages')
         .insert([
           { name, email, subject, message, status: 'unread' }
-        ]);
+        ])
+        .select()
+        .single();
 
       if (error) throw error;
+
+      // Trigger contact confirmation email
+      try {
+        await supabase.functions.invoke('send-order-email', {
+          body: { type: 'contact', messageId: data.id }
+        });
+      } catch (emailErr) {
+        console.error('Failed to trigger contact receipt email:', emailErr.message);
+      }
+
       playSuccessSound();
       setSuccess(true);
       setName('');

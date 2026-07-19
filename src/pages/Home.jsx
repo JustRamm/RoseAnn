@@ -6,26 +6,14 @@ import Footer from '../components/Footer';
 const Home = () => {
   const [sellerProducts, setSellerProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [recentlyViewed, setRecentlyViewed] = useState([]);
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    fetchSellerProducts();
-
-    // Load recently viewed from localStorage
+  const [recentlyViewed, setRecentlyViewed] = useState(() => {
     try {
-      const stored = JSON.parse(localStorage.getItem('ra_recently_viewed') || '[]');
-      setRecentlyViewed(stored);
-    } catch (_) {}
-  }, []);
-
-  useEffect(() => {
-    document.title = "Roseann | Fine Architectural & Gothic Jewelry Atelier";
-    const descMeta = document.querySelector('meta[name="description"]');
-    if (descMeta) {
-      descMeta.setAttribute("content", "Explore our structural design sanctuary. Discover premium architectural gold and platinum pieces hand-crafted to celebrate geometry.");
+      return JSON.parse(localStorage.getItem('ra_recently_viewed') || '[]');
+    } catch {
+      return [];
     }
-  }, []);
+  });
+  const navigate = useNavigate();
 
   const fetchSellerProducts = async () => {
     try {
@@ -44,6 +32,20 @@ const Home = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    setTimeout(() => {
+      fetchSellerProducts();
+    }, 0);
+  }, []);
+
+  useEffect(() => {
+    document.title = "Roseann | Fine Architectural & Gothic Jewelry Atelier";
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) {
+      descMeta.setAttribute("content", "Explore our structural design sanctuary. Discover premium architectural gold and platinum pieces hand-crafted to celebrate geometry.");
+    }
+  }, []);
 
   const hasUploads = sellerProducts.length > 0;
   const signatureList = sellerProducts.slice(0, 4);

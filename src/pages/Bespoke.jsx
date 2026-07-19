@@ -18,7 +18,6 @@ const Bespoke = ({ profile }) => {
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [bookingDate, setBookingDate] = useState('');
   const [bookingTime, setBookingTime] = useState('10:00 AM');
-  const [bookingType, setBookingType] = useState('digital_lookbook');
   const [bookingLoading, setBookingLoading] = useState(false);
 
   const [jewelryType, setJewelryType] = useState('RING'); // 'RING', 'PENDANT', 'BRACELET', 'EARRING'
@@ -321,18 +320,29 @@ const Bespoke = ({ profile }) => {
       if (customError) throw customError;
 
       // 2. Create the Custom Order record with linked customization_id
-      const { error: bookingError } = await supabase
+      const { data: booking, error: bookingError } = await supabase
         .from('custom_orders')
         .insert({
           user_id: session.user.id,
           booking_date: bookingDate,
           booking_time: bookingTime,
-          type: bookingType,
+          type: 'digital_lookbook',
           status: 'pending',
           customization_id: customization.id
-        });
+        })
+        .select()
+        .single();
 
       if (bookingError) throw bookingError;
+
+      // Trigger booking confirmation email
+      try {
+        await supabase.functions.invoke('send-order-email', {
+          body: { type: 'booking', bookingId: booking.id }
+        });
+      } catch (emailErr) {
+        console.error('Failed to trigger booking receipt email:', emailErr.message);
+      }
 
       // Create booking notification for client
       await supabase
@@ -340,7 +350,7 @@ const Bespoke = ({ profile }) => {
         .insert({
           user_id: session.user.id,
           title: 'Consultation Requested',
-          message: `Your booking for ${bookingDate} at ${bookingTime} (${bookingType === 'atelier_visit' ? 'Atelier Visit' : 'Digital Lookbook Review'}) is pending validation.`,
+          message: `Your booking for ${bookingDate} at ${bookingTime} (Digital Lookbook Review) is pending validation.`,
           type: 'standard'
         });
 
@@ -624,70 +634,7 @@ const Bespoke = ({ profile }) => {
     </div>
   );
 
-  const renderProcess = () => (
-    <div className="bespoke-process-wrapper animate-fade">
-      <nav className="process-steps-nav">
-        <div className="step-item active">
-          <span className="step-code">01</span>
-          <span className="step-label">CONCEPT</span>
-        </div>
-        <div className="step-item">
-          <span className="step-code">02</span>
-          <span className="step-label">MANIFESTATION</span>
-        </div>
-        <div className="step-item">
-          <span className="step-code">03</span>
-          <span className="step-label">CONSULTATION</span>
-        </div>
-      </nav>
 
-      <main className="process-main">
-        <div className="blueprint-view">
-          <div className="blueprint-header">
-            <span className="blueprint-id">TECHNICAL BLUEPRINT V1.02</span>
-          </div>
-          <div className="blueprint-content">
-            <img src="/diamond_ring_sketch.png" alt="Technical Blueprint" />
-          </div>
-        </div>
-
-        <div className="process-controls">
-          <section className="control-group">
-            <span className="control-label">SELECT TEMPLATE</span>
-            <div className="template-btns">
-              <button 
-                type="button"
-                className={`template-btn ${template === 'CLASSICAL' ? 'active' : ''}`}
-                onClick={() => setTemplate('CLASSICAL')}
-              >
-                CLASSICAL
-              </button>
-              <button 
-                type="button"
-                className={`template-btn ${template === 'GEOMETRIC' ? 'active' : ''}`}
-                onClick={() => setTemplate('GEOMETRIC')}
-              >
-                GEOMETRIC
-              </button>
-            </div>
-          </section>
-
-
-
-          {profile?.role === 'admin' ? (
-            <div className="admin-pdt-preview-badge" style={{ fontSize: '0.75rem', color: '#8c6239', fontWeight: '700', letterSpacing: '0.1em', marginTop: '1rem', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '1rem', textAlign: 'center', width: '100%' }}>
-              ADMIN PORTAL VIEW: CUSTOMIZATIONS READONLY
-            </div>
-          ) : (
-            <button className="btn-phase-next" onClick={handleFinalizeBespoke} disabled={loading}>
-              {loading ? 'SUBMITTING CUSTOM ORDER...' : 'SUBMIT CUSTOM ORDER'}
-              <i className="ph ph-arrow-right"></i>
-            </button>
-          )}
-        </div>
-      </main>
-    </div>
-  );
 
   const renderSuccess = () => (
     <div className="bespoke-success-wrapper animate-fade" style={{ 

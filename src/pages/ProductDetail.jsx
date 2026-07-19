@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { ProductDetailSkeleton } from '../components/Skeleton';
@@ -99,10 +99,137 @@ const ProductDetail = ({ profile }) => {
     setMatchedSize(closest);
   };
 
-  useEffect(() => {
-    fetchProduct();
-    fetchReviews();
+  const fetchReviews = useCallback(async () => {
+    try {
+      setReviewsLoading(true);
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(id)) {
+        setReviews([]);
+        setReviewsLoading(false);
+        return;
+      }
+      const { data, error } = await supabase
+        .from('product_reviews')
+        .select(`
+          id,
+          rating,
+          comment,
+          photo_url,
+          status,
+          admin_reply,
+          created_at,
+          user_id,
+          profiles(
+            name,
+            avatar_url
+          )
+        `)
+        .eq('product_id', id)
+        .eq('status', 'approved')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setReviews(data || []);
+    } catch (err) {
+      console.error('Error fetching reviews:', err.message);
+    } finally {
+      setReviewsLoading(false);
+    }
   }, [id]);
+
+  const checkEligibility = useCallback(async () => {
+    if (!profile?.id) return;
+    try {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(id)) {
+        setIsEligible(false);
+        setHasReviewed(false);
+        return;
+      }
+      // 1. Check if user already reviewed
+      const { data: existingReview, error: rError } = await supabase
+        .from('product_reviews')
+        .select('id')
+        .eq('product_id', id)
+        .eq('user_id', profile.id)
+        .maybeSingle();
+
+      if (rError) throw rError;
+      setHasReviewed(!!existingReview);
+
+      // 2. Check if user has a delivered order for this product
+      const { data: orders, error: oError } = await supabase
+        .from('orders')
+        .select(`
+          id,
+          status,
+          order_items(
+            product_id
+          )
+        `)
+        .eq('user_id', profile.id)
+        .eq('status', 'delivered');
+
+      if (oError) throw oError;
+
+      const boughtAndDelivered = orders?.some(order =>
+        order.order_items?.some(item => String(item.product_id) === String(id))
+      );
+      setIsEligible(!!boughtAndDelivered);
+    } catch (err) {
+      console.error('Error checking review eligibility:', err.message);
+      setIsEligible(false);
+      setHasReviewed(false);
+    }
+  }, [id, profile]);
+
+  const fetchProduct = useCallback(async () => {
+    try {
+      setLoading(true);
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (!uuidRegex.test(id)) {
+        setProduct(null);
+        setLoading(false);
+        return;
+      }
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('id', id)
+        .single();
+
+      if (error) throw error;
+      setProduct(data);
+      setActiveMediaUrl(data.image || (data.media && data.media[0]) || '');
+
+      try {
+        const key = 'ra_recently_viewed';
+        const prev = JSON.parse(localStorage.getItem(key) || '[]');
+        const deduped = prev.filter(p => p.id !== data.id);
+        const updated = [{
+          id: data.id,
+          name: data.name,
+          image: data.image,
+          price: data.price,
+          category: data.category
+        }, ...deduped].slice(0, 8);
+        localStorage.setItem(key, JSON.stringify(updated));
+      } catch {
+        // Empty catch
+      }
+    } catch (err) {
+      console.error('Error fetching product details:', err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    setTimeout(() => {
+      fetchProduct();
+      fetchReviews();
+    }, 0);
+  }, [id, fetchProduct, fetchReviews]);
 
   useEffect(() => {
     if (!product) return;
@@ -269,96 +396,18 @@ const ProductDetail = ({ profile }) => {
 
   useEffect(() => {
     if (profile?.id) {
-      checkEligibility();
+      setTimeout(() => {
+        checkEligibility();
+      }, 0);
     } else {
-      setIsEligible(false);
-      setHasReviewed(false);
-    }
-  }, [id, profile]);
-
-  const fetchReviews = async () => {
-    try {
-      setReviewsLoading(true);
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      if (!uuidRegex.test(id)) {
-        setReviews([]);
-        setReviewsLoading(false);
-        return;
-      }
-      const { data, error } = await supabase
-        .from('product_reviews')
-        .select(`
-          id,
-          rating,
-          comment,
-          photo_url,
-          status,
-          admin_reply,
-          created_at,
-          user_id,
-          profiles(
-            name,
-            avatar_url
-          )
-        `)
-        .eq('product_id', id)
-        .eq('status', 'approved')
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setReviews(data || []);
-    } catch (err) {
-      console.error('Error fetching reviews:', err.message);
-    } finally {
-      setReviewsLoading(false);
-    }
-  };
-
-  const checkEligibility = async () => {
-    if (!profile?.id) return;
-    try {
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      if (!uuidRegex.test(id)) {
+      setTimeout(() => {
         setIsEligible(false);
         setHasReviewed(false);
-        return;
-      }
-      // 1. Check if user already reviewed
-      const { data: existingReview, error: rError } = await supabase
-        .from('product_reviews')
-        .select('id')
-        .eq('product_id', id)
-        .eq('user_id', profile.id)
-        .maybeSingle();
-
-      if (rError) throw rError;
-      setHasReviewed(!!existingReview);
-
-      // 2. Check if user has a delivered order for this product
-      const { data: orders, error: oError } = await supabase
-        .from('orders')
-        .select(`
-          id,
-          status,
-          order_items(
-            product_id
-          )
-        `)
-        .eq('user_id', profile.id)
-        .eq('status', 'delivered');
-
-      if (oError) throw oError;
-
-      const boughtAndDelivered = orders?.some(order =>
-        order.order_items?.some(item => String(item.product_id) === String(id))
-      );
-      setIsEligible(!!boughtAndDelivered);
-    } catch (err) {
-      console.error('Error checking review eligibility:', err.message);
-      setIsEligible(false);
-      setHasReviewed(false);
+      }, 0);
     }
-  };
+  }, [id, profile, checkEligibility]);
+
+
 
   const handleSubmitReview = async (e) => {
     e.preventDefault();
@@ -414,45 +463,7 @@ const ProductDetail = ({ profile }) => {
     }
   };
 
-  const fetchProduct = async () => {
-    try {
-      setLoading(true);
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      if (!uuidRegex.test(id)) {
-        setProduct(null);
-        setLoading(false);
-        return;
-      }
-      const { data, error } = await supabase
-        .from('products')
-        .select('*')
-        .eq('id', id)
-        .single();
 
-      if (error) throw error;
-      setProduct(data);
-      setActiveMediaUrl(data.image || (data.media && data.media[0]) || '');
-
-      // Track recently viewed in localStorage (max 8 items)
-      try {
-        const key = 'ra_recently_viewed';
-        const prev = JSON.parse(localStorage.getItem(key) || '[]');
-        const deduped = prev.filter(p => p.id !== data.id);
-        const updated = [{
-          id: data.id,
-          name: data.name,
-          image: data.image,
-          price: data.price,
-          category: data.category
-        }, ...deduped].slice(0, 8);
-        localStorage.setItem(key, JSON.stringify(updated));
-      } catch (_) {}
-    } catch (err) {
-      console.error('Error fetching product details:', err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleAddToCart = async () => {
     if (!product) return;
@@ -766,13 +777,20 @@ const ProductDetail = ({ profile }) => {
             </div>
           ) : (
             <div className="detail-actions-block">
-                  <button 
-                    className="btn-add-basket" 
-                    onClick={handleAddToCart}
-                    disabled={actionLoading}
-                  >
-                    <i className="ph ph-shopping-bag"></i> ADD TO BASKET
-                  </button>
+              <button 
+                className="btn-add-basket" 
+                onClick={handleAddToCart}
+                disabled={actionLoading}
+              >
+                <i className="ph ph-shopping-bag"></i> ADD TO BASKET
+              </button>
+              <button 
+                className="btn-add-wishlist" 
+                onClick={handleAddToWishlist}
+                disabled={actionLoading}
+              >
+                <i className="ph ph-heart"></i> WISHLIST
+              </button>
               {/* Ring Size Guide trigger — only for RINGS */}
               {product.category === 'RINGS' && (
                 <button
