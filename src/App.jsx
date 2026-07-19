@@ -25,6 +25,8 @@ const Search = lazy(() => import('./pages/Search'));
 const ShippingPolicy = lazy(() => import('./pages/ShippingPolicy'));
 const Contact = lazy(() => import('./pages/Contact'));
 const OrderSuccess = lazy(() => import('./pages/OrderSuccess'));
+const SizeGuide = lazy(() => import('./pages/SizeGuide'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
 function App() {
   const [showSplash, setShowSplash] = useState(true);
@@ -366,7 +368,8 @@ function AppContent() {
           <Route path="/shipping-policy" element={<ShippingPolicy />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/order-success" element={<OrderSuccess />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="/size-guide" element={<SizeGuide />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
         </ErrorBoundary>
