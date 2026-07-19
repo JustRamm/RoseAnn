@@ -170,6 +170,9 @@ const OrderSuccess = () => {
         .detail-row .value {
           color: #1a1a1a;
           font-weight: 600;
+          word-break: break-all;
+          margin-left: 1rem;
+          text-align: right;
         }
 
         .font-mono {
@@ -273,6 +276,39 @@ const OrderSuccess = () => {
 
         .animate-pulse {
           animation: pulse 2s infinite ease-in-out;
+        }
+
+        @media (max-width: 480px) {
+          .success-container {
+            padding: 1.5rem 1rem;
+          }
+          .success-card {
+            padding: 2rem 1.5rem;
+          }
+          .success-title {
+            font-size: 1.8rem;
+          }
+          .success-message {
+            margin-bottom: 1.5rem;
+          }
+          .success-details {
+            padding: 1rem;
+          }
+          .detail-row {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.25rem;
+          }
+          .detail-row .value {
+            margin-left: 0;
+            text-align: left;
+            width: 100%;
+          }
+          .vault-notice {
+            flex-direction: column;
+            gap: 0.5rem;
+            padding: 1rem;
+          }
         }
       `}</style>
     </div>
