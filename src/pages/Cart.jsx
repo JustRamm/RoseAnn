@@ -282,8 +282,7 @@ const Cart = () => {
             setCheckoutModal(false);
             setCartItems([]);
             playSuccessSound();
-            alert(`Order placed successfully. Payment ID: ${paymentId}. Blueprints added to your Client Archive.`);
-            navigate('/profile');
+            navigate(`/order-success?orderId=${order.id}&paymentId=${paymentId}`);
           } catch (err) {
             console.error('Error during database update after payment success:', err.message);
             alert(`Payment was successful (ID: ${response.razorpay_payment_id}) but order registration failed: ${err.message}. Please contact support.`);

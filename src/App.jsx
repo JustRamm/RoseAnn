@@ -24,6 +24,7 @@ const TermsOfService = lazy(() => import('./pages/TermsOfService'));
 const Search = lazy(() => import('./pages/Search'));
 const ShippingPolicy = lazy(() => import('./pages/ShippingPolicy'));
 const Contact = lazy(() => import('./pages/Contact'));
+const OrderSuccess = lazy(() => import('./pages/OrderSuccess'));
 
 function App() {
   const [showSplash, setShowSplash] = useState(true);
@@ -364,6 +365,7 @@ function AppContent() {
           <Route path="/terms-of-service" element={<TermsOfService />} />
           <Route path="/shipping-policy" element={<ShippingPolicy />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/order-success" element={<OrderSuccess />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>
