@@ -2163,7 +2163,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                         <div style={{ display: 'flex', gap: '0.5rem' }}>
                           <input 
                             type="text" 
-                            placeholder="Enter Tracking Number (e.g. TRK123456789)" 
+                            placeholder="Enter Sequel Docket / Tracking Number (e.g. SEQ12345678)" 
                             defaultValue={order.tracking_number || ''}
                             id={`tracking-input-${order.id}`}
                             style={{
@@ -3542,16 +3542,22 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                       }}>
                         <div>
                           <span style={{ color: '#8c6239', fontWeight: '700', letterSpacing: '0.08em', display: 'block', fontSize: '0.55rem', textTransform: 'uppercase', marginBottom: '0.2rem' }}>
-                            SHIPMENT TRACKING REGISTERED
+                            SEQUEL ARMORED TRANSIT DOCKET
                           </span>
                           <span style={{ fontFamily: 'monospace', color: '#1a1a1a', fontSize: '0.8rem', fontWeight: '700' }}>
                             {order.tracking_number}
                           </span>
                         </div>
                         <a 
-                          href={`https://www.delhivery.com/track/package/${order.tracking_number}`} 
+                          href={order.tracking_number?.startsWith('PAY-') ? '#' : `https://sequelglobal.com/track-shipment?docket=${order.tracking_number}`} 
                           target="_blank" 
                           rel="noopener noreferrer"
+                          onClick={(e) => {
+                            if (order.tracking_number?.startsWith('PAY-')) {
+                              e.preventDefault();
+                              alert('This order is registered under payment receipt: ' + order.tracking_number + '. Sequel dispatch docket will be assigned by workshop prior to courier departure.');
+                            }
+                          }}
                           style={{
                             backgroundColor: '#8c6239',
                             color: '#fff',
@@ -3568,7 +3574,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                             border: '1px solid #8c6239'
                           }}
                         >
-                          <i className="ph ph-truck"></i> Track package
+                          <i className="ph ph-shield-check"></i> Track Sequel Transit
                         </a>
                       </div>
                     )}

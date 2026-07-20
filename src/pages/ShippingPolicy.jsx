@@ -27,12 +27,12 @@ const ShippingPolicy = () => {
           <div className="legal-section">
             <h2>1. Domestic Shipping (India)</h2>
             <p>
-              We provide complimentary fully-insured shipping to all major pin codes across India.
+              We provide complimentary 100% fully-insured shipping to all major pin codes across India exclusively via <strong>Sequel Logistics</strong> (Sequel Global Secure Transit).
             </p>
             <ul>
-              <li><strong>Delivery Timeline:</strong> Typically 3 to 5 business days after order dispatch from our Mumbai workshop.</li>
-              <li><strong>Transit Security:</strong> High-value orders exceeding ₹5,00,000 are delivered via armored logistics partners (such as Sequel or BVC) with strict verification checks upon delivery.</li>
-              <li><strong>Verification:</strong> A physical OTP validation or government-issued ID matching the registered buyer is required for receipt.</li>
+              <li><strong>Delivery Timeline:</strong> Typically 3 to 5 business days after order dispatch from our workshop.</li>
+              <li><strong>Armored Transit Security:</strong> Shipments are packed in sealed, tamper-evident armored vaults. All packages carry full replacement insurance until hand-signed and delivered.</li>
+              <li><strong>Doorstep OTP & ID Verification:</strong> For client protection, Sequel delivery agents require a digital OTP and a government-issued photo ID (Aadhaar, PAN, or Passport) matching the registered buyer prior to handing over the shipment.</li>
             </ul>
           </div>
 
