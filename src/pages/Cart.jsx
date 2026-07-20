@@ -166,6 +166,13 @@ const Cart = () => {
       alert('Please enter a delivery destination address.');
       return;
     }
+
+    const addrLower = shippingAddress.toLowerCase();
+    const internationalKeywords = ['united states', 'usa', 'uk', 'united kingdom', 'canada', 'australia', 'dubai', 'uae', 'singapore', 'germany', 'france', 'japan'];
+    if (internationalKeywords.some(kw => addrLower.includes(kw))) {
+      alert('Deliveries are currently restricted to destinations within India exclusively via Sequel Armored Logistics. Please enter a valid Indian shipping address.');
+      return;
+    }
     
     setCheckoutLoading(true);
     try {
@@ -315,15 +322,8 @@ const Cart = () => {
   };
 
   const calculateShipping = (addressStr) => {
-    if (!addressStr) return 0;
-    const addr = addressStr.toLowerCase();
-    if (addr.includes('india') || addr.includes('delhi') || addr.includes('mumbai') || addr.includes('bangalore') || addr.includes('chennai') || addr.includes('kolkata')) {
-      return 500;
-    }
-    if (addr.includes('united kingdom') || addr.includes('london') || addr.includes('knightsbridge') || addr.includes('uk')) {
-      return 1500;
-    }
-    return 3000; // International default
+    // Standard Sequel Armored Logistics transit rate across India
+    return 500;
   };
 
   const total = cartItems.reduce((acc, item) => acc + (item.product?.price || 0) * item.quantity, 0);
@@ -503,7 +503,7 @@ const Cart = () => {
                 <span className="strategy-title">SHIPPING COST</span>
                 <div className="strategy-options">
                   <div className="strategy-info" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', fontSize: '0.8rem', color: '#555', fontWeight: '600' }}>
-                    <span>Concierge Courier</span>
+                    <span>Sequel Armored Logistics (India Only)</span>
                     <span>₹{shippingCost.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                   </div>
                 </div>
@@ -645,7 +645,7 @@ const Cart = () => {
                   <span>₹{gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#666' }}>
-                  <span>Shipping Cost:</span>
+                  <span>Sequel Armored Shipping (India):</span>
                   <span>₹{shippingCost.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                 </div>
                 {giftWrap && (

@@ -6,7 +6,7 @@ const ShippingPolicy = () => {
     document.title = "Shipping Policy | Roseann Atelier";
     const descMeta = document.querySelector('meta[name="description"]');
     if (descMeta) {
-      descMeta.setAttribute("content", "Shipping and delivery policy for Roseann Atelier. Read about our domestic transit, London/UK delivery services, and international concierge rates.");
+      descMeta.setAttribute("content", "Shipping and delivery policy for Roseann Atelier. Read about our domestic transit across India exclusively via Sequel Logistics Armored Vaults.");
     }
   }, []);
 
@@ -21,56 +21,33 @@ const ShippingPolicy = () => {
 
         <section className="legal-content">
           <p className="intro-text">
-            Roseann Atelier ("Roseann", "we", "us", or "our") partners with specialized, fully-insured logistics carriers to transport our architectural fine jewelry commissions. Because each piece is custom-made or structurally calculated to order, shipping and handling processes adhere to strict safety protocols.
+            Roseann Atelier ("Roseann", "we", "us", or "our") partners exclusively with <strong>Sequel Logistics</strong> (Sequel Global Secure Transit) to transport our architectural fine jewelry commissions. Because each piece contains high-value gold, platinum, and gemstone allocations, all shipments adhere strictly to armored vault transit protocols.
           </p>
 
           <div className="legal-section">
-            <h2>1. Domestic Shipping (India)</h2>
+            <h2>1. Domestic Shipping Scope (India Only)</h2>
             <p>
-              We provide complimentary 100% fully-insured shipping to all major pin codes across India exclusively via <strong>Sequel Logistics</strong> (Sequel Global Secure Transit).
+              Deliveries are currently fulfilled <strong>exclusively within India</strong> to all valid major pin codes. We do not offer international shipping or overseas concierge delivery at this time.
             </p>
             <ul>
+              <li><strong>Armored Transit Partner:</strong> 100% of shipments are dispatched in sealed, tamper-evident armored vaults managed by Sequel Logistics.</li>
               <li><strong>Delivery Timeline:</strong> Typically 3 to 5 business days after order dispatch from our workshop.</li>
-              <li><strong>Armored Transit Security:</strong> Shipments are packed in sealed, tamper-evident armored vaults. All packages carry full replacement insurance until hand-signed and delivered.</li>
-              <li><strong>Doorstep OTP & ID Verification:</strong> For client protection, Sequel delivery agents require a digital OTP and a government-issued photo ID (Aadhaar, PAN, or Passport) matching the registered buyer prior to handing over the shipment.</li>
+              <li><strong>Full Replacement Insurance:</strong> Every package carries 100% full replacement transit insurance until hand-signed and delivered.</li>
+              <li><strong>Doorstep OTP & Photo ID Verification:</strong> For client security, Sequel delivery agents require a digital OTP and a government-issued photo ID (Aadhaar, PAN, or Passport) matching the registered buyer prior to handing over the shipment.</li>
             </ul>
           </div>
 
           <div className="legal-section">
-            <h2>2. UK & London Concierge Service</h2>
+            <h2>2. Dispatch & Workshop Processing Timelines</h2>
             <p>
-              For our patrons in the United Kingdom, we coordinate safe transit from our partner vaults.
-            </p>
-            <ul>
-              <li><strong>Delivery Timeline:</strong> 5 to 7 business days from dispatch.</li>
-              <li><strong>Knightsbridge Atelier Pickup:</strong> You may opt for hand-delivery or personal collection at our private viewing rooms in Knightsbridge, London, by scheduling an appointment with your dedicated curator.</li>
-              <li><strong>In-Transit Insurance:</strong> All packages carry 100% replacement value coverage until hand-signed and delivered.</li>
-            </ul>
-          </div>
-
-          <div className="legal-section">
-            <h2>3. International Concierge Delivery</h2>
-            <p>
-              We deliver to selected global destinations under strict customs compliance.
-            </p>
-            <ul>
-              <li><strong>Delivery Timeline:</strong> 7 to 10 business days for international destinations.</li>
-              <li><strong>Customs & Duties:</strong> All international shipments are subject to local import taxes, customs duties, and brokerage fees. These are calculated at checkout or billed by the customs clearance broker. Patrons are responsible for local compliance.</li>
-              <li><strong>Concierge Rates:</strong> Calculated dynamically during checkout based on destination, weight, and valuation class.</li>
-            </ul>
-          </div>
-
-          <div className="legal-section">
-            <h2>4. Dispatch & Processing Timelines</h2>
-            <p>
-              Standard orders are processed and dispatched within 2 to 3 business days of structural approval. Bespoke orders, custom metal settings, or custom diamond setting commissions require 3 to 4 weeks of workshop time prior to dispatch. You will receive real-time tracking links via email/SMS once your shipment is active.
+              Standard orders are processed and dispatched within 2 to 3 business days of structural approval. Bespoke orders, custom metal settings, or custom diamond setting commissions require 3 to 4 weeks of workshop time prior to dispatch. You will receive real-time Sequel tracking dockets via email/SMS once your shipment is active.
             </p>
           </div>
 
           <div className="legal-section Grievance-Box">
             <h3>Shipping Queries & Vault Inquiries</h3>
             <p>
-              If you have any questions regarding secure transport, customized transit routes, or premium armored delivery, please contact our logistics team:
+              If you have any questions regarding secure transport, Sequel docket tracking, or delivery verification, please contact our logistics concierge:
             </p>
             <div className="officer-details">
               <strong>Roseann Concierge Logistics</strong><br/>
