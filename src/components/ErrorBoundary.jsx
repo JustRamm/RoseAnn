@@ -3,7 +3,7 @@ import React from 'react';
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, error: null };
+    this.state = { hasError: false, error: null, errorInfo: null, copied: false };
   }
 
   static getDerivedStateFromError(error) {
@@ -11,8 +11,9 @@ class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error("Critical Structural Disruption caught by Boundary:", error, errorInfo);
-    
+    console.error('Critical Structural Disruption caught by Boundary:', error, errorInfo);
+    this.setState({ errorInfo });
+
     // Auto-heal chunk loading / stale deploy errors
     const errorStr = error?.toString() || '';
     if (
@@ -30,95 +31,139 @@ class ErrorBoundary extends React.Component {
     }
   }
 
+  handleCopy = () => {
+    const { error, errorInfo } = this.state;
+    const text = [
+      `ERROR: ${error?.toString() || 'Unknown error'}`,
+      '',
+      `PAGE: ${window.location.href}`,
+      `TIME: ${new Date().toISOString()}`,
+      `USER AGENT: ${navigator.userAgent}`,
+      '',
+      'STACK TRACE:',
+      error?.stack || 'No stack available',
+      '',
+      'COMPONENT STACK:',
+      errorInfo?.componentStack || 'No component stack available',
+    ].join('\n');
+
+    navigator.clipboard.writeText(text).then(() => {
+      this.setState({ copied: true });
+      setTimeout(() => this.setState({ copied: false }), 2500);
+    }).catch(() => {
+      const el = document.createElement('textarea');
+      el.value = text;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      this.setState({ copied: true });
+      setTimeout(() => this.setState({ copied: false }), 2500);
+    });
+  };
+
   render() {
     if (this.state.hasError) {
+      const { error, errorInfo, copied } = this.state;
+      const isChunkError = error?.toString()?.includes('Failed to fetch dynamically imported module');
+
       return (
-        <div className="error-boundary-fallback animate-fade">
-          <div className="error-fallback-container">
-            <div className="error-overline">CRITICAL DISRUPTION // SYSTEM ERROR</div>
-            <h1 className="error-title">Structural Compromise</h1>
-            <p className="error-description">
-              Our engineering systems detected an unexpected rendering exception. The architectural blueprints could not be completed.
-            </p>
-            <div className="error-details">
-              <code>{this.state.error?.toString() || 'Unknown structural fault.'}</code>
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          minHeight: '100vh', background: '#faf9f6', color: '#1a1a1a',
+          padding: '2rem', fontFamily: 'Georgia, serif'
+        }}>
+          <div style={{
+            maxWidth: '680px', width: '100%', border: '1px solid rgba(140,98,57,0.2)',
+            padding: '3rem', background: '#fff', boxShadow: '0 15px 45px rgba(0,0,0,0.05)'
+          }}>
+            <div style={{ fontSize: '0.65rem', letterSpacing: '0.2em', color: '#8c6239', fontWeight: 700, marginBottom: '1.2rem' }}>
+              SYSTEM ERROR // ROSEANN ATELIER
             </div>
-            <button className="btn-error-reset" onClick={() => window.location.href = '/'}>
-              RETURN TO HOME ARCHIVE
-            </button>
+
+            <h1 style={{ fontWeight: 400, fontSize: '2rem', margin: '0 0 0.75rem 0' }}>
+              {isChunkError ? 'Update Detected' : 'Unexpected Error'}
+            </h1>
+
+            <p style={{ fontSize: '0.85rem', color: '#666', lineHeight: 1.7, marginBottom: '1.5rem' }}>
+              {isChunkError
+                ? 'A new version of the site was deployed. Refreshing to load the latest version...'
+                : 'An unexpected error occurred. Copy the error details below and share them for quick resolution.'}
+            </p>
+
+            {/* Error Summary */}
+            <div style={{ background: '#fff5f5', border: '1px solid rgba(198,40,40,0.15)', padding: '1rem 1.25rem', marginBottom: '1rem', borderRadius: '2px' }}>
+              <div style={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.1em', color: '#c62828', marginBottom: '0.5rem' }}>ERROR MESSAGE</div>
+              <code style={{ fontFamily: 'monospace', fontSize: '0.8rem', color: '#c62828', wordBreak: 'break-all', whiteSpace: 'pre-wrap', display: 'block' }}>
+                {error?.toString() || 'Unknown error'}
+              </code>
+            </div>
+
+            {/* Stack Trace */}
+            {error?.stack && (
+              <div style={{ background: '#f8f8f6', border: '1px solid rgba(0,0,0,0.06)', padding: '1rem 1.25rem', marginBottom: '1rem', borderRadius: '2px', maxHeight: '180px', overflowY: 'auto' }}>
+                <div style={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.1em', color: '#555', marginBottom: '0.5rem' }}>STACK TRACE</div>
+                <code style={{ fontFamily: 'monospace', fontSize: '0.72rem', color: '#444', wordBreak: 'break-all', whiteSpace: 'pre-wrap', display: 'block' }}>
+                  {error.stack}
+                </code>
+              </div>
+            )}
+
+            {/* Component Stack */}
+            {errorInfo?.componentStack && (
+              <div style={{ background: '#f8f8f6', border: '1px solid rgba(0,0,0,0.06)', padding: '1rem 1.25rem', marginBottom: '1.5rem', borderRadius: '2px', maxHeight: '140px', overflowY: 'auto' }}>
+                <div style={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.1em', color: '#555', marginBottom: '0.5rem' }}>COMPONENT STACK</div>
+                <code style={{ fontFamily: 'monospace', fontSize: '0.72rem', color: '#444', wordBreak: 'break-all', whiteSpace: 'pre-wrap', display: 'block' }}>
+                  {errorInfo.componentStack}
+                </code>
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+              <button
+                onClick={this.handleCopy}
+                style={{
+                  background: copied ? '#2e7d32' : '#1a1a1a', color: '#fff', border: 'none',
+                  padding: '0.85rem 1.75rem', fontSize: '0.75rem', fontWeight: 700,
+                  cursor: 'pointer', letterSpacing: '0.08em', fontFamily: 'Georgia, serif',
+                  transition: 'background 0.2s ease', minWidth: '160px'
+                }}
+              >
+                {copied ? 'COPIED!' : 'COPY ERROR DETAILS'}
+              </button>
+
+              <button
+                onClick={() => window.location.reload()}
+                style={{
+                  background: 'transparent', color: '#1a1a1a',
+                  border: '1px solid rgba(0,0,0,0.2)',
+                  padding: '0.85rem 1.75rem', fontSize: '0.75rem', fontWeight: 700,
+                  cursor: 'pointer', letterSpacing: '0.08em', fontFamily: 'Georgia, serif',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                RELOAD PAGE
+              </button>
+
+              <button
+                onClick={() => { window.location.href = '/'; }}
+                style={{
+                  background: 'transparent', color: '#8c6239',
+                  border: '1px solid rgba(140,98,57,0.3)',
+                  padding: '0.85rem 1.75rem', fontSize: '0.75rem', fontWeight: 700,
+                  cursor: 'pointer', letterSpacing: '0.08em', fontFamily: 'Georgia, serif',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                RETURN TO HOME
+              </button>
+            </div>
+
+            <div style={{ marginTop: '1.75rem', fontSize: '0.72rem', color: '#aaa', borderTop: '1px solid rgba(0,0,0,0.06)', paddingTop: '1rem' }}>
+              {window.location.href} &nbsp;·&nbsp; {new Date().toLocaleString()}
+            </div>
           </div>
-          <style>{`
-            .error-boundary-fallback {
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              min-height: 100vh;
-              background-color: #ffffff;
-              color: #1a1a1a;
-              padding: 2rem;
-              font-family: var(--font-sans);
-            }
-            .error-fallback-container {
-              max-width: 600px;
-              width: 100%;
-              text-align: center;
-              border: 1px solid rgba(140, 98, 57, 0.2);
-              padding: 3.5rem 3rem;
-              background-color: #faf9f6;
-              box-shadow: 0 15px 45px rgba(0,0,0,0.03);
-            }
-            .error-overline {
-              font-size: 0.7rem;
-              letter-spacing: 0.2em;
-              color: #8c6239;
-              font-weight: 600;
-              margin-bottom: 1.5rem;
-            }
-            .error-title {
-              font-family: var(--font-serif);
-              font-size: 2.8rem;
-              font-weight: 400;
-              margin: 0 0 1rem 0;
-            }
-            .error-description {
-              font-size: 0.85rem;
-              color: #555;
-              line-height: 1.7;
-              margin-bottom: 2rem;
-            }
-            .error-details {
-              background: #ffffff;
-              border: 1px solid rgba(0,0,0,0.05);
-              padding: 1rem 1.25rem;
-              text-align: left;
-              margin-bottom: 2rem;
-              overflow-x: auto;
-              max-height: 150px;
-            }
-            .error-details code {
-              font-family: monospace;
-              font-size: 0.75rem;
-              color: #c62828;
-              word-break: break-all;
-              white-space: pre-wrap;
-            }
-            .btn-error-reset {
-              background-color: #1a1a1a;
-              color: #ffffff;
-              border: none;
-              padding: 1rem 2rem;
-              font-size: 0.85rem;
-              font-weight: 600;
-              cursor: pointer;
-              transition: all 0.2s ease;
-              letter-spacing: 0.05em;
-              text-transform: uppercase;
-              font-family: var(--font-serif);
-            }
-            .btn-error-reset:hover {
-              background-color: #8c6239;
-            }
-          `}</style>
         </div>
       );
     }
