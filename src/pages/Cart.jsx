@@ -3,7 +3,7 @@ import { supabase } from '../supabaseClient';
 import { useNavigate, Link } from 'react-router-dom';
 import { playSuccessSound, playNotificationSound, playCancelSound } from '../utils/audio';
 import { CartItemSkeleton, Skeleton } from '../components/Skeleton';
-import { createCartOrderMessage, openWhatsApp, shareWithWhatsApp } from '../utils/whatsapp';
+import { createCartOrderMessage, openWhatsApp } from '../utils/whatsapp';
 import { getLocalCart, updateLocalCartQuantity, removeFromLocalCart, clearLocalCart } from '../utils/cartStorage';
 
 const Cart = ({ profile }) => {
@@ -299,17 +299,13 @@ const Cart = ({ profile }) => {
 
   const handleWhatsAppCheckout = () => {
     if (cartItems.length === 0) return;
-    const images = cartItems
-      .map(item => (item.product?.image || (item.product?.media && item.product.media[0]) || item.image))
-      .filter(Boolean);
-
     const message = createCartOrderMessage({
       items: cartItems.map(item => ({
         ...item,
         products: item.product || item
       }))
     });
-    shareWithWhatsApp(message, images);
+    openWhatsApp(message);
   };
 
   const calculateShipping = (addressStr) => {

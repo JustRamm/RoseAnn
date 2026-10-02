@@ -100,7 +100,7 @@ export const createCartOrderMessage = ({
   items
 }) => {
   const lines = [
-    'Hello Roseann Atelier,',
+    'Hello Rosean Atelier,',
     '',
     'I would like to place an order inquiry for the following selection:',
     '',

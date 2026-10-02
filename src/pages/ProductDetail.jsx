@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { ProductDetailSkeleton } from '../components/Skeleton';
 import { playNotificationSound } from '../utils/audio';
-import { createProductOrderMessage, openWhatsApp, shareWithWhatsApp } from '../utils/whatsapp';
+import { createProductOrderMessage, openWhatsApp } from '../utils/whatsapp';
 import { addToLocalCart } from '../utils/cartStorage';
 
 const isVideoUrl = (url) => {
@@ -298,15 +298,13 @@ const ProductDetail = ({ profile }) => {
 
   const handleOrderViaWhatsApp = () => {
     if (!product) return;
-    const imageUrl = product.image || (product.media && product.media[0]);
     const message = createProductOrderMessage({
       productName: product.name,
       productId: product.id,
       category: product.category,
-      selectedMetal: product.material,
-      productUrl: typeof window !== 'undefined' ? window.location.href : ''
+      selectedMetal: product.material
     });
-    shareWithWhatsApp(message, imageUrl);
+    openWhatsApp(message);
   };
 
   const handleAddToWishlist = async () => {
