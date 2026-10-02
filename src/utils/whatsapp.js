@@ -16,6 +16,48 @@ export const openWhatsApp = (message) => {
 };
 
 /**
+ * Attempt to attach and share real image files via mobile Web Share API directly to WhatsApp.
+ * Falls back cleanly to wa.me if files cannot be attached (e.g. desktop web).
+ * @param {string} message 
+ * @param {string|string[]} imageUrls 
+ */
+export const shareWithWhatsApp = async (message, imageUrls = null) => {
+  const urls = Array.isArray(imageUrls) ? imageUrls.filter(Boolean) : (imageUrls ? [imageUrls] : []);
+
+  if (urls.length > 0 && typeof navigator !== 'undefined' && navigator.canShare && typeof fetch !== 'undefined') {
+    try {
+      const files = [];
+      for (let i = 0; i < Math.min(urls.length, 3); i++) {
+        const res = await fetch(urls[i]);
+        if (res.ok) {
+          const blob = await res.blob();
+          const ext = blob.type.split('/')[1] || 'jpg';
+          files.push(new File([blob], `roseann-piece-${i + 1}.${ext}`, { type: blob.type }));
+        }
+      }
+
+      if (files.length > 0 && navigator.canShare({ files })) {
+        await navigator.share({
+          files,
+          text: message,
+          title: 'Roseann Atelier Order Inquiry'
+        });
+        return;
+      }
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        console.warn('Native mobile image share fallback:', err);
+      } else {
+        return; // User intentionally dismissed share sheet
+      }
+    }
+  }
+
+  // Fallback to standard WhatsApp URL
+  openWhatsApp(message);
+};
+
+/**
  * Generate a luxury WhatsApp order message for a single product
  */
 export const createProductOrderMessage = ({
