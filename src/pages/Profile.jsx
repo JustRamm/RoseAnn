@@ -189,12 +189,6 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             .select('*, profile:profiles(email, name), customization:customizations(*)')
             .order('booking_date', { ascending: true });
           setBookings(bspk || []);
-
-          // Fetch all product reviews to map with order items in the admin panel
-          const { data: revs } = await supabase
-            .from('product_reviews')
-            .select('*');
-          setProductReviews(revs || []);
         }
 
         if (activeTab === 'dashboard' || activeTab === 'issues') {

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { ProductCardSkeleton } from '../components/Skeleton';
 import { playNotificationSound, playCancelSound } from '../utils/audio';
+import { addToLocalCart } from '../utils/cartStorage';
 
 const Wishlist = () => {
   // SEO: private user-specific page — noindex
@@ -80,25 +81,8 @@ const Wishlist = () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
 
-      // 1. Add to cart (upsert)
-      const { data: existing } = await supabase
-        .from('cart_items')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .eq('product_id', item.product.id)
-        .maybeSingle();
-
-      if (existing) {
-        alert('This design draft is already under review in your basket.');
-      } else {
-        await supabase
-          .from('cart_items')
-          .insert({
-            user_id: session.user.id,
-            product_id: item.product.id,
-            quantity: 1
-          });
-      }
+      // 1. Add to local cart
+      addToLocalCart(item.product, { quantity: 1 });
 
       // 2. Remove from wishlist
       await supabase
@@ -111,7 +95,7 @@ const Wishlist = () => {
       window.dispatchEvent(new Event('cart-updated'));
       window.dispatchEvent(new Event('wishlist-updated'));
       playNotificationSound();
-      alert(`Moved "${item.product.name}" to your blueprint review.`);
+      alert(`Moved "${item.product.name}" to your bag.`);
     } catch (err) {
       console.error('Error moving item to cart:', err.message);
     }
