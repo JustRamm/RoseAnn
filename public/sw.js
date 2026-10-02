@@ -1,4 +1,4 @@
-const CACHE_NAME = 'roseann-cache-v1';
+const CACHE_NAME = 'roseann-cache-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -8,14 +8,15 @@ const ASSETS_TO_CACHE = [
 
 // Install Event - Pre-cache basic shells
 self.addEventListener('install', (e) => {
+  self.skipWaiting();
   e.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll(ASSETS_TO_CACHE);
-    }).then(() => self.skipWaiting())
+    })
   );
 });
 
-// Activate Event - Clean old caches
+// Activate Event - Clean all old caches
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) => {
@@ -30,7 +31,7 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Fetch Event - Handle intercepting & caching strategies
+// Fetch Event - Network-first for scripts and navigations
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
 
@@ -46,12 +47,22 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Only handle HTTP/HTTPS protocols (ignores chrome-extension / socket requests)
+  // Only handle HTTP/HTTPS protocols
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     return;
   }
 
-  // Stale-While-Revalidate for local assets
+  // Network-First for JS chunks and page navigation to prevent stale deployment mismatches
+  if (e.request.mode === 'navigate' || url.pathname.endsWith('.js') || url.pathname.includes('/assets/')) {
+    e.respondWith(
+      fetch(e.request).catch(() => {
+        return caches.match(e.request).then((cached) => cached || (e.request.mode === 'navigate' ? caches.match('/index.html') : null));
+      })
+    );
+    return;
+  }
+
+  // Stale-While-Revalidate for static images and styles
   e.respondWith(
     caches.match(e.request).then((cachedResponse) => {
       const fetchPromise = fetch(e.request).then((networkResponse) => {
@@ -62,12 +73,7 @@ self.addEventListener('fetch', (e) => {
           });
         }
         return networkResponse;
-      }).catch(() => {
-        // Safe navigation fallback if user is completely offline
-        if (e.request.mode === 'navigate') {
-          return caches.match('/index.html');
-        }
-      });
+      }).catch(() => null);
 
       return cachedResponse || fetchPromise;
     })

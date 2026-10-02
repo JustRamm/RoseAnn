@@ -5,6 +5,12 @@ import './responsive.css'
 import App from './App.jsx'
 import { playClickSound } from './utils/audio'
 
+// Auto-reload on deployment chunk mismatch
+window.addEventListener('vite:preloadError', (event) => {
+  console.warn('New deployment detected (vite:preloadError). Reloading page...', event);
+  window.location.reload();
+});
+
 // Global click event listener for tactile audio feedback
 document.addEventListener('click', (e) => {
   const target = e.target.closest('button, a, .selection-card, .btn, [role="button"], input[type="submit"], input[type="button"]');

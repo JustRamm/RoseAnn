@@ -12,6 +12,22 @@ class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error("Critical Structural Disruption caught by Boundary:", error, errorInfo);
+    
+    // Auto-heal chunk loading / stale deploy errors
+    const errorStr = error?.toString() || '';
+    if (
+      errorStr.includes('Failed to fetch dynamically imported module') ||
+      errorStr.includes('Expected a JavaScript-or-Wasm module script') ||
+      errorStr.includes('Importing a module script failed') ||
+      errorStr.includes('Loading chunk')
+    ) {
+      const reloadKey = 'roseann_chunk_reload_' + window.location.pathname;
+      if (!sessionStorage.getItem(reloadKey)) {
+        sessionStorage.setItem(reloadKey, 'true');
+        console.warn('New deployment detected with stale bundle. Self-healing by reloading...');
+        window.location.reload();
+      }
+    }
   }
 
   render() {
