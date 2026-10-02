@@ -6,55 +6,41 @@
 export const OWNER_WHATSAPP_NUMBER = '919947337800'; // India country code + 99473 37800
 
 /**
- * Open WhatsApp with a pre-formatted message
+ * Resolves the public hosted base URL (Vercel / live domain)
+ * Ensures links shared to WhatsApp display rich thumbnail previews
+ */
+export const getBaseSiteUrl = () => {
+  // Check for explicit environment variable first
+  if (import.meta.env.VITE_SITE_URL) {
+    return import.meta.env.VITE_SITE_URL.replace(/\/$/, '');
+  }
+  if (typeof window !== 'undefined') {
+    // If running on a live hosted domain (Vercel or custom domain)
+    if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+      return window.location.origin;
+    }
+  }
+  // Default fallback to live Vercel production domain
+  return 'https://rose-ann.vercel.app';
+};
+
+/**
+ * Returns a live public product link suitable for WhatsApp preview generation
+ */
+export const getProductUrl = (productId) => {
+  if (!productId) return '';
+  const baseUrl = getBaseSiteUrl();
+  return `${baseUrl}/product/${productId}`;
+};
+
+/**
+ * Open WhatsApp with a pre-formatted message directly to the owner in 1 click
  * @param {string} message 
  */
 export const openWhatsApp = (message) => {
   const encoded = encodeURIComponent(message);
   const url = `https://wa.me/${OWNER_WHATSAPP_NUMBER}?text=${encoded}`;
   window.open(url, '_blank', 'noopener,noreferrer');
-};
-
-/**
- * Attempt to attach and share real image files via mobile Web Share API directly to WhatsApp.
- * Falls back cleanly to wa.me if files cannot be attached (e.g. desktop web).
- * @param {string} message 
- * @param {string|string[]} imageUrls 
- */
-export const shareWithWhatsApp = async (message, imageUrls = null) => {
-  const urls = Array.isArray(imageUrls) ? imageUrls.filter(Boolean) : (imageUrls ? [imageUrls] : []);
-
-  if (urls.length > 0 && typeof navigator !== 'undefined' && navigator.canShare && typeof fetch !== 'undefined') {
-    try {
-      const files = [];
-      for (let i = 0; i < Math.min(urls.length, 3); i++) {
-        const res = await fetch(urls[i]);
-        if (res.ok) {
-          const blob = await res.blob();
-          const ext = blob.type.split('/')[1] || 'jpg';
-          files.push(new File([blob], `roseann-piece-${i + 1}.${ext}`, { type: blob.type }));
-        }
-      }
-
-      if (files.length > 0 && navigator.canShare({ files })) {
-        await navigator.share({
-          files,
-          text: message,
-          title: 'Roseann Atelier Order Inquiry'
-        });
-        return;
-      }
-    } catch (err) {
-      if (err.name !== 'AbortError') {
-        console.warn('Native mobile image share fallback:', err);
-      } else {
-        return; // User intentionally dismissed share sheet
-      }
-    }
-  }
-
-  // Fallback to standard WhatsApp URL
-  openWhatsApp(message);
 };
 
 /**
@@ -70,7 +56,7 @@ export const createProductOrderMessage = ({
   notes,
   productUrl
 }) => {
-  const link = productUrl || (typeof window !== 'undefined' && productId ? `${window.location.origin}/product/${productId}` : '');
+  const link = productUrl || getProductUrl(productId);
 
   const lines = [
     'Hello Roseann Atelier,',
@@ -84,7 +70,7 @@ export const createProductOrderMessage = ({
     selectedSize && selectedSize !== 'Standard' ? `• Size: ${selectedSize}` : null,
     engravingText ? `• Custom Engraving: "${engravingText}"` : null,
     notes ? `• Custom Request: ${notes}` : null,
-    link ? `• View Piece: ${link}` : null,
+    link ? `• View Design: ${link}` : null,
     '----------------------------------------',
     '',
     'Could you please share the current price quote, availability, and payment details to finalize this piece?'
@@ -100,7 +86,7 @@ export const createCartOrderMessage = ({
   items
 }) => {
   const lines = [
-    'Hello Rosean Atelier,',
+    'Hello Roseann Atelier,',
     '',
     'I would like to place an order inquiry for the following selection:',
     '',
@@ -110,19 +96,18 @@ export const createCartOrderMessage = ({
 
   items.forEach((item, index) => {
     const prod = item.product || item.products || item;
-    const name = prod.name || 'Jewelry Piece';
+    const name = prod.name || 'Fine Jewelry Piece';
     const qty = item.quantity || 1;
     const size = item.size || item.chosen_size || prod.size;
     const metal = item.metal || item.primary_metal || prod.metal || prod.material;
-    const link = typeof window !== 'undefined' && (prod.id || item.product_id) 
-      ? `${window.location.origin}/product/${prod.id || item.product_id}` 
-      : '';
+    const prodId = prod.id || item.product_id;
+    const link = getProductUrl(prodId);
 
     lines.push(`*${index + 1}. ${name}* (Qty: ${qty})`);
     if (metal && metal !== 'Default') lines.push(`   • Metal: ${metal}`);
     if (size && size !== 'Standard') lines.push(`   • Size: ${size}`);
-    if (item.engraving) lines.push(`   • Engraving: "${item.engraving}"`);
-    if (link) lines.push(`   • View Piece: ${link}`);
+    if (item.engraving) lines.push(`   • Custom Engraving: "${item.engraving}"`);
+    if (link) lines.push(`   • View Design: ${link}`);
     lines.push('----------------------------------------');
   });
 
@@ -167,4 +152,5 @@ export const createBespokeOrderMessage = ({
 
   return lines.join('\n');
 };
+
 
