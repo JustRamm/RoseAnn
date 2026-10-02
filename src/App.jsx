@@ -7,7 +7,7 @@ import SplashScreen from './components/SplashScreen';
 import CookieConsent from './components/CookieConsent';
 import InstallPrompt from './components/InstallPrompt';
 import { NotificationProvider } from './components/NotificationProvider';
-import { PageSkeleton } from './components/skeletons';
+import { PageSkeleton, ProductDetailSkeleton, CartSkeleton, ProfileSkeleton, ProductCardSkeleton } from './components/skeletons';
 import { getLocalCartCount } from './utils/cartStorage';
 import './App.css';
 
@@ -31,7 +31,9 @@ const SizeGuide = lazy(() => import('./pages/SizeGuide'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 function App() {
-  const [showSplash, setShowSplash] = useState(true);
+  // Skip splash for direct product deep-links (e.g. from WhatsApp message)
+  const isDirectProductLink = typeof window !== 'undefined' && /^\/product\//.test(window.location.pathname);
+  const [showSplash, setShowSplash] = useState(!isDirectProductLink);
 
   return (
     <Router>
@@ -328,33 +330,31 @@ function AppContent() {
       
       <div className="main-content-layout">
         <ErrorBoundary>
-          <Suspense fallback={<PageSkeleton />}>
-            <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/bespoke" element={<Bespoke profile={profile} />} />
-          <Route path="/collections" element={<Collections profile={profile} />} />
-          <Route path="/heritage" element={<Heritage />} />
-          <Route path="/wishlist" element={<Wishlist profile={profile} />} />
-          <Route path="/cart" element={<Cart profile={profile} />} />
-          <Route path="/search" element={<Search profile={profile} />} />
-          <Route path="/product/:id" element={<ProductDetail profile={profile} />} />
-          <Route 
-            path="/auth" 
-            element={session ? (isAdmin ? <Navigate to="/profile" replace /> : <Navigate to="/" replace />) : <Auth onLogin={() => {}} />} 
-          />
-          <Route 
-            path="/profile" 
-            element={session ? <Profile session={session} profile={profile} onProfileUpdate={fetchProfile} /> : <Navigate to="/auth" replace />} 
-          />
-          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-          <Route path="/terms-of-service" element={<TermsOfService />} />
-          <Route path="/shipping-policy" element={<ShippingPolicy />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/order-success" element={<OrderSuccess />} />
-          <Route path="/size-guide" element={<SizeGuide />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-        </Suspense>
+          <Routes>
+            <Route path="/" element={<Suspense fallback={<PageSkeleton />}><Home /></Suspense>} />
+            <Route path="/bespoke" element={<Suspense fallback={<PageSkeleton />}><Bespoke profile={profile} /></Suspense>} />
+            <Route path="/collections" element={<Suspense fallback={<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '2rem', padding: '4rem 2rem' }}>{[1,2,3,4,5,6].map(i => <ProductCardSkeleton key={i} />)}</div>}><Collections profile={profile} /></Suspense>} />
+            <Route path="/heritage" element={<Suspense fallback={<PageSkeleton />}><Heritage /></Suspense>} />
+            <Route path="/wishlist" element={<Suspense fallback={<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '2rem', padding: '4rem 2rem' }}>{[1,2,3,4].map(i => <ProductCardSkeleton key={i} />)}</div>}><Wishlist profile={profile} /></Suspense>} />
+            <Route path="/cart" element={<Suspense fallback={<CartSkeleton />}><Cart profile={profile} /></Suspense>} />
+            <Route path="/search" element={<Suspense fallback={<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '2rem', padding: '4rem 2rem' }}>{[1,2,3,4].map(i => <ProductCardSkeleton key={i} />)}</div>}><Search profile={profile} /></Suspense>} />
+            <Route path="/product/:id" element={<Suspense fallback={<ProductDetailSkeleton />}><ProductDetail profile={profile} /></Suspense>} />
+            <Route
+              path="/auth"
+              element={session ? (isAdmin ? <Navigate to="/profile" replace /> : <Navigate to="/" replace />) : <Suspense fallback={<PageSkeleton />}><Auth onLogin={() => {}} /></Suspense>}
+            />
+            <Route
+              path="/profile"
+              element={session ? <Suspense fallback={<ProfileSkeleton />}><Profile session={session} profile={profile} onProfileUpdate={fetchProfile} /></Suspense> : <Navigate to="/auth" replace />}
+            />
+            <Route path="/privacy-policy" element={<Suspense fallback={<PageSkeleton />}><PrivacyPolicy /></Suspense>} />
+            <Route path="/terms-of-service" element={<Suspense fallback={<PageSkeleton />}><TermsOfService /></Suspense>} />
+            <Route path="/shipping-policy" element={<Suspense fallback={<PageSkeleton />}><ShippingPolicy /></Suspense>} />
+            <Route path="/contact" element={<Suspense fallback={<PageSkeleton />}><Contact /></Suspense>} />
+            <Route path="/order-success" element={<Suspense fallback={<PageSkeleton />}><OrderSuccess /></Suspense>} />
+            <Route path="/size-guide" element={<Suspense fallback={<PageSkeleton />}><SizeGuide /></Suspense>} />
+            <Route path="*" element={<Suspense fallback={<PageSkeleton />}><NotFound /></Suspense>} />
+          </Routes>
         </ErrorBoundary>
       </div>
       <CookieConsent />
