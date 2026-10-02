@@ -16,7 +16,7 @@ export const openWhatsApp = (message) => {
 };
 
 /**
- * Generate a luxury WhatsApp order message for a single product (No emojis)
+ * Generate a luxury WhatsApp order message for a single product
  */
 export const createProductOrderMessage = ({
   productName,
@@ -26,46 +26,44 @@ export const createProductOrderMessage = ({
   selectedSize,
   engravingText,
   notes,
-  imageUrl,
-  productUrl,
-  customerName,
-  customerPhone
+  productUrl
 }) => {
+  const link = productUrl || (typeof window !== 'undefined' && productId ? `${window.location.origin}/product/${productId}` : '');
+
   const lines = [
-    '*ROSEANN ATELIER — NEW ORDER INQUIRY*',
+    'Hello Roseann Atelier,',
+    '',
+    `I am interested in ordering the *${productName || 'Fine Jewelry Piece'}*.`,
+    '',
+    '*PIECE SPECIFICATIONS*',
     '----------------------------------------',
-    `*Product:* ${productName || 'Roseann Jewelry Piece'}`,
-    category ? `*Category:* ${category}` : null,
-    selectedMetal ? `*Metal / Finish:* ${selectedMetal}` : null,
-    selectedSize ? `*Size:* ${selectedSize}` : null,
-    engravingText ? `*Custom Engraving:* "${engravingText}"` : null,
-    notes ? `*Client Note:* ${notes}` : null,
+    category ? `• Category: ${category}` : null,
+    selectedMetal && selectedMetal !== 'Default' ? `• Metal: ${selectedMetal}` : null,
+    selectedSize && selectedSize !== 'Standard' ? `• Size: ${selectedSize}` : null,
+    engravingText ? `• Custom Engraving: "${engravingText}"` : null,
+    notes ? `• Custom Request: ${notes}` : null,
+    link ? `• View Piece: ${link}` : null,
     '----------------------------------------',
-    imageUrl ? `*Product Image:* ${imageUrl}` : null,
-    productUrl ? `*Product Link:* ${productUrl}` : null,
-    '----------------------------------------',
-    customerName ? `*Customer Name:* ${customerName}` : null,
-    customerPhone ? `*Customer Contact:* ${customerPhone}` : null,
-    '_"Hello Roseann Atelier, I would like to confirm the price, availability, and finalize my order for this piece."_'
+    '',
+    'Could you please share the current price quote, availability, and payment details to finalize this piece?'
   ].filter(Boolean);
 
   return lines.join('\n');
 };
 
 /**
- * Generate a luxury WhatsApp order message for multiple cart items (No emojis)
+ * Generate a luxury WhatsApp order message for multiple cart items
  */
 export const createCartOrderMessage = ({
-  items,
-  customerName,
-  customerEmail,
-  customerPhone
+  items
 }) => {
   const lines = [
-    '*ROSEANN ATELIER — CART ORDER INQUIRY*',
-    '----------------------------------------',
-    `*Total Items in Order:* ${items.length}`,
-    '----------------------------------------',
+    'Hello Roseann Atelier,',
+    '',
+    'I would like to place an order inquiry for the following selection:',
+    '',
+    '*SELECTED PIECES*',
+    '----------------------------------------'
   ];
 
   items.forEach((item, index) => {
@@ -74,30 +72,26 @@ export const createCartOrderMessage = ({
     const qty = item.quantity || 1;
     const size = item.size || item.chosen_size || prod.size;
     const metal = item.metal || item.primary_metal || prod.metal || prod.material;
-    const image = prod.image || (prod.media && prod.media[0]);
-    const link = typeof window !== 'undefined' ? `${window.location.origin}/product/${prod.id}` : '';
+    const link = typeof window !== 'undefined' && (prod.id || item.product_id) 
+      ? `${window.location.origin}/product/${prod.id || item.product_id}` 
+      : '';
 
-    lines.push(`*Item #${index + 1}:* ${name} (Qty: ${qty})`);
-    if (metal) lines.push(`  - Metal: ${metal}`);
-    if (size) lines.push(`  - Size: ${size}`);
-    if (item.engraving) lines.push(`  - Engraving: "${item.engraving}"`);
-    if (image) lines.push(`  - Image: ${image}`);
-    if (link) lines.push(`  - Link: ${link}`);
+    lines.push(`*${index + 1}. ${name}* (Qty: ${qty})`);
+    if (metal && metal !== 'Default') lines.push(`   • Metal: ${metal}`);
+    if (size && size !== 'Standard') lines.push(`   • Size: ${size}`);
+    if (item.engraving) lines.push(`   • Engraving: "${item.engraving}"`);
+    if (link) lines.push(`   • View Piece: ${link}`);
     lines.push('----------------------------------------');
   });
 
-  if (customerName) lines.push(`*Customer Name:* ${customerName}`);
-  if (customerPhone) lines.push(`*Customer Phone:* ${customerPhone}`);
-  if (customerEmail) lines.push(`*Customer Email:* ${customerEmail}`);
-
   lines.push('');
-  lines.push('_"Hello Roseann Atelier, I would like to order the items listed above. Please provide the final price quote, delivery timeline, and payment instructions."_');
+  lines.push('Could you please provide the final quotation with today\'s gold rates, estimated crafting timeline, and payment instructions?');
 
   return lines.join('\n');
 };
 
 /**
- * Generate a bespoke customizer WhatsApp message (No emojis)
+ * Generate a bespoke customizer WhatsApp message
  */
 export const createBespokeOrderMessage = ({
   jewelryType,
@@ -107,35 +101,28 @@ export const createBespokeOrderMessage = ({
   metal,
   size,
   metalWeight,
-  narrative,
-  referenceImages,
-  customerName,
-  customerPhone
+  narrative
 }) => {
   const lines = [
-    '*ROSEANN ATELIER — BESPOKE COMMISSION REQUEST*',
+    'Hello Roseann Atelier,',
+    '',
+    'I would like to commission a bespoke fine jewelry piece.',
+    '',
+    '*COMMISSION BLUEPRINT*',
     '----------------------------------------',
-    `*Type:* ${jewelryType || 'Custom Jewelry'}`,
-    `*Geometry:* ${geometry || 'Architectural Custom'}`,
-    `*Foundation:* ${foundation || 'Structural'}`,
-    `*Template / Style:* ${template || 'Custom'}`,
-    `*Primary Metal:* ${metal || 'Custom Choice'}`,
-    `*Chosen Size:* ${size || 'Custom'}`,
-    `*Estimated Weight:* ${metalWeight ? `${metalWeight}g` : 'Tailored'}`,
-    narrative ? `\n*Client Vision / Notes:*\n"${narrative}"\n` : null,
-    '----------------------------------------'
+    jewelryType ? `• Type: ${jewelryType}` : null,
+    geometry ? `• Geometry: ${geometry}` : null,
+    foundation ? `• Foundation: ${foundation}` : null,
+    template ? `• Style / Setting: ${template}` : null,
+    metal ? `• Primary Metal: ${metal}` : null,
+    size ? `• Desired Size: ${size}` : null,
+    metalWeight ? `• Estimated Weight: ${metalWeight}g` : null,
+    narrative ? `\n*Design Vision & Notes:*\n"${narrative}"\n` : null,
+    '----------------------------------------',
+    '',
+    'Please advise on design feasibility, quotation based on current metal rates, and crafting schedule.'
   ].filter(Boolean);
-
-  if (referenceImages && referenceImages.length > 0) {
-    lines.push('*Reference Assets / Inspirations:*');
-    referenceImages.forEach((img, i) => lines.push(`  - Asset ${i + 1}: ${img}`));
-    lines.push('----------------------------------------');
-  }
-
-  if (customerName) lines.push(`*Client Name:* ${customerName}`);
-  if (customerPhone) lines.push(`*Client Contact:* ${customerPhone}`);
-
-  lines.push('_"Hello Roseann Atelier, I would like to commission this bespoke architectural piece. Please advise on design feasibility, quotation, and crafting timeline."_');
 
   return lines.join('\n');
 };
+
