@@ -163,7 +163,7 @@ const Home = () => {
                 <div className="card-info">
                   <h3>{item.name}</h3>
                   <p>{item.specs || item.description || 'Exclusive Seller Design'}</p>
-                  <span className="price">₹{parseFloat(item.price || 15000).toLocaleString('en-IN')}</span>
+                  <span className="price" style={{ textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.75rem', color: '#8c6239', fontWeight: '700' }}>Price upon Inquiry</span>
                 </div>
               </div>
             ))}
@@ -211,7 +211,7 @@ const Home = () => {
                 <div className="rv-card-info">
                   <span className="rv-category">{item.category}</span>
                   <h4>{item.name}</h4>
-                  <span className="rv-price">₹{parseFloat(item.price || 0).toLocaleString('en-IN')}</span>
+                  <span className="rv-price" style={{ textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.7rem', color: '#8c6239', fontWeight: '700' }}>Price upon Inquiry</span>
                 </div>
               </div>
             ))}

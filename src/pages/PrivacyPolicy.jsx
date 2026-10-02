@@ -112,7 +112,7 @@ const PrivacyPolicy = () => {
               If you wish to exercise your rights, file a complaint, or inquire about our data practices, please contact our designated Grievance Officer (pursuant to IT Rules, 2011 and the DPDP Act):
             </p>
             <div className="officer-details">
-              <strong>Mr. Arjun Mehta</strong><br/>
+              <strong>Mrs.Irine Rose</strong><br/>
               Grievance Officer & Data Protection Lead<br/>
               <strong>Email:</strong> roseanndiamond41@gmail.com
             </div>

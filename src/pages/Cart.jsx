@@ -3,8 +3,10 @@ import { supabase } from '../supabaseClient';
 import { useNavigate, Link } from 'react-router-dom';
 import { playSuccessSound, playNotificationSound, playCancelSound } from '../utils/audio';
 import { CartItemSkeleton, Skeleton } from '../components/Skeleton';
+import { createCartOrderMessage, openWhatsApp } from '../utils/whatsapp';
+import { getLocalCart, updateLocalCartQuantity, removeFromLocalCart, clearLocalCart } from '../utils/cartStorage';
 
-const Cart = () => {
+const Cart = ({ profile }) => {
   // SEO: private transactional page — noindex
   useEffect(() => {
     document.title = 'Your Cart | Roseann Atelier';
@@ -51,35 +53,11 @@ const Cart = () => {
     }
   };
 
-  const fetchCartItems = async () => {
+  const fetchCartItems = () => {
     try {
       setLoading(true);
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        setCartItems([]);
-        return;
-      }
-
-      // Query cart items joined with products
-      const { data, error } = await supabase
-        .from('cart_items')
-        .select(`
-          id,
-          quantity,
-          product:products(
-            id,
-            name,
-            price,
-            image,
-            specs,
-            description,
-            stock_status
-          )
-        `)
-        .eq('user_id', session.user.id);
-
-      if (error) throw error;
-      setCartItems(data || []);
+      const items = getLocalCart();
+      setCartItems(items || []);
     } catch (err) {
       console.error('Error fetching cart:', err.message);
     } finally {
@@ -88,10 +66,8 @@ const Cart = () => {
   };
 
   useEffect(() => {
-    setTimeout(() => {
-      fetchCartItems();
-      fetchSavedAddresses();
-    }, 0);
+    fetchCartItems();
+    fetchSavedAddresses();
   }, []);
 
   useEffect(() => {
@@ -102,22 +78,22 @@ const Cart = () => {
     return () => window.removeEventListener('cart-updated', handleUpdate);
   }, []);
 
-
-
-  const handleRemoveItem = async (itemId) => {
+  const handleRemoveItem = (itemId) => {
     try {
-      const { error } = await supabase
-        .from('cart_items')
-        .delete()
-        .eq('id', itemId);
-
-      if (error) throw error;
-
-      setCartItems(prev => prev.filter(item => item.id !== itemId));
-      window.dispatchEvent(new Event('cart-updated'));
+      const remaining = removeFromLocalCart(itemId);
+      setCartItems(remaining);
       playCancelSound();
     } catch (err) {
       console.error('Error removing item:', err.message);
+    }
+  };
+
+  const handleUpdateQuantity = (itemId, newQty) => {
+    try {
+      const updated = updateLocalCartQuantity(itemId, newQty);
+      setCartItems(updated);
+    } catch (err) {
+      console.error('Error updating quantity:', err.message);
     }
   };
 
@@ -321,6 +297,20 @@ const Cart = () => {
     }
   };
 
+  const handleWhatsAppCheckout = () => {
+    if (cartItems.length === 0) return;
+    const message = createCartOrderMessage({
+      items: cartItems.map(item => ({
+        ...item,
+        products: item.product || item
+      })),
+      customerName: profile?.name || '',
+      customerEmail: profile?.email || '',
+      customerPhone: profile?.phone || ''
+    });
+    openWhatsApp(message);
+  };
+
   const calculateShipping = (addressStr) => {
     // Standard Sequel Armored Logistics transit rate across India
     return 500;
@@ -397,7 +387,7 @@ const Cart = () => {
                 <div className="item-details-box">
                   <div className="item-header">
                     <h2 className="item-name">{item.product?.name}</h2>
-                    <span className="item-price">₹{parseFloat(item.product?.price || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                    <span className="item-price" style={{ fontSize: '0.8rem', color: '#8c6239', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Price upon Inquiry</span>
                   </div>
 
                   <div className="item-specs-grid">
@@ -414,7 +404,27 @@ const Cart = () => {
                       <span className="spec-value">A1 Master Draft</span>
                     </div>
                   </div>
-                  <div className="item-controls">
+                  <div className="item-controls" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', border: '1px solid rgba(0,0,0,0.12)', background: '#fff' }} onClick={(e) => e.stopPropagation()}>
+                      <button 
+                        onClick={() => handleUpdateQuantity(item.id, Math.max(1, (item.quantity || 1) - 1))}
+                        style={{ border: 'none', background: 'none', padding: '0.4rem 0.8rem', cursor: 'pointer', fontSize: '0.9rem', color: '#666' }}
+                        aria-label="Decrease quantity"
+                      >
+                        -
+                      </button>
+                      <span style={{ fontSize: '0.8rem', fontWeight: '700', padding: '0 0.8rem', color: '#1a1a1a' }}>
+                        {item.quantity || 1}
+                      </span>
+                      <button 
+                        onClick={() => handleUpdateQuantity(item.id, (item.quantity || 1) + 1)}
+                        style={{ border: 'none', background: 'none', padding: '0.4rem 0.8rem', cursor: 'pointer', fontSize: '0.9rem', color: '#666' }}
+                        aria-label="Increase quantity"
+                      >
+                        +
+                      </button>
+                    </div>
+
                     <div className="action-links" style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
                       <button 
                         className="action-btn remove" 
@@ -482,49 +492,46 @@ const Cart = () => {
 
           <aside className="cart-summary-sidebar">
             <div className="summary-box">
-              <h3 className="summary-title">REVIEW SUMMARY</h3>
+              <h3 className="summary-title">ORDER OVERVIEW</h3>
               
               <div className="summary-row">
-                <span className="summary-label">BASE VALUE</span>
-                <span className="summary-value">₹{basePrice.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                <span className="summary-label">TOTAL SELECTED PIECES</span>
+                <span className="summary-value">{cartItems.length} Design{cartItems.length > 1 ? 's' : ''}</span>
               </div>
               
               <div className="summary-row">
-                <span className="summary-label">CGST (9% INCL.)</span>
-                <span className="summary-value">₹{cgst.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                <span className="summary-label">PRICING & QUOTATION</span>
+                <span className="summary-value" style={{ color: '#8c6239', fontWeight: '700' }}>Upon Direct Inquiry</span>
               </div>
 
-              <div className="summary-row">
-                <span className="summary-label">SGST (9% INCL.)</span>
-                <span className="summary-value">₹{sgst.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+              <div style={{ margin: '1.2rem 0', padding: '1rem', background: '#faf8f5', border: '1px solid #e8decb', borderRadius: '2px', fontSize: '0.72rem', color: '#666', lineHeight: '1.6' }}>
+                <p style={{ margin: 0, fontWeight: '700', color: '#8c6239', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <i className="ph ph-whatsapp-logo" style={{ fontSize: '1.1rem', color: '#25D366' }}></i> Direct Atelier Ordering
+                </p>
+                Click below to send all your selected blueprints directly to the Roseann Atelier owner on WhatsApp for quotation, customization confirmation, and order processing.
               </div>
 
-              <div className="shipping-strategy">
-                <span className="strategy-title">SHIPPING COST</span>
-                <div className="strategy-options">
-                  <div className="strategy-info" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', fontSize: '0.8rem', color: '#555', fontWeight: '600' }}>
-                    <span>Sequel Armored Logistics (India Only)</span>
-                    <span>₹{shippingCost.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="total-investment">
-                <div className="total-label">
-                  <span className="total-overline">TOTAL</span>
-                  INVESTMENT
-                </div>
-                <div className="total-amount">₹{grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
-              </div>
-
-              <button className="btn-checkout" onClick={() => { fetchSavedAddresses(); setCheckoutModal(true); }}>
-                PROCEED TO SECURE CHECKOUT
+              <button 
+                className="btn-checkout" 
+                onClick={handleWhatsAppCheckout}
+                style={{
+                  background: '#25D366',
+                  color: '#ffffff',
+                  border: 'none',
+                  boxShadow: '0 4px 14px rgba(37, 211, 102, 0.35)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.6rem'
+                }}
+              >
+                <i className="ph ph-whatsapp-logo" style={{ fontSize: '1.3rem' }}></i> ORDER ALL ITEMS VIA WHATSAPP
               </button>
 
-              <div className="trust-badges">
+              <div className="trust-badges" style={{ marginTop: '1.5rem' }}>
                 <div className="trust-item">
-                  <i className="ph ph-lock-simple"></i>
-                  <span>END-TO-END ENCRYPTION SECURED</span>
+                  <i className="ph ph-chat-circle-dots"></i>
+                  <span>DIRECT 1-ON-1 ATELIER CONSULTATION</span>
                 </div>
                 <div className="trust-item">
                   <i className="ph ph-shield-check"></i>

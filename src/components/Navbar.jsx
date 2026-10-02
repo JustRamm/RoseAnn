@@ -254,13 +254,6 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
               <i className="ph ph-megaphone"></i> Broadcast
             </Link>
             <Link 
-              to="/profile?tab=reviews" 
-              className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'reviews' ? 'active' : ''}
-              onClick={() => setIsMobileSidebarOpen(false)}
-            >
-              <i className="ph ph-star"></i> Reviews
-            </Link>
-            <Link 
               to="/profile?tab=pricing" 
               className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'pricing' ? 'active' : ''}
               onClick={() => setIsMobileSidebarOpen(false)}
@@ -375,7 +368,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
                         <i className="ph ph-magnifying-glass" style={{ color: '#8c6239' }}></i>
                         <div style={{ display: 'flex', flexDirection: 'column' }}>
                           <span style={{ fontSize: '0.85rem', color: '#fff', fontWeight: '500' }}>{highlightText(res.name, searchQuery)}</span>
-                          <span style={{ fontSize: '0.7rem', color: 'rgba(255, 255, 255, 0.4)' }}>{res.category} • ₹{parseFloat(res.price).toLocaleString('en-IN')}</span>
+                          <span style={{ fontSize: '0.7rem', color: 'rgba(255, 255, 255, 0.4)' }}>{res.category} • Price upon Inquiry</span>
                         </div>
                       </div>
                     ))}
@@ -797,7 +790,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
                             </span>
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-end' }}>
-                            <span style={{ fontSize: '0.85rem', color: '#8c6239', fontWeight: '600' }}>₹{parseFloat(p.price).toLocaleString('en-IN')}</span>
+                            <span style={{ fontSize: '0.75rem', color: '#8c6239', fontWeight: '600', textTransform: 'uppercase' }}>Price upon Inquiry</span>
                           </div>
                         </div>
                       ))}

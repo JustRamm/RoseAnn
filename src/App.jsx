@@ -7,6 +7,8 @@ import SplashScreen from './components/SplashScreen';
 import CookieConsent from './components/CookieConsent';
 import InstallPrompt from './components/InstallPrompt';
 import { NotificationProvider } from './components/NotificationProvider';
+import { PageSkeleton } from './components/skeletons';
+import { getLocalCartCount } from './utils/cartStorage';
 import './App.css';
 
 // Lazy load pages for dynamic code splitting
@@ -67,26 +69,15 @@ function AppContent() {
 
 
   const fetchCounts = async (userId) => {
+    // Cart quantity from local cart storage (seamless for guests & members)
+    setCartCount(getLocalCartCount());
+
     if (!userId) {
-      setCartCount(0);
       setWishlistCount(0);
       setNotificationCount(0);
       return;
     }
     try {
-      // 1. Get Cart quantity sum
-      const { data: cartData, error: cartError } = await supabase
-        .from('cart_items')
-        .select('quantity')
-        .eq('user_id', userId);
-
-      if (!cartError && cartData) {
-        const total = cartData.reduce((acc, item) => acc + (item.quantity || 0), 0);
-        setCartCount(total);
-      } else {
-        setCartCount(0);
-      }
-
       // 2. Get Wishlist items count
       const { count: wlCount, error: wlError } = await supabase
         .from('wishlist_items')
@@ -322,11 +313,7 @@ function AppContent() {
   const showAdminLayout = isAdmin && location.pathname === '/profile';
 
   if (loading) {
-    return (
-      <div className="app-loading">
-        <div className="spinner"></div>
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   return (
@@ -341,18 +328,14 @@ function AppContent() {
       
       <div className="main-content-layout">
         <ErrorBoundary>
-          <Suspense fallback={
-            <div className="app-loading" style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div className="spinner"></div>
-            </div>
-          }>
+          <Suspense fallback={<PageSkeleton />}>
             <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/bespoke" element={<Bespoke profile={profile} />} />
           <Route path="/collections" element={<Collections profile={profile} />} />
           <Route path="/heritage" element={<Heritage />} />
-          <Route path="/wishlist" element={<Wishlist />} />
-          <Route path="/cart" element={<Cart />} />
+          <Route path="/wishlist" element={<Wishlist profile={profile} />} />
+          <Route path="/cart" element={<Cart profile={profile} />} />
           <Route path="/search" element={<Search profile={profile} />} />
           <Route path="/product/:id" element={<ProductDetail profile={profile} />} />
           <Route 

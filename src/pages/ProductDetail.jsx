@@ -3,6 +3,8 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { ProductDetailSkeleton } from '../components/Skeleton';
 import { playNotificationSound } from '../utils/audio';
+import { createProductOrderMessage, openWhatsApp } from '../utils/whatsapp';
+import { addToLocalCart } from '../utils/cartStorage';
 
 const isVideoUrl = (url) => {
   if (!url) return false;
@@ -43,17 +45,6 @@ const ProductDetail = ({ profile }) => {
       transform: 'scale(1)'
     });
   };
-
-  const [reviews, setReviews] = useState([]);
-  const [reviewsLoading, setReviewsLoading] = useState(true);
-  const [isEligible, setIsEligible] = useState(false);
-  const [hasReviewed, setHasReviewed] = useState(false);
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState('');
-  const [hoveredRating, setHoveredRating] = useState(0);
-  const [submitLoading, setSubmitLoading] = useState(false);
-  const [submitSuccess, setSubmitSuccess] = useState(false);
-  const [reviewPhoto, setReviewPhoto] = useState(null);
 
   // Ring Size Guide
   const [showSizeGuide, setShowSizeGuide] = useState(false);
@@ -99,90 +90,6 @@ const ProductDetail = ({ profile }) => {
     setMatchedSize(closest);
   };
 
-  const fetchReviews = useCallback(async () => {
-    try {
-      setReviewsLoading(true);
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      if (!uuidRegex.test(id)) {
-        setReviews([]);
-        setReviewsLoading(false);
-        return;
-      }
-      const { data, error } = await supabase
-        .from('product_reviews')
-        .select(`
-          id,
-          rating,
-          comment,
-          photo_url,
-          status,
-          admin_reply,
-          created_at,
-          user_id,
-          profiles(
-            name,
-            avatar_url
-          )
-        `)
-        .eq('product_id', id)
-        .eq('status', 'approved')
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setReviews(data || []);
-    } catch (err) {
-      console.error('Error fetching reviews:', err.message);
-    } finally {
-      setReviewsLoading(false);
-    }
-  }, [id]);
-
-  const checkEligibility = useCallback(async () => {
-    if (!profile?.id) return;
-    try {
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      if (!uuidRegex.test(id)) {
-        setIsEligible(false);
-        setHasReviewed(false);
-        return;
-      }
-      // 1. Check if user already reviewed
-      const { data: existingReview, error: rError } = await supabase
-        .from('product_reviews')
-        .select('id')
-        .eq('product_id', id)
-        .eq('user_id', profile.id)
-        .maybeSingle();
-
-      if (rError) throw rError;
-      setHasReviewed(!!existingReview);
-
-      // 2. Check if user has a delivered order for this product
-      const { data: orders, error: oError } = await supabase
-        .from('orders')
-        .select(`
-          id,
-          status,
-          order_items(
-            product_id
-          )
-        `)
-        .eq('user_id', profile.id)
-        .eq('status', 'delivered');
-
-      if (oError) throw oError;
-
-      const boughtAndDelivered = orders?.some(order =>
-        order.order_items?.some(item => String(item.product_id) === String(id))
-      );
-      setIsEligible(!!boughtAndDelivered);
-    } catch (err) {
-      console.error('Error checking review eligibility:', err.message);
-      setIsEligible(false);
-      setHasReviewed(false);
-    }
-  }, [id, profile]);
-
   const fetchProduct = useCallback(async () => {
     try {
       setLoading(true);
@@ -227,9 +134,8 @@ const ProductDetail = ({ profile }) => {
   useEffect(() => {
     setTimeout(() => {
       fetchProduct();
-      fetchReviews();
     }, 0);
-  }, [id, fetchProduct, fetchReviews]);
+  }, [id, fetchProduct]);
 
   useEffect(() => {
     if (!product) return;
@@ -356,34 +262,10 @@ const ProductDetail = ({ profile }) => {
         "url": window.location.href,
         "priceCurrency": "INR",
         "price": product.price,
-        "availability": "https://schema.org/InStock",
-        "itemCondition": "https://schema.org/NewCondition"
-      },
-      ...(avgRating && reviews.length > 0 ? {
-        "aggregateRating": {
-          "@type": "AggregateRating",
-          "ratingValue": avgRating,
-          "bestRating": "5",
-          "worstRating": "1",
-          "reviewCount": reviews.length
-        },
-        "review": reviews.slice(0, 5).map(rev => ({
-          "@type": "Review",
-          "reviewRating": {
-            "@type": "Rating",
-            "ratingValue": rev.rating,
-            "bestRating": "5"
-          },
-          "author": {
-            "@type": "Person",
-            "name": rev.profiles?.name || "Verified Purchaser"
-          },
-          "reviewBody": rev.comment || ""
-        }))
-      } : {})
+        "availability": "https://schema.org/InStock"
+      }
     };
     schemaScript.textContent = JSON.stringify(productSchema);
-
 
     return () => {
       const existingScript = document.getElementById('product-schema-jsonld');
@@ -391,126 +273,42 @@ const ProductDetail = ({ profile }) => {
         existingScript.remove();
       }
     };
-  }, [product, reviews]);
-
-
-  useEffect(() => {
-    if (profile?.id) {
-      setTimeout(() => {
-        checkEligibility();
-      }, 0);
-    } else {
-      setTimeout(() => {
-        setIsEligible(false);
-        setHasReviewed(false);
-      }, 0);
-    }
-  }, [id, profile, checkEligibility]);
+  }, [product]);
 
 
 
-  const handleSubmitReview = async (e) => {
-    e.preventDefault();
-    if (!profile?.id) return;
-    if (rating < 1 || rating > 5) {
-      alert('Please select a rating between 1 and 5 stars.');
-      return;
-    }
-    try {
-      setSubmitLoading(true);
-
-      // Handle optional review photo upload to 'avatars' bucket
-      let photoUrl = null;
-      if (reviewPhoto) {
-        const fileExt = reviewPhoto.name.split('.').pop();
-        const fileName = `reviews/review_${profile.id}_${Date.now()}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage
-          .from('avatars')
-          .upload(fileName, reviewPhoto);
-
-        if (uploadError) throw uploadError;
-
-        const { data } = supabase.storage
-          .from('avatars')
-          .getPublicUrl(fileName);
-
-        photoUrl = data.publicUrl;
-      }
-
-      const { error } = await supabase
-        .from('product_reviews')
-        .insert({
-          product_id: id,
-          user_id: profile.id,
-          rating: rating,
-          comment: comment.trim(),
-          photo_url: photoUrl,
-          status: 'pending' // Starts as pending moderation
-        });
-
-      if (error) throw error;
-      setSubmitSuccess(true);
-      setComment('');
-      setReviewPhoto(null);
-      // Refresh reviews and eligibility
-      await fetchReviews();
-      await checkEligibility();
-    } catch (err) {
-      console.error('Error submitting review:', err.message);
-      alert('Failed to submit review: ' + err.message);
-    } finally {
-      setSubmitLoading(false);
-    }
-  };
-
-
-
-  const handleAddToCart = async () => {
+  const handleAddToCart = () => {
     if (!product) return;
     setActionLoading(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        alert('Please register/login to add blueprints to your archive.');
-        navigate('/auth');
-        return;
-      }
-
-      // Check if already in cart
-      const { data: existing, error: checkError } = await supabase
-        .from('cart_items')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .eq('product_id', product.id)
-        .maybeSingle();
-
-      if (checkError) throw checkError;
-
-      if (existing) {
-        alert('This design draft is already under review in your basket.');
-        return;
-      } else {
-        // Insert new cart item
-        const { error: insertError } = await supabase
-          .from('cart_items')
-          .insert({
-            user_id: session.user.id,
-            product_id: product.id,
-            quantity: 1
-          });
-        if (insertError) throw insertError;
-      }
-
-      // Dispatch global custom event for Navbar count update
-      window.dispatchEvent(new Event('cart-updated'));
+      addToLocalCart(product, {
+        quantity: 1,
+        metal: product.material,
+        size: product.size
+      });
       playNotificationSound();
-      alert(`Added "${product.name}" to your blueprint review.`);
+      alert(`Added "${product.name}" to your basket.`);
     } catch (err) {
-      console.error('Error adding to cart:', err.message);
+      console.error('Error adding to basket:', err.message);
       alert('Could not update your basket. Please try again.');
     } finally {
       setActionLoading(false);
     }
+  };
+
+  const handleOrderViaWhatsApp = () => {
+    if (!product) return;
+    const message = createProductOrderMessage({
+      productName: product.name,
+      productId: product.id,
+      category: product.category,
+      selectedMetal: product.material,
+      imageUrl: product.image || (product.media && product.media[0]),
+      productUrl: typeof window !== 'undefined' ? window.location.href : '',
+      customerName: profile?.name || '',
+      customerPhone: profile?.phone || ''
+    });
+    openWhatsApp(message);
   };
 
   const handleAddToWishlist = async () => {
@@ -723,9 +521,11 @@ const ProductDetail = ({ profile }) => {
           <div className="detail-header-block">
             <span className="category-overline">{product.category}</span>
             <h1 className="detail-title">{product.name}</h1>
-            <div className="detail-price">₹{parseFloat(product.price).toLocaleString('en-IN')}</div>
-            <span style={{ fontSize: '0.65rem', color: 'var(--accent-color)', fontWeight: '600', letterSpacing: '0.05em', textTransform: 'uppercase', marginTop: '0.2rem', display: 'block' }}>
-              PRICE INCLUSIVE OF GST (18%)
+            <div className="detail-price" style={{ fontSize: '1.25rem', color: '#8c6239', letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: '600' }}>
+              Price upon Inquiry
+            </div>
+            <span style={{ fontSize: '0.65rem', color: '#666', fontWeight: '600', letterSpacing: '0.08em', textTransform: 'uppercase', marginTop: '0.2rem', display: 'block' }}>
+              Direct Consultation & Ordering via WhatsApp
             </span>
           </div>
 
@@ -778,6 +578,31 @@ const ProductDetail = ({ profile }) => {
           ) : (
             <div className="detail-actions-block">
               <button 
+                className="btn-order-whatsapp" 
+                onClick={handleOrderViaWhatsApp}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.6rem',
+                  background: '#25D366',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '1rem 1.5rem',
+                  fontSize: '0.8rem',
+                  fontWeight: '700',
+                  letterSpacing: '0.15em',
+                  textTransform: 'uppercase',
+                  cursor: 'pointer',
+                  width: '100%',
+                  borderRadius: '2px',
+                  boxShadow: '0 4px 14px rgba(37, 211, 102, 0.3)',
+                  transition: 'all 0.3s ease'
+                }}
+              >
+                <i className="ph ph-whatsapp-logo" style={{ fontSize: '1.3rem' }}></i> ORDER VIA WHATSAPP
+              </button>
+              <button 
                 className="btn-add-basket" 
                 onClick={handleAddToCart}
                 disabled={actionLoading}
@@ -828,266 +653,6 @@ const ProductDetail = ({ profile }) => {
         </div>
       </div>
 
-      {/* REVIEWS SECTION */}
-      <div className="reviews-section animate-fade" style={{ marginTop: '6rem', borderTop: '1px solid rgba(0,0,0,0.08)', paddingTop: '4rem' }}>
-        <div className="reviews-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '3rem', flexWrap: 'wrap', gap: '1.5rem' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <span className="category-overline">BLUEPRINT TESTIMONIALS</span>
-            <h2 style={{ fontSize: '2.5rem', fontFamily: 'var(--font-serif)', fontWeight: '400', margin: 0 }}>Verified Customer Reviews</h2>
-          </div>
-          {reviews.length > 0 && (
-            <div className="reviews-summary-metric" style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', fontFamily: 'var(--font-serif)', fontSize: '1.25rem' }}>
-              <span style={{ fontWeight: '600', color: 'var(--accent-color)' }}>
-                {(reviews.reduce((acc, curr) => acc + curr.rating, 0) / reviews.length).toFixed(1)}
-              </span>
-              <span style={{ color: '#ccc' }}>/</span>
-              <span>5.0</span>
-              <div style={{ display: 'flex', gap: '0.1rem', color: '#8c6239' }}>
-                {[1, 2, 3, 4, 5].map((star) => {
-                  const avg = reviews.reduce((acc, curr) => acc + curr.rating, 0) / reviews.length;
-                  return (
-                    <i 
-                      key={star} 
-                      className={`ph-star ${star <= Math.round(avg) ? 'ph-fill' : 'ph'}`} 
-                      style={{ fontSize: '1rem' }}
-                    ></i>
-                  );
-                })}
-              </div>
-              <span style={{ fontSize: '0.75rem', fontFamily: 'var(--font-sans)', color: '#666', letterSpacing: '0.05em' }}>
-                ({reviews.length} ARCHIVES)
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className="reviews-layout">
-          {/* LEFT: REVIEWS LIST */}
-          <div className="reviews-list-col">
-            {reviewsLoading ? (
-              <div style={{ padding: '2rem 0', color: '#888', fontSize: '0.8rem', letterSpacing: '0.1em' }}>RETRIEVING ARCHIVES...</div>
-            ) : reviews.length === 0 ? (
-              <div style={{ padding: '3rem 2rem', border: '1px dashed rgba(0,0,0,0.1)', textAlign: 'center', color: '#666', display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'center' }}>
-                <i className="ph ph-chat-circle-dots" style={{ fontSize: '2.5rem', color: 'var(--accent-color)', opacity: 0.6 }}></i>
-                <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.5rem', fontWeight: '400', margin: 0 }}>No Blueprint Reviews Yet</h3>
-                <p style={{ fontSize: '0.8rem', margin: 0, color: '#888' }}>This structural design has not yet received client evaluation registry.</p>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                {reviews.map((rev) => (
-                  <div 
-                    key={rev.id} 
-                    className="review-brutalist-card"
-                    style={{
-                      background: '#fff',
-                      border: '1px solid rgba(0,0,0,0.08)',
-                      padding: '2rem',
-                      position: 'relative',
-                      boxShadow: '0 4px 12px rgba(0,0,0,0.02)'
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
-                      <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                        {rev.profiles?.avatar_url ? (
-                          <img 
-                            src={rev.profiles.avatar_url} 
-                            alt={rev.profiles.name || 'User'} 
-                            style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '1px solid rgba(0,0,0,0.05)' }} 
-                          />
-                        ) : (
-                          <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#faf9f6', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(0,0,0,0.08)', color: '#8c6239', fontWeight: '700', fontSize: '0.85rem' }}>
-                            {(rev.profiles?.name || 'V').substring(0, 1).toUpperCase()}
-                          </div>
-                        )}
-                        <div>
-                          <h4 style={{ margin: '0 0 0.25rem 0', fontSize: '0.85rem', fontWeight: '600', letterSpacing: '0.05em' }}>
-                            {rev.profiles?.name || 'Verified Purchaser'}
-                          </h4>
-                          <span style={{ fontSize: '0.65rem', color: '#999', letterSpacing: '0.05em' }}>
-                            RECORDED: {new Date(rev.created_at).toLocaleDateString()}
-                          </span>
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', gap: '0.1rem', color: '#8c6239' }}>
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <i 
-                            key={star} 
-                            className={`ph-star ${star <= rev.rating ? 'ph-fill' : 'ph'}`} 
-                            style={{ fontSize: '0.85rem' }}
-                          ></i>
-                        ))}
-                      </div>
-                    </div>
-                    <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: '1.7', color: '#444' }}>{rev.comment || 'No comment provided.'}</p>
-                    
-                    {rev.photo_url && (
-                      <div style={{ marginTop: '1rem', maxWidth: '200px', border: '1px solid rgba(0,0,0,0.08)', overflow: 'hidden', backgroundColor: '#faf9f6' }}>
-                        <img src={rev.photo_url} alt="Review attachment" style={{ width: '100%', height: 'auto', display: 'block', objectFit: 'cover' }} />
-                      </div>
-                    )}
-
-                    {rev.admin_reply && (
-                      <div className="admin-reply-box" style={{ background: '#faf9f6', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '1.25rem', marginTop: '1.5rem', fontSize: '0.8rem' }}>
-                        <strong style={{ display: 'block', color: '#8c6239', marginBottom: '0.4rem', letterSpacing: '0.05em', fontSize: '0.65rem', fontWeight: '700' }}>
-                          RESPONSE FROM THE ATELIER
-                        </strong>
-                        <p style={{ margin: 0, fontStyle: 'italic', color: '#444', lineHeight: '1.6' }}>"{rev.admin_reply}"</p>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* RIGHT: REVIEW WRITING FORM */}
-          <div className="reviews-form-col">
-            {profile?.role === 'admin' ? (
-              <div style={{ border: '1px dashed rgba(140, 98, 57, 0.3)', background: 'rgba(140, 98, 57, 0.02)', padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1rem', color: 'var(--accent-color)' }}>
-                <i className="ph ph-shield-check" style={{ fontSize: '2rem' }}></i>
-                <h4 style={{ margin: 0, fontSize: '0.8rem', letterSpacing: '0.15em', fontWeight: '700' }}>ADMIN PREVIEW MODE</h4>
-                <p style={{ margin: 0, fontSize: '0.75rem', lineHeight: '1.6', color: '#777' }}>
-                  Review submissions are restricted to buyers. Master Jewelers inspect records directly in the Supabase administrator console.
-                </p>
-              </div>
-            ) : !profile ? (
-              <div style={{ border: '1px solid rgba(0,0,0,0.08)', padding: '2rem', background: '#faf9f6', display: 'flex', flexDirection: 'column', gap: '1.25rem', textAlign: 'center', alignItems: 'center' }}>
-                <i className="ph ph-lock-keyhole" style={{ fontSize: '2rem', color: 'var(--accent-color)', opacity: 0.8 }}></i>
-                <h4 style={{ margin: 0, fontSize: '0.8rem', letterSpacing: '0.15em', fontWeight: '700' }}>SECURE ARCHIVE INTERACTION</h4>
-                <p style={{ margin: 0, fontSize: '0.75rem', lineHeight: '1.6', color: '#777' }}>
-                  Please authenticate to register feedback for this architecture. Reviews are restricted to verified purchasers of this item.
-                </p>
-                <Link to="/auth" className="btn btn-secondary" style={{ padding: '0.8rem 1.5rem', fontSize: '0.65rem', width: '100%', display: 'inline-block', textDecoration: 'none', textAlign: 'center' }}>REGISTER / SIGN IN</Link>
-              </div>
-            ) : hasReviewed ? (
-              <div style={{ border: '1px solid rgba(0,0,0,0.08)', padding: '2.5rem 2rem', background: '#faf9f6', display: 'flex', flexDirection: 'column', gap: '1rem', textAlign: 'center', alignItems: 'center' }}>
-                <i className="ph ph-check-circle" style={{ fontSize: '2.5rem', color: '#8c6239' }}></i>
-                <h4 style={{ margin: 0, fontSize: '0.8rem', letterSpacing: '0.15em', fontWeight: '700', color: 'var(--text-dark)' }}>FEEDBACK ARCHIVED</h4>
-                <p style={{ margin: 0, fontSize: '0.75rem', lineHeight: '1.6', color: '#777' }}>
-                  You have already registered your blueprint review for this piece. Multiple assessments per client are restricted.
-                </p>
-              </div>
-            ) : !isEligible ? (
-              <div style={{ border: '1px solid rgba(0,0,0,0.08)', padding: '2.5rem 2rem', background: '#faf9f6', display: 'flex', flexDirection: 'column', gap: '1.25rem', textAlign: 'center', alignItems: 'center' }}>
-                <i className="ph ph-shopping-bag-open" style={{ fontSize: '2rem', color: '#8c6239', opacity: 0.6 }}></i>
-                <h4 style={{ margin: 0, fontSize: '0.8rem', letterSpacing: '0.15em', fontWeight: '700' }}>VERIFICATION REQUIRED</h4>
-                <p style={{ margin: 0, fontSize: '0.75rem', lineHeight: '1.6', color: '#777' }}>
-                  Review submissions are locked. This interface is only accessible to customers who have purchased this design and had the physical piece delivered.
-                </p>
-              </div>
-            ) : submitSuccess ? (
-              <div style={{ border: '1px solid rgba(0,0,0,0.08)', padding: '2.5rem 2rem', background: '#faf9f6', display: 'flex', flexDirection: 'column', gap: '1rem', textAlign: 'center', alignItems: 'center' }}>
-                <i className="ph ph-seal-check" style={{ fontSize: '2.5rem', color: '#8c6239' }}></i>
-                <h4 style={{ margin: 0, fontSize: '0.8rem', letterSpacing: '0.15em', fontWeight: '700', color: 'var(--text-dark)' }}>SUBMISSION SUCCESSFUL</h4>
-                <p style={{ margin: 0, fontSize: '0.75rem', lineHeight: '1.6', color: '#777' }}>
-                  Thank you! Your assessment has been submitted for artisan validation and will be visible once approved.
-                </p>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmitReview} style={{ border: '1px solid var(--text-dark)', padding: '2rem', background: '#fff' }}>
-                <h3 style={{ fontSize: '1rem', letterSpacing: '0.1em', fontWeight: '700', margin: '0 0 1.5rem 0', fontFamily: 'var(--font-sans)', borderBottom: '1px solid rgba(0,0,0,0.08)', paddingBottom: '1rem' }}>
-                  SUBMIT ASSESSMENT
-                </h3>
-
-                <div style={{ marginBottom: '1.5rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', marginBottom: '0.5rem', color: '#999' }}>
-                    DESIGN RATING
-                  </label>
-                  <div style={{ display: 'flex', gap: '0.4rem', color: '#8c6239', fontSize: '1.5rem' }}>
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        type="button"
-                        key={star}
-                        onClick={() => setRating(star)}
-                        onMouseEnter={() => setHoveredRating(star)}
-                        onMouseLeave={() => setHoveredRating(0)}
-                        style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#8c6239' }}
-                      >
-                        <i className={`ph-star ${(hoveredRating || rating) >= star ? 'ph-fill' : 'ph'}`}></i>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div style={{ marginBottom: '1.5rem' }}>
-                  <label htmlFor="review-comment" style={{ display: 'block', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', marginBottom: '0.5rem', color: '#999' }}>
-                    FEEDBACK COMMENT
-                  </label>
-                  <textarea
-                    id="review-comment"
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    placeholder="Describe the gemstone setting, structural balance, and wearing comfort..."
-                    rows={4}
-                    required
-                    style={{
-                      width: '100%',
-                      border: '1px solid rgba(0,0,0,0.15)',
-                      padding: '1rem',
-                      fontSize: '0.85rem',
-                      fontFamily: 'var(--font-sans)',
-                      resize: 'vertical',
-                      outline: 'none'
-                    }}
-                  ></textarea>
-                </div>
-
-                <div style={{ marginBottom: '1.5rem' }}>
-                  <label htmlFor="review-photo" style={{ display: 'block', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', marginBottom: '0.5rem', color: '#999' }}>
-                    ATTACH PHOTO (OPTIONAL)
-                  </label>
-                  <input
-                    id="review-photo"
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      if (e.target.files && e.target.files[0]) {
-                        setReviewPhoto(e.target.files[0]);
-                      } else {
-                        setReviewPhoto(null);
-                      }
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '0.5rem 0',
-                      fontSize: '0.75rem',
-                      fontFamily: 'var(--font-sans)',
-                      outline: 'none'
-                    }}
-                  />
-                  {reviewPhoto && (
-                    <div style={{ fontSize: '0.65rem', color: 'var(--accent-color)', fontWeight: '600', marginTop: '0.3rem' }}>
-                      Selected: {reviewPhoto.name}
-                    </div>
-                  )}
-                </div>
-
-                <button 
-                  type="submit"
-                  disabled={submitLoading}
-                  style={{
-                    width: '100%',
-                    background: 'var(--text-dark)',
-                    color: '#fff',
-                    border: '1px solid var(--text-dark)',
-                    padding: '1rem',
-                    fontSize: '0.7rem',
-                    letterSpacing: '0.15em',
-                    fontWeight: '700',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s'
-                  }}
-                  onMouseEnter={(e) => e.target.style.background = 'var(--accent-color)'}
-                  onMouseLeave={(e) => e.target.style.background = 'var(--text-dark)'}
-                >
-                  {submitLoading ? 'TRANSMITTING ARCHIVE...' : 'REGISTER ASSESSMENT'}
-                </button>
-              </form>
-            )}
-          </div>
-        </div>
-      </div>
-
       {/* RELATED PRODUCTS */}
       {relatedProducts.length > 0 && (
         <div className="related-products-section animate-fade" style={{ marginTop: '5rem', borderTop: '1px solid rgba(0,0,0,0.08)', paddingTop: '4rem', paddingBottom: '2rem' }}>
@@ -1121,8 +686,8 @@ const ProductDetail = ({ profile }) => {
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                   <h4 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.1rem', fontWeight: '400', color: 'var(--text-dark)', margin: 0 }}>{p.name}</h4>
-                  <span style={{ fontSize: '0.8rem', color: 'var(--accent-color)', fontWeight: '600' }}>
-                    ₹{parseFloat(p.price).toLocaleString('en-IN')}
+                  <span style={{ fontSize: '0.8rem', color: 'var(--accent-color)', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    Price upon Inquiry
                   </span>
                   <p style={{ fontSize: '0.55rem', letterSpacing: '0.12em', color: '#555', fontWeight: '700', textTransform: 'uppercase', margin: 0 }}>
                     {p.material ? `${p.material} • ` : ''}{p.specs || p.category}

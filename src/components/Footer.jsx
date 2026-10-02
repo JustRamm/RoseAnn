@@ -10,6 +10,8 @@ const Footer = () => {
         <Link to="/privacy-policy" aria-label="Read our Privacy Policy">PRIVACY</Link>
         <span className="footer-divider" aria-hidden="true">·</span>
         <Link to="/contact" aria-label="Contact support and ateliers">CONTACT</Link>
+        <span className="footer-divider" aria-hidden="true">·</span>
+        <a href="https://wa.me/919947337800" target="_blank" rel="noreferrer" aria-label="Chat directly on WhatsApp" style={{ color: '#8c6239', fontWeight: '600' }}>WHATSAPP</a>
       </nav>
       <div className="footer-bottom">
         <p itemScope itemType="https://schema.org/Organization">

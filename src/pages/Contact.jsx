@@ -78,6 +78,39 @@ const Contact = () => {
           <div className="contact-info">
             <h2 className="section-title">Digital Concierge</h2>
             
+            <div className="atelier-card" style={{ borderLeft: '2px solid #25D366' }}>
+              <h3>Direct WhatsApp Concierge</h3>
+              <p className="address">
+                Connect directly with our founder for bespoke orders, private jewelry consultations, valuation inquiries, and personalized design guidance.
+              </p>
+              <p className="contact-detail" style={{ marginBottom: '1rem' }}>
+                <strong>Founder Hotline / WhatsApp:</strong> +91 99473 37800
+              </p>
+              <a 
+                href="https://wa.me/919947337800?text=Hello%20Roseann%20Atelier%2C%20I%20would%20like%20to%20inquire%20about%20your%20fine%20jewelry%20creations." 
+                target="_blank" 
+                rel="noreferrer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.6rem',
+                  background: '#25D366',
+                  color: '#ffffff',
+                  padding: '0.75rem 1.4rem',
+                  fontSize: '0.75rem',
+                  fontWeight: '700',
+                  letterSpacing: '0.1em',
+                  textDecoration: 'none',
+                  borderRadius: '2px',
+                  textTransform: 'uppercase',
+                  transition: 'opacity 0.2s'
+                }}
+              >
+                <i className="ph ph-whatsapp-logo" style={{ fontSize: '1.2rem' }}></i>
+                CHAT ON WHATSAPP
+              </a>
+            </div>
+
             <div className="atelier-card">
               <h3>Client Support Office</h3>
               <p className="address">

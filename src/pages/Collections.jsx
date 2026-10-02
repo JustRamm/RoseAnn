@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Footer from '../components/Footer';
 import { ProductCardSkeleton } from '../components/Skeleton';
 import { playNotificationSound } from '../utils/audio';
+import { addToLocalCart } from '../utils/cartStorage';
 
 const Collections = ({ profile }) => {
   const navigate = useNavigate();
@@ -18,7 +19,6 @@ const Collections = ({ profile }) => {
   const [tempMaterial, setTempMaterial] = useState('ALL');
   const [tempPrice, setTempPrice] = useState(150000);
   const [tempSort, setTempSort] = useState('newest');
-  const [ratings, setRatings] = useState({}); // { [product_id]: { avg_rating, review_count } }
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const cardsPerPage = 10;
@@ -26,16 +26,11 @@ const Collections = ({ profile }) => {
   const fetchProducts = async () => {
     try {
       setLoading(true);
-      const [{ data, error }, { data: ratingSummary }] = await Promise.all([
-        supabase
-          .from('products')
-          .select('*')
-          .not('seller_id', 'is', null)
-          .order('created_at', { ascending: false }),
-        supabase
-          .from('product_rating_summary')
-          .select('product_id, avg_rating, review_count')
-      ]);
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .not('seller_id', 'is', null)
+        .order('created_at', { ascending: false });
 
       if (error) throw error;
       setProducts(data || []);
@@ -46,18 +41,6 @@ const Collections = ({ profile }) => {
         setPriceFilter(maxP);
         setMaxPriceLimit(maxP);
         setTempPrice(maxP);
-      }
-
-      // Map ratings by product_id for fast lookup
-      if (ratingSummary) {
-        const ratingMap = {};
-        ratingSummary.forEach(r => {
-          ratingMap[r.product_id] = {
-            avg: parseFloat(r.avg_rating),
-            count: parseInt(r.review_count)
-          };
-        });
-        setRatings(ratingMap);
       }
     } catch (err) {
       console.error('Error fetching catalog products:', err.message);
@@ -124,42 +107,15 @@ const Collections = ({ profile }) => {
   const paginatedProducts = filteredProducts.slice(indexOfFirstProduct, indexOfLastProduct);
   const totalPages = Math.ceil(filteredProducts.length / cardsPerPage);
 
-  const handleAddToCart = async (product) => {
+  const handleAddToCart = (product) => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        alert('Please register/login to add blueprints to your archive.');
-        return;
-      }
-
-      // Check if already in cart
-      const { data: existing, error: checkError } = await supabase
-        .from('cart_items')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .eq('product_id', product.id)
-        .maybeSingle();
-
-      if (checkError) throw checkError;
-
-      if (existing) {
-        alert('This design draft is already under review in your basket.');
-        return;
-      } else {
-        // Insert new cart item
-        const { error: insertError } = await supabase
-          .from('cart_items')
-          .insert({
-            user_id: session.user.id,
-            product_id: product.id,
-            quantity: 1
-          });
-        if (insertError) throw insertError;
-      }
-
-      window.dispatchEvent(new Event('cart-updated'));
+      addToLocalCart(product, {
+        quantity: 1,
+        metal: product.material,
+        size: product.size
+      });
       playNotificationSound();
-      alert(`Added "${product.name}" to your blueprint review.`);
+      alert(`Added "${product.name}" to your basket.`);
     } catch (err) {
       console.error('Error adding to cart:', err.message);
       alert('Could not update your basket. Please try again.');
@@ -344,34 +300,14 @@ const Collections = ({ profile }) => {
                   </select>
                 </div>
 
-                {/* Price Slider */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                  <label style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.12em', color: '#999', textTransform: 'uppercase', textAlign: 'left' }}>
-                    Max Price Limit
-                  </label>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-                    <input 
-                      type="range" 
-                      min="0" 
-                      max={maxPriceLimit || 150000} 
-                      step="1000"
-                      value={tempPrice} 
-                      onChange={(e) => setTempPrice(parseFloat(e.target.value))}
-                      style={{
-                        width: '100%',
-                        accentColor: 'var(--accent-color)',
-                        cursor: 'pointer',
-                        height: '4px',
-                        background: '#e0e0e0',
-                        outline: 'none'
-                      }}
-                    />
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: '#888', fontWeight: '700' }}>
-                      <span>₹0</span>
-                      <span style={{ color: 'var(--accent-color)', fontWeight: '800' }}>₹{tempPrice.toLocaleString('en-IN')}</span>
-                      <span>₹{(maxPriceLimit || 150000).toLocaleString('en-IN')}</span>
-                    </div>
-                  </div>
+                {/* Atelier Inquiry Note */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', padding: '0.8rem', background: '#faf8f5', border: '1px solid #e8decb', borderRadius: '2px' }}>
+                  <span style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', color: '#8c6239', textTransform: 'uppercase' }}>
+                    <i className="ph ph-whatsapp-logo" style={{ color: '#25D366', marginRight: '0.3rem', fontSize: '0.9rem', verticalAlign: 'middle' }}></i> Atelier Valuation
+                  </span>
+                  <span style={{ fontSize: '0.7rem', color: '#666', lineHeight: '1.4' }}>
+                    All creations are quoted individually based on live bullion index & bespoke choices.
+                  </span>
                 </div>
 
                 {/* Sorting options with Arrows */}
@@ -497,36 +433,11 @@ const Collections = ({ profile }) => {
                 <div className="product-info">
                   <div className="product-header">
                     <h3 onClick={() => navigate(`/product/${product.id}`)} style={{ cursor: 'pointer' }}>{product.name}</h3>
-                    <span className="price-label">From ₹{parseFloat(product.price).toLocaleString('en-IN')} (Incl. GST)</span>
+                    <span className="price-label">Price upon Inquiry</span>
                   </div>
                   <p className="product-specs">
                     {product.material ? `${product.material} • ` : ''}{product.specs || product.description}
                   </p>
-                  
-                  {/* Star Rating Display */}
-                  {ratings[product.id] ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.8rem' }}>
-                      <div style={{ display: 'flex', gap: '0.1rem', color: '#8c6239' }}>
-                        {[1,2,3,4,5].map(star => (
-                          <i
-                            key={star}
-                            className={`ph-star ${star <= Math.round(ratings[product.id].avg) ? 'ph-fill' : 'ph'}`}
-                            style={{ fontSize: '0.7rem' }}
-                          ></i>
-                        ))}
-                      </div>
-                      <span style={{ fontSize: '0.6rem', color: '#8c6239', fontWeight: '700' }}>
-                        {ratings[product.id].avg.toFixed(1)}
-                      </span>
-                      <span style={{ fontSize: '0.55rem', color: '#aaa', letterSpacing: '0.05em' }}>
-                        ({ratings[product.id].count})
-                      </span>
-                    </div>
-                  ) : (
-                    <div style={{ marginBottom: '0.8rem', fontSize: '0.55rem', color: '#ccc', letterSpacing: '0.05em' }}>
-                      NO REVIEWS YET
-                    </div>
-                  )}
 
                   {profile?.role === 'admin' ? (
                     <div className="admin-pdt-preview-badge" style={{ fontSize: '0.7rem', color: '#8c6239', fontWeight: '700', letterSpacing: '0.1em', marginTop: '1rem', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '0.8rem', textAlign: 'center' }}>

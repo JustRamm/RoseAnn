@@ -4,6 +4,7 @@ import { supabase } from '../supabaseClient';
 import Footer from '../components/Footer';
 import { ProductCardSkeleton } from '../components/Skeleton';
 import { playNotificationSound } from '../utils/audio';
+import { addToLocalCart } from '../utils/cartStorage';
 
 const Search = ({ profile }) => {
   const navigate = useNavigate();
@@ -32,17 +33,11 @@ const Search = ({ profile }) => {
   useEffect(() => {
     const loadSearchData = async () => {
       try {
-        setLoading(true);
-        const [{ data: pdts, error: pdtsError }, { data: ratingSummary }] = await Promise.all([
-          supabase
-            .from('products')
-            .select('*')
-            .not('seller_id', 'is', null)
-            .order('created_at', { ascending: false }),
-          supabase
-            .from('product_rating_summary')
-            .select('product_id, avg_rating, review_count')
-        ]);
+        const { data: pdts, error: pdtsError } = await supabase
+          .from('products')
+          .select('*')
+          .not('seller_id', 'is', null)
+          .order('created_at', { ascending: false });
 
         if (pdtsError) throw pdtsError;
         
@@ -51,18 +46,6 @@ const Search = ({ profile }) => {
         // Load top 4 items for empty search recommendations
         const recommendedItems = (pdts || []).slice(0, 4);
         setRecommendations(recommendedItems);
-
-        // Map ratings by product_id
-        if (ratingSummary) {
-          const ratingMap = {};
-          ratingSummary.forEach(r => {
-            ratingMap[r.product_id] = {
-              avg: parseFloat(r.avg_rating),
-              count: parseInt(r.review_count)
-            };
-          });
-          setRatings(ratingMap);
-        }
       } catch (err) {
         console.error('Error loading search page content:', err.message);
       } finally {
@@ -106,42 +89,15 @@ const Search = ({ profile }) => {
   }, [query, products]);
 
   // Handle Add to Cart
-  const handleAddToCart = async (product) => {
+  const handleAddToCart = (product) => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        alert('Please register/login to add blueprints to your archive.');
-        return;
-      }
-
-      // Check if already in cart
-      const { data: existing, error: checkError } = await supabase
-        .from('cart_items')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .eq('product_id', product.id)
-        .maybeSingle();
-
-      if (checkError) throw checkError;
-
-      if (existing) {
-        alert('This design draft is already under review in your basket.');
-        return;
-      } else {
-        // Insert new cart item
-        const { error: insertError } = await supabase
-          .from('cart_items')
-          .insert({
-            user_id: session.user.id,
-            product_id: product.id,
-            quantity: 1
-          });
-        if (insertError) throw insertError;
-      }
-
-      window.dispatchEvent(new Event('cart-updated'));
+      addToLocalCart(product, {
+        quantity: 1,
+        metal: product.material,
+        size: product.size
+      });
       playNotificationSound();
-      alert(`Added "${product.name}" to your blueprint review.`);
+      alert(`Added "${product.name}" to your basket.`);
     } catch (err) {
       console.error('Error adding to cart:', err.message);
       alert('Could not update your basket. Please try again.');
@@ -305,7 +261,7 @@ const Search = ({ profile }) => {
                         <h3 onClick={() => navigate(`/product/${product.id}`)} style={{ cursor: 'pointer' }}>
                           {highlightText(product.name, query)}
                         </h3>
-                        <span className="price-label">From ₹{parseFloat(product.price).toLocaleString('en-IN')} (Incl. GST)</span>
+                        <span className="price-label">Price upon Inquiry</span>
                       </div>
                       
                       {/* Meta information row (Category and Material) */}
@@ -334,24 +290,6 @@ const Search = ({ profile }) => {
                         </div>
                       )}
                       
-                      {/* Star Rating Display */}
-                      {ratings[product.id] ? (
-                        <div className="rating-row">
-                          <div className="stars-group">
-                            {[1, 2, 3, 4, 5].map(star => (
-                              <i
-                                key={star}
-                                className={`ph-star ${star <= Math.round(ratings[product.id].avg) ? 'ph-fill' : 'ph'}`}
-                              ></i>
-                            ))}
-                          </div>
-                          <span className="rating-avg">{ratings[product.id].avg.toFixed(1)}</span>
-                          <span className="rating-count">({ratings[product.id].count})</span>
-                        </div>
-                      ) : (
-                        <div className="no-reviews-tag">NO REVIEWS YET</div>
-                      )}
-
                       {profile?.role === 'admin' ? (
                         <div className="admin-blueprint-badge">
                           ADMIN BLUEPRINT PREVIEW
@@ -443,26 +381,9 @@ const Search = ({ profile }) => {
                             <h3 onClick={() => navigate(`/product/${product.id}`)} style={{ cursor: 'pointer' }}>
                               {product.name}
                             </h3>
-                            <span className="price-label">From ₹{parseFloat(product.price).toLocaleString('en-IN')} (Incl. GST)</span>
+                            <span className="price-label">Price upon Inquiry</span>
                           </div>
                           <p className="product-specs-description">{product.specs || product.description}</p>
-                          
-                          {ratings[product.id] ? (
-                            <div className="rating-row">
-                              <div className="stars-group">
-                                {[1, 2, 3, 4, 5].map(star => (
-                                  <i
-                                    key={star}
-                                    className={`ph-star ${star <= Math.round(ratings[product.id].avg) ? 'ph-fill' : 'ph'}`}
-                                  ></i>
-                                ))}
-                              </div>
-                              <span className="rating-avg">{ratings[product.id].avg.toFixed(1)}</span>
-                              <span className="rating-count">({ratings[product.id].count})</span>
-                            </div>
-                          ) : (
-                            <div className="no-reviews-tag">NO REVIEWS YET</div>
-                          )}
 
                           <div className="product-actions-btn-group">
                             <button className="add-cart-btn" onClick={() => handleAddToCart(product)}>

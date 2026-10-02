@@ -148,7 +148,7 @@ const Wishlist = () => {
                 <div className="card-info">
                   <div className="info-row">
                     <h3>{item.product?.name}</h3>
-                    <span className="price">₹{parseFloat(item.product?.price || 0).toLocaleString('en-IN')}</span>
+                    <span className="price" style={{ fontSize: '0.8rem', color: '#8c6239', fontWeight: '700', textTransform: 'uppercase' }}>Price upon Inquiry</span>
                   </div>
                   <p className="specs">{item.product?.specs || item.product?.description}</p>
                 </div>
@@ -177,8 +177,8 @@ const Wishlist = () => {
                   <span className="val">{archiveItems.length < 10 ? `0${archiveItems.length}` : archiveItems.length}</span>
                 </div>
                 <div className="summary-row">
-                  <span>Total Evaluation</span>
-                  <span className="val">₹{totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                  <span>Valuation</span>
+                  <span className="val" style={{ color: '#8c6239' }}>Upon Direct Inquiry</span>
                 </div>
               </div>
             </div>

@@ -77,7 +77,7 @@ const TermsOfService = () => {
               For grievances or technical compliance inquiries regarding our service terms:
             </p>
             <div className="officer-details">
-              <strong>Mr. Arjun Mehta</strong><br/>
+              <strong>Mrs.Irine Rose</strong><br/>
               Grievance Officer & Nodal Officer, Roseann Atelier<br/>
               <strong>Email:</strong> roseanndiamond41@gmail.com
             </div>

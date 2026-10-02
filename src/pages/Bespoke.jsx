@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import Footer from '../components/Footer';
 import { playSuccessSound } from '../utils/audio';
+import { createBespokeOrderMessage, openWhatsApp } from '../utils/whatsapp';
 
 const Bespoke = ({ profile }) => {
   const [step, setStep] = useState('intake'); // 'intake' or 'process'
@@ -139,108 +140,48 @@ const Bespoke = ({ profile }) => {
   const handleFinalizeBespoke = async () => {
     setLoading(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        alert('Please login or create an identity to queue your custom commission.');
-        navigate('/auth');
-        return;
-      }
-
-      // Upload reference images to storage bucket bespoke-references
       let refUrls = [];
       if (referenceFiles && referenceFiles.length > 0) {
-        for (const file of referenceFiles) {
-          const fileExt = file.name.split('.').pop();
-          const fileName = `${Math.random()}.${fileExt}`;
-          const filePath = `${fileName}`;
+        try {
+          for (const file of referenceFiles) {
+            const fileExt = file.name.split('.').pop();
+            const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+            const { error: uploadError } = await supabase.storage
+              .from('bespoke-references')
+              .upload(fileName, file);
 
-          const { error: uploadError } = await supabase.storage
-            .from('bespoke-references')
-            .upload(filePath, file);
-
-          if (uploadError) throw uploadError;
-
-          const { data } = supabase.storage
-            .from('bespoke-references')
-            .getPublicUrl(filePath);
-          refUrls.push(data.publicUrl);
+            if (!uploadError) {
+              const { data } = supabase.storage
+                .from('bespoke-references')
+                .getPublicUrl(fileName);
+              if (data?.publicUrl) refUrls.push(data.publicUrl);
+            }
+          }
+        } catch (storageErr) {
+          console.warn('Storage upload note:', storageErr.message);
         }
       }
-      const firstImage = refUrls[0] || null;
 
-      // 1. Create a dynamic product catalog row for the custom order
-      const description = `Bespoke Design Commission: ${geometry} geometry resting on a ${foundation} core. Configured in ${template} template with ${metal} finish. Chosen size: ${size}. Chosen weight: ${metalWeight}g. Custom client parameters: "${narrative || 'None specified'}".`;
-      const specs = `BESPOKE CONFIGURATION • ${foundation} • ${geometry} • Size: ${size} • Weight: ${metalWeight}g`;
-      
-      const { data: customProduct, error: productError } = await supabase
-        .from('products')
-        .insert({
-          name: `Custom Commission (${geometry})`,
-          price: calculatePrice(),
-          description,
-          specs,
-          category: jewelryType === 'RING' ? 'RINGS' : jewelryType === 'PENDANT' ? 'PENDANTS' : jewelryType === 'BRACELET' ? 'BRACELETS' : 'EARRINGS',
-          stock_status: 'bespoke_only',
-          image: firstImage,
-          media: refUrls
-        })
-        .select()
-        .single();
+      const message = createBespokeOrderMessage({
+        jewelryType,
+        foundation,
+        geometry,
+        template,
+        metal,
+        size,
+        metalWeight,
+        narrative,
+        referenceImages: refUrls,
+        customerName: profile?.name || '',
+        customerPhone: profile?.phone || ''
+      });
 
-      if (productError) throw productError;
-
-      // 2. Save Customization specifications
-      const { data: customization, error: customError } = await supabase
-        .from('customizations')
-        .insert({
-          user_id: session.user.id,
-          foundation,
-          geometry,
-          primary_metal: metal,
-          template,
-          narrative,
-          reference_image: firstImage,
-          jewelry_type: jewelryType,
-          reference_images: refUrls,
-          chosen_size: size,
-          metal_weight: parseFloat(metalWeight),
-          calculated_price: calculatePrice()
-        })
-        .select()
-        .single();
-
-      if (customError) throw customError;
-
-      // 3. Place custom product inside client's cart
-      const { error: cartError } = await supabase
-        .from('cart_items')
-        .insert({
-          user_id: session.user.id,
-          product_id: customProduct.id,
-          quantity: 1
-        });
-
-      if (cartError) throw cartError;
-
-      // 4. Automatically queue a Custom Order inquiry record for administrative review
-      const { error: customOrderError } = await supabase
-        .from('custom_orders')
-        .insert({
-          user_id: session.user.id,
-          booking_date: new Date().toISOString().split('T')[0],
-          booking_time: 'N/A',
-          type: 'custom_order',
-          status: 'pending',
-          customization_id: customization.id
-        });
- 
-      if (customOrderError) throw customOrderError;
- 
+      openWhatsApp(message);
       playSuccessSound();
       setStep('success');
     } catch (err) {
-      console.error('Error finalising bespoke item:', err.message);
-      alert('Could not submit bespoke configuration: ' + err.message);
+      console.error('Error generating bespoke message:', err.message);
+      alert('Could not open WhatsApp: ' + err.message);
     } finally {
       setLoading(false);
     }
@@ -595,19 +536,18 @@ const Bespoke = ({ profile }) => {
             gap: '1rem'
           }}>
             <div style={{ fontSize: '0.65rem', fontWeight: '700', color: '#8c6239', letterSpacing: '0.15em' }}>
-              ESTIMATED ACQUISITION VALUE
+              BESPOKE COMMISSION PRICING
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <span style={{ fontSize: '2.5rem', fontFamily: 'var(--font-serif)', color: '#8c6239' }}>
-                ₹{calculatePrice().toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                <span style={{ fontSize: '1rem', fontFamily: 'var(--font-sans)', color: '#8c6239', marginLeft: '0.5rem', fontWeight: '500', textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.8 }}> + making charges</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '1rem' }}>
+              <span style={{ fontSize: '2rem', fontFamily: 'var(--font-serif)', color: '#8c6239' }}>
+                Price upon Direct Inquiry
               </span>
-              <span style={{ fontSize: '0.7rem', color: '#999', letterSpacing: '0.05em' }}>
-                VAT & Atelier Fee Included
+              <span style={{ fontSize: '0.7rem', color: '#8c6239', letterSpacing: '0.05em', fontWeight: '600' }}>
+                <i className="ph ph-whatsapp-logo" style={{ color: '#25D366', marginRight: '0.3rem', fontSize: '1rem', verticalAlign: 'middle' }}></i> Direct WhatsApp Consultation
               </span>
             </div>
             <div style={{ fontSize: '0.75rem', color: '#666', lineHeight: '1.6', borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '1rem' }}>
-              Based on: {metalWeight}g of {foundation} ({geometry} Geometry on a {jewelryType} Frame). Prices are synced from the live gold and stone index.
+              Configured with: {metalWeight}g of {foundation} ({geometry} Geometry on a {jewelryType} Frame). Final quotation will be provided directly via WhatsApp based on exact bullion weight, certified diamond selections, and atelier crafting complexities.
             </div>
           </div>
 
@@ -616,15 +556,30 @@ const Bespoke = ({ profile }) => {
               <span className="label">EXPECTED LEAD TIME</span>
               <span className="value">8 - 12 Weeks from Blueprint Approval</span>
             </div>
-            <div className="action-button-row" style={{ display: 'flex', width: '100%', maxWidth: '350px' }}>
+            <div className="action-button-row" style={{ display: 'flex', width: '100%', maxWidth: '380px' }}>
               {profile?.role === 'admin' ? (
                 <div className="admin-pdt-preview-badge" style={{ fontSize: '0.75rem', color: '#8c6239', fontWeight: '700', letterSpacing: '0.1em', width: '100%', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '1rem', textAlign: 'center' }}>
                   ADMIN PORTAL VIEW: CUSTOMIZATIONS READONLY
                 </div>
               ) : (
-                <button type="submit" className="btn-submit" disabled={loading} style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1rem' }}>
-                  {loading ? 'SUBMITTING CUSTOM ORDER...' : 'SUBMIT CUSTOM ORDER'}
-                  <i className="ph ph-arrow-right"></i>
+                <button 
+                  type="submit" 
+                  className="btn-submit" 
+                  disabled={loading} 
+                  style={{ 
+                    width: '100%', 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    gap: '0.8rem',
+                    background: '#25D366',
+                    color: '#fff',
+                    border: 'none',
+                    boxShadow: '0 4px 14px rgba(37, 211, 102, 0.3)'
+                  }}
+                >
+                  <i className="ph ph-whatsapp-logo" style={{ fontSize: '1.3rem' }}></i>
+                  {loading ? 'TRANSMITTING BLUEPRINT...' : 'SUBMIT CUSTOM ORDER VIA WHATSAPP'}
                 </button>
               )}
             </div>
@@ -673,7 +628,7 @@ const Bespoke = ({ profile }) => {
         textTransform: 'uppercase',
         letterSpacing: '0.05em'
       }}>
-        Custom Order Compiled
+        Custom Commission Transmitted
       </h3>
       
       <p style={{ 
@@ -683,7 +638,7 @@ const Bespoke = ({ profile }) => {
         marginBottom: '3rem',
         letterSpacing: '0.02em'
       }}>
-        Your custom order is being reviewed. Do check the notification for more details. When the order is placed it will be shown as a notification.
+        Your bespoke blueprint and specifications have been opened in WhatsApp for direct review by the Roseann Atelier Master Jeweler. You can chat directly to confirm dimensions, gemstone sourcing, quotation, and crafting schedule.
       </p>
       
       <button 

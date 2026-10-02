@@ -102,9 +102,6 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [notifications, setNotifications] = useState([]);
   const [allWishlistData, setAllWishlistData] = useState([]); // Admin analytics: wishlisted items
   const [analyticsTimeframe, setAnalyticsTimeframe] = useState('total');
-  const [allReviews, setAllReviews] = useState([]); // Admin: all reviews across all products
-  const [productReviews, setProductReviews] = useState([]);
-  const [reviewReplies, setReviewReplies] = useState({}); // Admin: review replies map { [reviewId]: text }
   const [issueReplies, setIssueReplies] = useState({});
 
   // Expanded card trackers
@@ -219,33 +216,6 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           setAdminProducts(pdts || []);
         }
 
-        if (activeTab === 'reviews') {
-          // Admin: Load all reviews with product and user info
-          const { data: revs } = await supabase
-            .from('product_reviews')
-            .select(`
-              id,
-              rating,
-              comment,
-              photo_url,
-              status,
-              admin_reply,
-              created_at,
-              product_id,
-              user_id,
-              products(name, image),
-              profiles(name, avatar_url)
-            `)
-            .order('created_at', { ascending: false });
-          setAllReviews(revs || []);
-
-          // Populate replies map
-          const replies = {};
-          revs?.forEach(r => {
-            replies[r.id] = r.admin_reply || '';
-          });
-          setReviewReplies(replies);
-        }
 
         if (activeTab === 'dashboard') {
           // Admin: Load all wishlist entries for analytics
@@ -1840,35 +1810,92 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
   const renderAdminUpload = () => (
     <form className="admin-form-view animate-fade" onSubmit={handleProductUpload}>
-      <h3>Publish New Design Blueprint</h3>
+      <h3>Publish New Fine Jewelry Blueprint</h3>
+      <p style={{ color: '#666', fontSize: '0.85rem', marginBottom: '2.5rem' }}>
+        Fill in comprehensive jewelry specifications. All details will be formatted for clients to review and inquire directly on WhatsApp.
+      </p>
+
       <div className="form-grid">
         <div className="input-group">
-          <label>DESIGN NAME</label>
-          <input type="text" placeholder="e.g. Column Solitaire" value={newPdtName} onChange={(e) => setNewPdtName(e.target.value)} required />
+          <label>DESIGN NAME *</label>
+          <input type="text" placeholder="e.g. Cathedral Arch Solitaire Ring" value={newPdtName} onChange={(e) => setNewPdtName(e.target.value)} required />
         </div>
+
         <div className="input-group">
-          <label>BASE PRICE (₹)</label>
-          <input type="number" placeholder="8400" value={newPdtPrice} onChange={(e) => setNewPdtPrice(e.target.value)} required />
-        </div>
-        <div className="input-group">
-          <label>SPECS LABEL</label>
-          <input type="text" placeholder="e.g. 18K ROSE GOLD • 1.5CT EMERALD CUT" value={newPdtSpecs} onChange={(e) => setNewPdtSpecs(e.target.value)} />
-        </div>
-        <div className="input-group">
-          <label>DESIGN MATERIAL</label>
-          <select value={newPdtMaterial} onChange={(e) => setNewPdtMaterial(e.target.value)}>
-            <option value="">Select Material</option>
-            <option value="Gold">Gold</option>
-            <option value="Silver">Silver</option>
-            <option value="Platinum">Platinum</option>
-            <option value="Rose Gold">Rose Gold</option>
-            <option value="Other">Other</option>
+          <label>CATALOG CATEGORY *</label>
+          <select value={newPdtCategory} onChange={(e) => setNewPdtCategory(e.target.value)} required>
+            <option value="RINGS">RINGS</option>
+            <option value="EARRINGS">EARRINGS</option>
+            <option value="PENDANTS">PENDANTS</option>
+            <option value="BRACELETS">BRACELETS</option>
+            <option value="NECKLACES">NECKLACES</option>
+            <option value="SOLITAIRES">SOLITAIRES</option>
+            <option value="BESPOKE ARCHIVE">BESPOKE ARCHIVE</option>
           </select>
         </div>
+
         <div className="input-group">
-          <label>SEARCH TAGS (COMMA SEPARATED)</label>
-          <input type="text" placeholder="e.g. diamond, engagement, classic, vintage" value={newPdtTags} onChange={(e) => setNewPdtTags(e.target.value)} />
+          <label>BASE REFERENCE RATE (₹) *</label>
+          <input type="number" placeholder="e.g. 45000 (Internal rate — shown as 'Price upon Inquiry' to clients)" value={newPdtPrice} onChange={(e) => setNewPdtPrice(e.target.value)} required />
         </div>
+
+        <div className="input-group">
+          <label>METAL PURITY & ALLOY *</label>
+          <select value={newPdtMaterial} onChange={(e) => setNewPdtMaterial(e.target.value)} required>
+            <option value="">Select Metal Purity</option>
+            <option value="18K Yellow Gold">18K Yellow Gold</option>
+            <option value="18K Rose Gold">18K Rose Gold</option>
+            <option value="18K White Gold">18K White Gold</option>
+            <option value="14K Yellow Gold">14K Yellow Gold</option>
+            <option value="14K Rose Gold">14K Rose Gold</option>
+            <option value="14K White Gold">14K White Gold</option>
+            <option value="22K Yellow Gold">22K Yellow Gold</option>
+            <option value="950 Platinum">950 Platinum</option>
+            <option value="925 Sterling Silver">925 Sterling Silver</option>
+            <option value="Custom Alloy / Other">Custom Alloy / Other</option>
+          </select>
+        </div>
+
+        <div className="input-group">
+          <label>SPECS OVERLINE / SUMMARY</label>
+          <input type="text" placeholder="e.g. 18K GOLD • BIS 750 • 1.2CT VVS1 DIAMOND" value={newPdtSpecs} onChange={(e) => setNewPdtSpecs(e.target.value)} />
+        </div>
+
+        <div className="input-group">
+          <label>GROSS & NET METAL WEIGHT</label>
+          <input 
+            type="text" 
+            value={newPdtWeight} 
+            onChange={(e) => setNewPdtWeight(e.target.value)} 
+            placeholder="e.g. Gross: 4.85g / Net Gold: 4.30g"
+          />
+        </div>
+
+        <div className="input-group">
+          <label>DIAMOND & GEMSTONE DETAILS</label>
+          <input 
+            type="text" 
+            value={newPdtStoneDetails} 
+            onChange={(e) => setNewPdtStoneDetails(e.target.value)} 
+            placeholder="e.g. 0.90 TCW • VVS1 Clarity • E-F Color • Brilliant Cut"
+          />
+        </div>
+
+        <div className="input-group">
+          <label>DIMENSIONS & SIZING PARAMETERS</label>
+          <input 
+            type="text" 
+            value={newPdtDimensions} 
+            onChange={(e) => setNewPdtDimensions(e.target.value)} 
+            placeholder="e.g. Band width 2.2mm • Standard Sizes 10-18 (Custom on WhatsApp)"
+          />
+        </div>
+
+        <div className="input-group full-width">
+          <label>SEARCH TAGS (COMMA SEPARATED)</label>
+          <input type="text" placeholder="e.g. solitaire, diamond ring, 18k gold, engagement, bespoke, minimalist" value={newPdtTags} onChange={(e) => setNewPdtTags(e.target.value)} />
+        </div>
+
         <div style={{ display: 'flex', gap: '2rem', gridColumn: '1 / -1', margin: '0.5rem 0' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.05em', color: '#1a1a1a' }}>
             <input type="checkbox" checked={newPdtIsNewArrival} onChange={(e) => setNewPdtIsNewArrival(e.target.checked)} />
@@ -1876,64 +1903,25 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           </label>
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.05em', color: '#1a1a1a' }}>
             <input type="checkbox" checked={newPdtIsBestSeller} onChange={(e) => setNewPdtIsBestSeller(e.target.checked)} />
-            MARK AS BEST SELLER
+            MARK AS SIGNATURE CREATION / BEST SELLER
           </label>
         </div>
 
-        <div className="input-group">
-          <label>CATELOG CATEGORY</label>
-          <select value={newPdtCategory} onChange={(e) => setNewPdtCategory(e.target.value)}>
-            <option value="RINGS">RINGS</option>
-            <option value="EARRINGS">EARRINGS</option>
-            <option value="PENDANTS">PENDANTS</option>
-            <option value="BRACELETS">BRACELETS</option>
-          </select>
-        </div>
-
-        <div className="input-group">
-          <label>WEIGHT (e.g. 5.2g)</label>
-          <input 
-            type="text" 
-            value={newPdtWeight} 
-            onChange={(e) => setNewPdtWeight(e.target.value)} 
-            placeholder="e.g. 5.2g"
-          />
-        </div>
-
-        <div className="input-group">
-          <label>DIMENSIONS (e.g. Width: 4mm)</label>
-          <input 
-            type="text" 
-            value={newPdtDimensions} 
-            onChange={(e) => setNewPdtDimensions(e.target.value)} 
-            placeholder="e.g. 18mm diameter, 2mm band"
-          />
-        </div>
-
-        <div className="input-group">
-          <label>STONE DETAILS</label>
-          <input 
-            type="text" 
-            value={newPdtStoneDetails} 
-            onChange={(e) => setNewPdtStoneDetails(e.target.value)} 
-            placeholder="e.g. 1.2ct emerald-cut VVS1 diamond"
-          />
-        </div>
-
         <div className="input-group full-width">
-          <label>CARE INSTRUCTIONS</label>
+          <label>CARE & PRESERVATION INSTRUCTIONS</label>
           <textarea 
             value={newPdtCareInstructions} 
             onChange={(e) => setNewPdtCareInstructions(e.target.value)} 
-            placeholder="e.g. Clean with warm soapy water and a soft brush."
+            placeholder="e.g. Store in original suede box. Clean with lukewarm water and soft microfiber cloth. Avoid direct contact with perfumes or household chemicals."
             style={{ minHeight: '60px' }}
           />
         </div>
 
         <div className="input-group full-width">
-          <label>DESIGN NARRATIVE DESCRIPTION</label>
-          <textarea placeholder="Describe the structural and gothic parameters of this design..." value={newPdtDesc} onChange={(e) => setNewPdtDesc(e.target.value)} required />
+          <label>DESIGN NARRATIVE & STORY DESCRIPTION *</label>
+          <textarea placeholder="Describe the structural and architectural inspiration, gemstone craftsmanship, and styling notes..." value={newPdtDesc} onChange={(e) => setNewPdtDesc(e.target.value)} required />
         </div>
+
         <div className="input-group full-width file-upload">
           <label>ATTACH SCHEMATIC PHOTOS & VIDEOS (MAX 6)</label>
           <input 
@@ -1949,7 +1937,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
               setNewPdtFiles(prev => [...prev, ...files]);
             }} 
           />
-          <p className="help-text">Select up to 6 image or video files. The first file will be the primary product cover image.</p>
+          <p className="help-text">Select up to 6 high-resolution image or video files. The first file will be the primary catalog cover.</p>
           
           {newPdtFiles.length > 0 && (
             <div className="selected-files-preview-list" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '1rem', marginTop: '1.5rem' }}>
@@ -2080,68 +2068,32 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   <div className="order-expanded-details animate-fade">
                     <div className="items-header">ORDER PRODUCTS</div>
                     <div className="items-list">
-                      {order.order_items?.map((item) => {
-                        const userReview = productReviews.find(
-                          (r) => r.product_id === item.product_id && r.user_id === order.user_id
-                        );
-                        return (
-                          <div key={item.id} className="order-detail-item" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '1rem' }}>
-                            <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
-                              <img src={item.product?.image || '/diamond_ring_sketch.png'} alt={`${item.product?.name || 'Order Item'} - Gothic Architectural Jewelry Design purchased blueprint`} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
-                              <div className="item-details" style={{ flex: 1 }}>
-                                <h4>{item.product?.name}</h4>
-                                <p>{item.product?.specs || 'Bespoke parameters'}</p>
-                                <span>Quantity: {item.quantity} × ₹{parseFloat(item.price_at_purchase).toLocaleString('en-IN')}</span>
+                      {order.order_items?.map((item) => (
+                        <div key={item.id} className="order-detail-item" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '1rem' }}>
+                          <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
+                            <img src={item.product?.image || '/diamond_ring_sketch.png'} alt={`${item.product?.name || 'Order Item'} - Gothic Architectural Jewelry Design purchased blueprint`} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                            <div className="item-details" style={{ flex: 1 }}>
+                              <h4>{item.product?.name}</h4>
+                              <p>{item.product?.specs || 'Bespoke parameters'}</p>
+                              <span>Quantity: {item.quantity} × ₹{parseFloat(item.price_at_purchase).toLocaleString('en-IN')}</span>
+                            </div>
+                          </div>
+
+                          {/* COLLAPSED CUSTOM DETAILS FOR CUSTOM ORDERS */}
+                          {item.customizations && item.customizations.length > 0 && (
+                            <div className="item-customization-specs" style={{ width: '100%', boxSizing: 'border-box' }}>
+                              <span className="label"><i className="ph ph-wrench"></i> CUSTOM BLUEPRINT SPECIFICATIONS</span>
+                              <div className="specs-grid">
+                                <div><label>Foundation:</label> <span>{item.customizations[0].foundation}</span></div>
+                                <div><label>Geometry:</label> <span>{item.customizations[0].geometry}</span></div>
+                                <div><label>Metal:</label> <span>{item.customizations[0].primary_metal}</span></div>
+                                <div><label>Template:</label> <span>{item.customizations[0].template}</span></div>
+                                <div className="full-row"><label>Client narrative:</label> <p>"{item.customizations[0].narrative}"</p></div>
                               </div>
                             </div>
-                            
-                            {/* CUSTOMER'S REVIEW DISPLAY */}
-                            {userReview && (
-                              <div className="item-customer-review" style={{
-                                background: '#faf9f6',
-                                border: '1px dashed rgba(140, 98, 57, 0.3)',
-                                padding: '1.2rem',
-                                fontSize: '0.8rem',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: '0.4rem',
-                                width: '100%',
-                                boxSizing: 'border-box'
-                              }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                  <span style={{ fontWeight: '700', color: '#8c6239', letterSpacing: '0.05em', fontSize: '0.65rem' }}>
-                                    CUSTOMER ASSESSMENT REGISTERED
-                                  </span>
-                                  <div style={{ display: 'flex', gap: '0.1rem', color: '#8c6239' }}>
-                                    {[1, 2, 3, 4, 5].map((star) => (
-                                      <i 
-                                        key={star} 
-                                        className={`ph-star ${star <= userReview.rating ? 'ph-fill' : 'ph'}`} 
-                                        style={{ fontSize: '0.75rem' }}
-                                      ></i>
-                                    ))}
-                                  </div>
-                                </div>
-                                <p style={{ margin: 0, fontStyle: 'italic', color: '#444', lineHeight: '1.5' }}>"{userReview.comment || 'No comment provided.'}"</p>
-                              </div>
-                            )}
-
-                            {/* COLLAPSED CUSTOM DETAILS FOR CUSTOM ORDERS */}
-                            {item.customizations && item.customizations.length > 0 && (
-                              <div className="item-customization-specs" style={{ width: '100%', boxSizing: 'border-box' }}>
-                                <span className="label"><i className="ph ph-wrench"></i> CUSTOM BLUEPRINT SPECIFICATIONS</span>
-                                <div className="specs-grid">
-                                  <div><label>Foundation:</label> <span>{item.customizations[0].foundation}</span></div>
-                                  <div><label>Geometry:</label> <span>{item.customizations[0].geometry}</span></div>
-                                  <div><label>Metal:</label> <span>{item.customizations[0].primary_metal}</span></div>
-                                  <div><label>Template:</label> <span>{item.customizations[0].template}</span></div>
-                                  <div className="full-row"><label>Client narrative:</label> <p>"{item.customizations[0].narrative}"</p></div>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
+                          )}
+                        </div>
+                      ))}
                     </div>
                     
                     <div className="shipping-details">
@@ -2616,232 +2568,6 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     </div>
   );
 
-  // Admin Actions: Delete a review
-  const handleDeleteReview = async (reviewId, productName, reviewerName) => {
-    if (!await confirm(`Delete review by ${reviewerName} for "${productName}"? This cannot be undone.`)) return;
-    try {
-      const { error } = await supabase
-        .from('product_reviews')
-        .delete()
-        .eq('id', reviewId);
-      if (error) throw error;
-      setAllReviews(prev => prev.filter(r => r.id !== reviewId));
-    } catch (err) {
-      console.error('Delete review failed:', err.message);
-      alert('Failed to delete review: ' + err.message);
-    }
-  };
-
-  const handleApproveReview = async (reviewId) => {
-    try {
-      const { error } = await supabase
-        .from('product_reviews')
-        .update({ status: 'approved' })
-        .eq('id', reviewId);
-      if (error) throw error;
-      setAllReviews(prev => prev.map(r => r.id === reviewId ? { ...r, status: 'approved' } : r));
-      alert('Review approved successfully.');
-    } catch (err) {
-      console.error('Approve review failed:', err.message);
-      alert('Failed to approve review: ' + err.message);
-    }
-  };
-
-  const handleRejectReview = async (reviewId) => {
-    try {
-      const { error } = await supabase
-        .from('product_reviews')
-        .update({ status: 'rejected' })
-        .eq('id', reviewId);
-      if (error) throw error;
-      setAllReviews(prev => prev.map(r => r.id === reviewId ? { ...r, status: 'rejected' } : r));
-      alert('Review rejected successfully.');
-    } catch (err) {
-      console.error('Reject review failed:', err.message);
-      alert('Failed to reject review: ' + err.message);
-    }
-  };
-
-  const handleSaveReply = async (reviewId) => {
-    const replyText = reviewReplies[reviewId] || '';
-    try {
-      const { error } = await supabase
-        .from('product_reviews')
-        .update({ admin_reply: replyText.trim() })
-        .eq('id', reviewId);
-      if (error) throw error;
-      setAllReviews(prev => prev.map(r => r.id === reviewId ? { ...r, admin_reply: replyText.trim() } : r));
-      alert('Reply saved successfully.');
-    } catch (err) {
-      console.error('Save reply failed:', err.message);
-      alert('Failed to save reply: ' + err.message);
-    }
-  };
-
-  const renderAdminReviews = () => (
-    <div className="admin-list-view animate-fade">
-      <div style={{ marginBottom: '2rem' }}>
-        <h3>Customer Reviews Moderation</h3>
-        <p className="no-data" style={{ fontStyle: 'normal', color: '#666', marginTop: '0.5rem' }}>
-          {allReviews.length} total review{allReviews.length !== 1 ? 's' : ''} across all products. Only verified purchasers can submit reviews.
-        </p>
-      </div>
-
-      {allReviews.length === 0 ? (
-        <p className="no-data">No reviews submitted yet.</p>
-      ) : (
-        <div className="data-table-wrapper">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Product & Customer</th>
-                <th>Rating & Date</th>
-                <th>Comment & Photo</th>
-                <th style={{ textAlign: 'center' }}>Status</th>
-                <th>Atelier Reply</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {allReviews.map((rev) => (
-                <tr key={rev.id}>
-                  <td>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                        <div style={{ width: '40px', height: '40px', overflow: 'hidden', background: '#faf9f6', border: '1px solid rgba(0,0,0,0.05)', flexShrink: 0 }}>
-                          <img src={rev.products?.image || '/diamond_ring_sketch.png'} alt={rev.products?.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <span style={{ fontSize: '0.8rem', fontWeight: '600' }}>{rev.products?.name || 'Unknown Product'}</span>
-                          <span style={{ fontSize: '0.6rem', color: '#999' }}>ID: {rev.product_id?.substring(0,8)}...</span>
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        {rev.profiles?.avatar_url ? (
-                          <img src={rev.profiles.avatar_url} alt="" style={{ width: '20px', height: '20px', borderRadius: '50%', objectFit: 'cover' }} />
-                        ) : (
-                          <div style={{ width: '20px', height: '20px', borderRadius: '50%', background: '#faf9f6', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(0,0,0,0.08)', color: '#8c6239', fontWeight: '700', fontSize: '0.55rem' }}>
-                            {(rev.profiles?.name || 'V').substring(0, 1).toUpperCase()}
-                          </div>
-                        )}
-                        <span style={{ fontSize: '0.75rem', color: '#555' }}>{rev.profiles?.name || 'Verified Customer'}</span>
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                      <div style={{ display: 'flex', gap: '0.1rem', color: '#8c6239' }}>
-                        {[1,2,3,4,5].map(star => (
-                          <i key={star} className={`ph-star ${star <= rev.rating ? 'ph-fill' : 'ph'}`} style={{ fontSize: '0.75rem' }}></i>
-                        ))}
-                      </div>
-                      <span style={{ fontSize: '0.7rem', color: '#8c6239', fontWeight: '700' }}>{rev.rating} / 5</span>
-                      <span style={{ fontSize: '0.65rem', color: '#888' }}>{new Date(rev.created_at).toLocaleDateString()}</span>
-                    </div>
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxWidth: '280px' }}>
-                      <p style={{ fontSize: '0.78rem', color: '#444', margin: 0, lineHeight: '1.5', fontStyle: 'italic' }}>
-                        "{rev.comment || 'No comment provided.'}"
-                      </p>
-                      {rev.photo_url && (
-                        <div style={{ width: '60px', height: '60px', border: '1px solid rgba(0,0,0,0.08)', overflow: 'hidden', cursor: 'pointer' }} onClick={() => window.open(rev.photo_url, '_blank')}>
-                          <img src={rev.photo_url} alt="Review attachment" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                        </div>
-                      )}
-                    </div>
-                  </td>
-                  <td style={{ textAlign: 'center' }}>
-                    <span 
-                      style={{
-                        display: 'inline-block',
-                        fontSize: '0.55rem',
-                        fontWeight: '700',
-                        letterSpacing: '0.08em',
-                        padding: '0.25rem 0.6rem',
-                        textTransform: 'uppercase',
-                        borderRadius: '2px',
-                        backgroundColor: rev.status === 'approved' ? 'rgba(76,175,80,0.1)' : rev.status === 'rejected' ? 'rgba(244,67,54,0.1)' : 'rgba(255,193,7,0.1)',
-                        color: rev.status === 'approved' ? '#4caf50' : rev.status === 'rejected' ? '#f44336' : '#ffc107',
-                        border: `1px solid ${rev.status === 'approved' ? '#4caf50' : rev.status === 'rejected' ? '#f44336' : '#ffc107'}`
-                      }}
-                    >
-                      {rev.status || 'PENDING'}
-                    </span>
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', minWidth: '200px' }}>
-                      <textarea
-                        value={reviewReplies[rev.id] ?? ''}
-                        onChange={(e) => setReviewReplies(prev => ({ ...prev, [rev.id]: e.target.value }))}
-                        placeholder="Type official atelier response..."
-                        rows={2}
-                        style={{
-                          width: '100%',
-                          padding: '0.4rem',
-                          fontSize: '0.75rem',
-                          fontFamily: 'var(--font-sans)',
-                          border: '1px solid rgba(0,0,0,0.12)',
-                          outline: 'none',
-                          resize: 'vertical'
-                        }}
-                      />
-                      <button
-                        onClick={() => handleSaveReply(rev.id)}
-                        style={{
-                          alignSelf: 'flex-start',
-                          fontSize: '0.55rem',
-                          fontWeight: '700',
-                          letterSpacing: '0.08em',
-                          background: 'none',
-                          border: '1px solid var(--accent-color)',
-                          color: 'var(--accent-color)',
-                          padding: '0.25rem 0.6rem',
-                          cursor: 'pointer',
-                          transition: 'all 0.3s'
-                        }}
-                        onMouseEnter={(e) => { e.target.style.backgroundColor = 'rgba(140, 98, 57, 0.05)'; }}
-                        onMouseLeave={(e) => { e.target.style.backgroundColor = 'transparent'; }}
-                      >
-                        SAVE REPLY
-                      </button>
-                    </div>
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                      {rev.status !== 'approved' && (
-                        <button
-                          style={{ background: 'rgba(76,175,80,0.08)', color: '#4caf50', border: '1px solid #4caf50', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.05em', padding: '0.35rem 0.7rem', cursor: 'pointer' }}
-                          onClick={() => handleApproveReview(rev.id)}
-                        >
-                          APPROVE
-                        </button>
-                      )}
-                      {rev.status !== 'rejected' && (
-                        <button
-                          style={{ background: 'rgba(244,67,54,0.08)', color: '#f44336', border: '1px solid #f44336', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.05em', padding: '0.35rem 0.7rem', cursor: 'pointer' }}
-                          onClick={() => handleRejectReview(rev.id)}
-                        >
-                          REJECT
-                        </button>
-                      )}
-                      <button
-                        className="cancel"
-                        style={{ background: 'rgba(0,0,0,0.02)', color: '#666', border: '1px solid rgba(0,0,0,0.1)', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.05em', padding: '0.35rem 0.7rem', cursor: 'pointer' }}
-                        onClick={() => handleDeleteReview(rev.id, rev.products?.name, rev.profiles?.name)}
-                      >
-                        DELETE
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
 
   const renderAdminProducts = () => (
 
@@ -3369,280 +3095,59 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             )}
           </section>
 
-          {/* ORDER HISTORY SCREEN WITH REPORT ISSUE */}
-          <section className="dossier-section">
+          {/* DIRECT WHATSAPP CONCIERGE & ORDER STATUS */}
+          <section className="dossier-section animate-fade">
             <div className="section-header">
-              <h2 className="section-title">Order History & Archives</h2>
+              <h2 className="section-title">Direct Order & Concierge Service</h2>
             </div>
-            {orders.length === 0 ? (
-              <p className="no-orders-msg">No structural archives under this account.</p>
-            ) : (
-              <div className="orders-history-list">
-                {orders.map(order => (
-                  <div key={order.id} className="client-order-card">
-                    <div className="order-header-row">
-                      <div>
-                        <span className="order-hash">ORD-{order.id.substring(0,8).toUpperCase()}</span>
-                        <span className="order-date">{new Date(order.created_at).toLocaleDateString()}</span>
-                        {order.gift_wrap && (
-                          <span style={{ marginLeft: '1rem', background: 'rgba(140, 98, 57, 0.1)', color: '#8c6239', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.08em', padding: '0.25rem 0.6rem', textTransform: 'uppercase', border: '1px solid rgba(140, 98, 57, 0.3)', borderRadius: '2px' }}>
-                            🎁 GIFT WRAP
-                          </span>
-                        )}
-                      </div>
-                      <div>
-                        <span className="amount-payed">₹{parseFloat(order.total_amount).toLocaleString('en-IN')}</span>
-                        <span className={`status-pill ${order.status}`}>{order.status}</span>
-                      </div>
-                    </div>
-
-                    {/* ORDER TRACKING STEPPER */}
-                    {order.status === 'cancelled' ? (
-                      <div style={{ margin: '1rem 0', padding: '1.2rem', background: 'rgba(217, 83, 79, 0.03)', border: '1px solid rgba(217, 83, 79, 0.15)', borderRadius: '2px', color: '#d9534f', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                        <i className="ph ph-x-circle" style={{ fontSize: '1.25rem' }}></i>
-                        <span style={{ fontWeight: '500', letterSpacing: '0.02em' }}>This order has been cancelled. If this was done in error or you require refund details, please contact Support.</span>
-                      </div>
-                    ) : (
-                      <div className="order-tracking-stepper" style={{ margin: '2rem 0', padding: '1rem 0', borderBottom: '1px solid rgba(0,0,0,0.03)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', position: 'relative' }}>
-                          {/* Connecting Line */}
-                          <div style={{
-                            position: 'absolute',
-                            top: '18px',
-                            left: '12.5%',
-                            right: '12.5%',
-                            height: '3px',
-                            backgroundColor: '#f5f0eb',
-                            zIndex: 1,
-                            transform: 'translateY(-50%)',
-                            borderRadius: '1.5px'
-                          }} />
-                          
-                          {/* Active Progress Line */}
-                          {(() => {
-                            const statuses = ['placed', 'confirmed', 'shipped', 'delivered'];
-                            const currentIndex = statuses.indexOf(order.status);
-                            let widthPercent = 0;
-                            if (currentIndex > 0) {
-                              widthPercent = (currentIndex / (statuses.length - 1)) * 75;
-                            }
-                            return (
-                              <div style={{
-                                position: 'absolute',
-                                top: '18px',
-                                left: '12.5%',
-                                width: `${widthPercent}%`,
-                                height: '3px',
-                                backgroundColor: '#8c6239',
-                                zIndex: 1,
-                                transform: 'translateY(-50%)',
-                                transition: 'width 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
-                                borderRadius: '1.5px'
-                              }} />
-                            );
-                          })()}
-
-                          {/* Steps */}
-                          {['placed', 'confirmed', 'shipped', 'delivered'].map((step, idx) => {
-                            const statuses = ['placed', 'confirmed', 'shipped', 'delivered'];
-                            const currentIndex = statuses.indexOf(order.status);
-                            const isCompleted = idx <= currentIndex;
-                            const isActive = idx === currentIndex;
-                            
-                            return (
-                              <div key={step} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 2, width: '25%' }}>
-                                {/* Fixed-height circle wrapper to align vertical centers */}
-                                <div style={{
-                                  height: '36px',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  width: '100%'
-                                }}>
-                                  {isActive ? (
-                                    /* Active double-ring */
-                                    <div style={{
-                                      width: '24px',
-                                      height: '24px',
-                                      borderRadius: '50%',
-                                      border: '2.5px solid #8c6239',
-                                      backgroundColor: '#fff',
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      boxShadow: '0 0 0 6px rgba(140, 98, 57, 0.12)',
-                                      transition: 'all 0.3s ease'
-                                    }}>
-                                      <div style={{
-                                        width: '10px',
-                                        height: '10px',
-                                        borderRadius: '50%',
-                                        backgroundColor: '#8c6239'
-                                      }}></div>
-                                    </div>
-                                  ) : isCompleted && idx < currentIndex ? (
-                                    /* Completed circle with check */
-                                    <div style={{
-                                      width: '20px',
-                                      height: '20px',
-                                      borderRadius: '50%',
-                                      backgroundColor: '#8c6239',
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      transition: 'all 0.3s ease'
-                                    }}>
-                                      <i className="ph ph-check" style={{ fontSize: '10px', color: '#fff', fontWeight: 'bold' }}></i>
-                                    </div>
-                                  ) : (
-                                    /* Inactive dot */
-                                    <div style={{
-                                      width: '12px',
-                                      height: '12px',
-                                      borderRadius: '50%',
-                                      border: '2px solid #dcd1c4',
-                                      backgroundColor: '#fff',
-                                      transition: 'all 0.3s ease'
-                                    }}></div>
-                                  )}
-                                </div>
-                                <span style={{
-                                  marginTop: '0.6rem',
-                                  fontSize: '0.62rem',
-                                  fontWeight: isActive ? '700' : '500',
-                                  letterSpacing: '0.12em',
-                                  textTransform: 'uppercase',
-                                  color: isActive ? '#8c6239' : (isCompleted ? '#5c5246' : '#c3b7ab'),
-                                  textAlign: 'center',
-                                  transition: 'color 0.3s ease'
-                                }}>
-                                  {step}
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* ACTIVE SHIPPING TRACKING */}
-                    {order.tracking_number && order.status !== 'cancelled' && (
-                      <div style={{ 
-                        margin: '1rem 0 1.5rem 0', 
-                        padding: '1rem 1.2rem', 
-                        background: '#faf9f6', 
-                        border: '1px solid rgba(140, 98, 57, 0.15)', 
-                        borderRadius: '2px', 
-                        fontSize: '0.75rem', 
-                        display: 'flex', 
-                        justifyContent: 'space-between', 
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: '1rem'
-                      }}>
-                        <div>
-                          <span style={{ color: '#8c6239', fontWeight: '700', letterSpacing: '0.08em', display: 'block', fontSize: '0.55rem', textTransform: 'uppercase', marginBottom: '0.2rem' }}>
-                            SEQUEL ARMORED TRANSIT DOCKET
-                          </span>
-                          <span style={{ fontFamily: 'monospace', color: '#1a1a1a', fontSize: '0.8rem', fontWeight: '700' }}>
-                            {order.tracking_number}
-                          </span>
-                        </div>
-                        <a 
-                          href={order.tracking_number?.startsWith('PAY-') ? '#' : `https://sequelglobal.com/track-shipment?docket=${order.tracking_number}`} 
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          onClick={(e) => {
-                            if (order.tracking_number?.startsWith('PAY-')) {
-                              e.preventDefault();
-                              alert('This order is registered under payment receipt: ' + order.tracking_number + '. Sequel dispatch docket will be assigned by workshop prior to courier departure.');
-                            }
-                          }}
-                          style={{
-                            backgroundColor: '#8c6239',
-                            color: '#fff',
-                            textDecoration: 'none',
-                            padding: '0.4rem 1rem',
-                            fontSize: '0.6rem',
-                            fontWeight: '700',
-                            letterSpacing: '0.08em',
-                            textTransform: 'uppercase',
-                            borderRadius: '2px',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.3rem',
-                            border: '1px solid #8c6239'
-                          }}
-                        >
-                          <i className="ph ph-shield-check"></i> Track Sequel Transit
-                        </a>
-                      </div>
-                    )}
-                    
-                    <div className="order-products-listing">
-                      {order.order_items?.map(item => (
-                        <div key={item.id} className="order-product-row">
-                          <img src={item.product?.image || '/diamond_ring_sketch.png'} alt={`${item.product?.name || 'Order Item'} - Gothic Architectural Jewelry Design purchased blueprint`} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
-                          <div className="pdt-specs-col">
-                            <h4>{item.product?.name}</h4>
-                            <p>{item.product?.specs || 'Bespoke Blueprint'}</p>
-                            <span>Quantity: {item.quantity}</span>
-                          </div>
-                          
-                          {/* REPORT ISSUE BUTTON */}
-                          {order.status === 'delivered' && (
-                            <button className="btn-report-issue" onClick={() => openReportModal(item)}>
-                              <i className="ph ph-warning-circle"></i> REPORT ISSUE
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-
-                    {order.gift_wrap && (
-                      <div className="gift-message-display" style={{ background: '#faf9f6', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '1rem', marginTop: '1rem', fontSize: '0.75rem', textAlign: 'left' }}>
-                        <strong style={{ color: '#8c6239', display: 'block', marginBottom: '0.25rem' }}>🎁 GIFT MESSAGE:</strong>
-                        <p style={{ margin: 0, fontStyle: 'italic', color: '#444' }}>"{order.gift_message || 'No message provided.'}"</p>
-                      </div>
-                    )}
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.7rem', color: '#888', marginTop: '0.8rem', background: '#faf9f6', padding: '0.6rem 1rem', border: '1px solid rgba(0,0,0,0.02)', flexWrap: 'wrap', gap: '0.5rem' }}>
-                      <div style={{ display: 'flex', gap: '1.5rem' }}>
-                        {order.shipping_cost > 0 && <span>Shipping Cost: ₹{parseFloat(order.shipping_cost).toLocaleString('en-IN')}</span>}
-                        {order.gst_amount > 0 && <span>GST Component: ₹{parseFloat(order.gst_amount).toLocaleString('en-IN')}</span>}
-                      </div>
-                    </div>
-
-                    {/* ORDER ACTIONS */}
-                    <div className="order-actions-row" style={{ display: 'flex', gap: '1.5rem', marginTop: '1.5rem', borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '1.5rem', flexWrap: 'wrap' }}>
-                      <button 
-                        onClick={() => handleDownloadReceipt(order)} 
-                        style={{ background: 'none', border: 'none', color: '#8c6239', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', padding: '0' }}
-                      >
-                        <i className="ph ph-download-simple"></i> DOWNLOAD RECEIPT (PDF)
-                      </button>
-                      
-                      {order.status !== 'shipped' && order.status !== 'delivered' && order.status !== 'cancelled' && (
-                        <>
-                          <button 
-                            onClick={() => handleUpdateOrderAddress(order.id, order.shipping_address)} 
-                            style={{ background: 'none', border: 'none', color: '#8c6239', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', padding: '0' }}
-                          >
-                            <i className="ph ph-note-pencil"></i> EDIT SHIPPING DESTINATION
-                          </button>
-                          <button 
-                            onClick={() => handleCancelOrder(order.id)} 
-                            style={{ background: 'none', border: 'none', color: '#d9534f', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', padding: '0' }}
-                          >
-                            <i className="ph ph-x-circle"></i> CANCEL ORDER
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ))}
+            <div style={{
+              background: '#ffffff',
+              border: '1px solid rgba(140, 98, 57, 0.15)',
+              padding: '2.5rem',
+              marginBottom: '3rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1.25rem'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+                <span style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.15em', color: '#8c6239', textTransform: 'uppercase' }}>
+                  1-ON-1 ATELIER DIRECT LINE
+                </span>
               </div>
-            )}
+              <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.6rem', margin: 0, fontWeight: '400', color: '#1a1a1a' }}>
+                Personalized Orders & Concierge Dispatch
+              </h3>
+              <p style={{ margin: 0, fontSize: '0.85rem', color: '#555', lineHeight: '1.7', maxWidth: '700px' }}>
+                At Roseann Atelier, every piece is crafted with architectural precision. All orders, price consultations, sizing guidance, and courier tracking are coordinated directly with our founder over WhatsApp to ensure an intimate, bespoke experience.
+              </p>
+              <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>
+                <a 
+                  href="https://wa.me/919947337800?text=Hello%20Roseann%20Atelier%2C%20I%20would%20like%20to%20inquire%20about%20my%20order%20status." 
+                  target="_blank" 
+                  rel="noreferrer"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.6rem',
+                    background: '#1a1a1a',
+                    color: '#ffffff',
+                    padding: '0.9rem 1.8rem',
+                    fontSize: '0.75rem',
+                    fontWeight: '700',
+                    letterSpacing: '0.12em',
+                    textDecoration: 'none',
+                    borderRadius: '2px',
+                    textTransform: 'uppercase',
+                    transition: 'all 0.3s'
+                  }}
+                  onMouseEnter={(e) => e.target.style.backgroundColor = '#8c6239'}
+                  onMouseLeave={(e) => e.target.style.backgroundColor = '#1a1a1a'}
+                >
+                  <i className="ph ph-whatsapp-logo" style={{ fontSize: '1.2rem' }}></i>
+                  INQUIRE ON WHATSAPP (+91 99473 37800)
+                </a>
+              </div>
+            </div>
           </section>
 
           {/* CUSTOM ORDERS */}
@@ -3877,7 +3382,6 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           {activeTab === 'custom_orders' && renderAdminCustomOrders()}
           {activeTab === 'issues' && renderAdminIssues()}
           {activeTab === 'broadcast' && renderAdminBroadcast()}
-          {activeTab === 'reviews' && renderAdminReviews()}
           {activeTab === 'pricing' && renderAdminPricing()}
         </main>
 
@@ -3974,17 +3478,23 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   type="text" 
                   value={editPdtSpecs} 
                   onChange={(e) => setEditPdtSpecs(e.target.value)} 
+                  placeholder="e.g. 18K GOLD • BIS 750 • 1.2CT VVS1 DIAMOND"
                 />
               </div>
               <div className="input-group">
-                <label>DESIGN MATERIAL</label>
+                <label>METAL PURITY & ALLOY</label>
                 <select value={editPdtMaterial} onChange={(e) => setEditPdtMaterial(e.target.value)}>
-                  <option value="">Select Material</option>
-                  <option value="Gold">Gold</option>
-                  <option value="Silver">Silver</option>
-                  <option value="Platinum">Platinum</option>
-                  <option value="Rose Gold">Rose Gold</option>
-                  <option value="Other">Other</option>
+                  <option value="">Select Metal Purity</option>
+                  <option value="18K Yellow Gold">18K Yellow Gold</option>
+                  <option value="18K Rose Gold">18K Rose Gold</option>
+                  <option value="18K White Gold">18K White Gold</option>
+                  <option value="14K Yellow Gold">14K Yellow Gold</option>
+                  <option value="14K Rose Gold">14K Rose Gold</option>
+                  <option value="14K White Gold">14K White Gold</option>
+                  <option value="22K Yellow Gold">22K Yellow Gold</option>
+                  <option value="950 Platinum">950 Platinum</option>
+                  <option value="925 Sterling Silver">925 Sterling Silver</option>
+                  <option value="Custom Alloy / Other">Custom Alloy / Other</option>
                 </select>
               </div>
               <div className="input-group">
@@ -4003,11 +3513,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                 </label>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.05em', color: '#1a1a1a' }}>
                   <input type="checkbox" checked={editPdtIsBestSeller} onChange={(e) => setEditPdtIsBestSeller(e.target.checked)} />
-                  MARK AS BEST SELLER
+                  MARK AS SIGNATURE CREATION / BEST SELLER
                 </label>
               </div>
-
-
 
               <div className="input-group">
                 <label>CATALOG CATEGORY</label>
@@ -4016,21 +3524,24 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   <option value="EARRINGS">EARRINGS</option>
                   <option value="PENDANTS">PENDANTS</option>
                   <option value="BRACELETS">BRACELETS</option>
+                  <option value="NECKLACES">NECKLACES</option>
+                  <option value="SOLITAIRES">SOLITAIRES</option>
+                  <option value="BESPOKE ARCHIVE">BESPOKE ARCHIVE</option>
                 </select>
               </div>
 
               <div className="input-group">
-                <label>WEIGHT (e.g. 5.2g)</label>
+                <label>GROSS & NET METAL WEIGHT</label>
                 <input 
                   type="text" 
                   value={editPdtWeight} 
                   onChange={(e) => setEditPdtWeight(e.target.value)} 
-                  placeholder="e.g. 5.2g"
+                  placeholder="e.g. Gross: 4.85g / Net Gold: 4.30g"
                 />
               </div>
 
               <div className="input-group">
-                <label>DIMENSIONS (e.g. Width: 4mm)</label>
+                <label>DIMENSIONS & SIZING PARAMETERS</label>
                 <input 
                   type="text" 
                   value={editPdtDimensions} 
