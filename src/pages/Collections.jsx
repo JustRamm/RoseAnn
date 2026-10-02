@@ -49,22 +49,10 @@ const Collections = ({ profile }) => {
     }
   };
 
-  const [prevFilterState, setPrevFilterState] = useState({
-    activeCategory,
-    materialFilter,
-    priceFilter,
-    sortBy
-  });
-
-  if (
-    activeCategory !== prevFilterState.activeCategory ||
-    materialFilter !== prevFilterState.materialFilter ||
-    priceFilter !== prevFilterState.priceFilter ||
-    sortBy !== prevFilterState.sortBy
-  ) {
-    setPrevFilterState({ activeCategory, materialFilter, priceFilter, sortBy });
+  // Reset page to 1 whenever any filter changes
+  useEffect(() => {
     setCurrentPage(1);
-  }
+  }, [activeCategory, materialFilter, priceFilter, sortBy]);
 
   useEffect(() => {
     setTimeout(() => {

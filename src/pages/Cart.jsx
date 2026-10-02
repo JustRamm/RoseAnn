@@ -117,15 +117,9 @@ const Cart = ({ profile }) => {
         throw wishlistErr;
       }
 
-      // 2. Remove from cart
-      const { error: cartErr } = await supabase
-        .from('cart_items')
-        .delete()
-        .eq('id', item.id);
-
-      if (cartErr) throw cartErr;
-
-      setCartItems(prev => prev.filter(i => i.id !== item.id));
+      // 2. Remove from local cart
+      const remaining = removeFromLocalCart(item.id);
+      setCartItems(remaining);
       window.dispatchEvent(new Event('cart-updated'));
       window.dispatchEvent(new Event('wishlist-updated'));
       playNotificationSound();
@@ -234,13 +228,8 @@ const Cart = ({ profile }) => {
               }
             }
 
-            // 3. Clear Cart
-            const { error: clearError } = await supabase
-              .from('cart_items')
-              .delete()
-              .eq('user_id', session.user.id);
-
-            if (clearError) throw clearError;
+            // 3. Clear local cart
+            clearLocalCart();
             window.dispatchEvent(new Event('cart-updated'));
 
             // 4. Success notifications

@@ -19,13 +19,15 @@ const Search = ({ profile }) => {
   const [query, setQuery] = useState(getQueryParam());
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState([]);
-  const [ratings, setRatings] = useState({});
   const [recommendations, setRecommendations] = useState([]);
 
-  if (location.search !== prevSearch) {
-    setPrevSearch(location.search);
-    setQuery(getQueryParam());
-  }
+  // Sync query state when URL changes (e.g. navigating to a new search)
+  useEffect(() => {
+    if (location.search !== prevSearch) {
+      setPrevSearch(location.search);
+      setQuery(getQueryParam());
+    }
+  }, [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
 
