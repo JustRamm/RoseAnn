@@ -245,9 +245,6 @@ const ProductDetail = ({ profile }) => {
       schemaScript.type = 'application/ld+json';
       document.head.appendChild(schemaScript);
     }
-    const avgRating = reviews.length > 0
-      ? (reviews.reduce((a, r) => a + r.rating, 0) / reviews.length).toFixed(1)
-      : null;
 
     const productSchema = {
       "@context": "https://schema.org/",
