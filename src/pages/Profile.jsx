@@ -1199,6 +1199,67 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     }
   };
 
+  // Helper: Extract complete metadata regardless of whether stored in direct columns or legacy customization narrative JSON
+  const getBookingMeta = (booking) => {
+    if (!booking) return {};
+    let parsedMeta = {};
+    if (booking.customization?.narrative) {
+      try {
+        if (typeof booking.customization.narrative === 'string' && booking.customization.narrative.trim().startsWith('{')) {
+          parsedMeta = JSON.parse(booking.customization.narrative);
+        } else if (typeof booking.customization.narrative === 'object') {
+          parsedMeta = booking.customization.narrative;
+        } else {
+          parsedMeta = { product_details: booking.customization.narrative };
+        }
+      } catch (e) {
+        parsedMeta = { product_details: booking.customization.narrative };
+      }
+    }
+
+    const customerName = booking.customer_name || parsedMeta.customer_name || booking.profile?.name || '';
+    const customerEmail = booking.customer_email || parsedMeta.customer_email || booking.profile?.email || '';
+    const customerPhone = booking.customer_phone || parsedMeta.customer_phone || booking.profile?.phone || '';
+    const receivingDate = booking.receiving_date || parsedMeta.receiving_date || '';
+    const desiredDeliveryDate = booking.desired_delivery_date || parsedMeta.desired_delivery_date || booking.postponed_date || '';
+    const productDetails = booking.product_details || parsedMeta.product_details || '';
+    const internalNotes = booking.internal_notes || parsedMeta.internal_notes || '';
+    const productionStatus = booking.production_status || parsedMeta.production_status || booking.status || 'pending';
+    
+    let quotedPrice = null;
+    if (booking.quoted_price !== undefined && booking.quoted_price !== null && booking.quoted_price !== '') {
+      quotedPrice = booking.quoted_price;
+    } else if (parsedMeta.quoted_price !== undefined && parsedMeta.quoted_price !== null && parsedMeta.quoted_price !== '') {
+      quotedPrice = parsedMeta.quoted_price;
+    } else if (booking.customization?.calculated_price) {
+      quotedPrice = booking.customization.calculated_price;
+    }
+
+    let prodImages = [];
+    if (Array.isArray(booking.production_images) && booking.production_images.length > 0) {
+      prodImages = booking.production_images;
+    } else if (Array.isArray(parsedMeta.production_images) && parsedMeta.production_images.length > 0) {
+      prodImages = parsedMeta.production_images;
+    } else if (Array.isArray(booking.customization?.reference_images) && booking.customization.reference_images.length > 0) {
+      prodImages = booking.customization.reference_images;
+    } else if (booking.customization?.reference_image) {
+      prodImages = [booking.customization.reference_image];
+    }
+
+    return {
+      customer_name: customerName,
+      customer_email: customerEmail,
+      customer_phone: customerPhone,
+      receiving_date: receivingDate,
+      desired_delivery_date: desiredDeliveryDate,
+      product_details: productDetails,
+      internal_notes: internalNotes,
+      production_status: productionStatus,
+      quoted_price: quotedPrice,
+      production_images: prodImages
+    };
+  };
+
   // Admin Actions: Open the Order Management modal for a custom order
   const openOrderManagement = (booking) => {
     const meta = getBookingMeta(booking);
@@ -1302,6 +1363,13 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             ...b, 
             status: newStatus,
             postponed_date: mgmtDeliveryDate || null,
+            desired_delivery_date: mgmtDeliveryDate || null,
+            receiving_date: mgmtReceivingDate || null,
+            product_details: mgmtProductDetails || null,
+            internal_notes: mgmtInternalNotes || null,
+            production_status: mgmtProductionStatus || 'pending',
+            production_images: uploadedUrls,
+            quoted_price: mgmtQuotedPrice ? parseFloat(mgmtQuotedPrice) : null,
             customization: {
               ...(b.customization || {}),
               narrative: JSON.stringify(updatedMeta),
@@ -2975,27 +3043,32 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const renderAdminOrderManagement = () => {
     // Filter & Search logic
     const filteredBookings = bookings.filter((b) => {
+      const meta = getBookingMeta(b);
       const q = orderMgmtSearch.trim().toLowerCase();
       const matchesSearch = !q || (
         (b.id && b.id.toLowerCase().includes(q)) ||
-        (b.profile?.name && b.profile.name.toLowerCase().includes(q)) ||
-        (b.profile?.email && b.profile.email.toLowerCase().includes(q)) ||
-        (b.product_details && b.product_details.toLowerCase().includes(q)) ||
+        (meta.customer_name && meta.customer_name.toLowerCase().includes(q)) ||
+        (meta.customer_email && meta.customer_email.toLowerCase().includes(q)) ||
+        (meta.product_details && meta.product_details.toLowerCase().includes(q)) ||
         (b.customization?.jewelry_type && b.customization.jewelry_type.toLowerCase().includes(q)) ||
         (b.customization?.foundation && b.customization.foundation.toLowerCase().includes(q))
       );
 
+      const ps = meta.production_status || 'pending';
       const matchesStatus = orderMgmtFilterStatus === 'all' || 
-        (orderMgmtFilterStatus === 'pending' && (!b.production_status || b.production_status === 'pending')) ||
-        (b.production_status === orderMgmtFilterStatus);
+        (orderMgmtFilterStatus === 'pending' && (!ps || ps === 'pending')) ||
+        (ps === orderMgmtFilterStatus);
 
       return matchesSearch && matchesStatus;
     });
 
-    const countInProd = bookings.filter(b => b.production_status === 'in_production').length;
-    const countReady = bookings.filter(b => b.production_status === 'ready').length;
-    const countDelivered = bookings.filter(b => b.production_status === 'delivered').length;
-    const countPending = bookings.filter(b => !b.production_status || b.production_status === 'pending').length;
+    const countInProd = bookings.filter(b => getBookingMeta(b).production_status === 'in_production').length;
+    const countReady = bookings.filter(b => getBookingMeta(b).production_status === 'ready').length;
+    const countDelivered = bookings.filter(b => getBookingMeta(b).production_status === 'delivered').length;
+    const countPending = bookings.filter(b => {
+      const s = getBookingMeta(b).production_status;
+      return !s || s === 'pending';
+    }).length;
 
     return (
       <div className="admin-list-view animate-fade">
@@ -3143,7 +3216,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             {filteredBookings.map((booking) => {
-              const ps = booking.production_status || booking.status || 'pending';
+              const meta = getBookingMeta(booking);
+              const ps = meta.production_status || 'pending';
               const statusStyles = {
                 pending: { bg: '#faf6f0', text: '#8c6239', border: '1px solid rgba(140,98,57,0.35)', leftBar: '#8c6239' },
                 in_production: { bg: '#1a1a1a', text: '#c5a059', border: '1px solid rgba(197,160,89,0.4)', leftBar: '#c5a059' },
@@ -3180,9 +3254,13 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                         </span>
                       </div>
                       <div style={{ fontSize: '1.15rem', fontWeight: '700', color: '#1a1a1a', marginTop: '0.3rem' }}>
-                        {booking.profile?.name || 'Client'}{' '}
-                        <span style={{ fontWeight: '400', color: '#666', fontSize: '0.85rem' }}>— {booking.profile?.email}</span>
-                        {booking.profile?.phone && <span style={{ fontWeight: '400', color: '#888', fontSize: '0.8rem' }}> ({booking.profile.phone})</span>}
+                        {meta.customer_name || booking.profile?.name || 'Valued Client'}{' '}
+                        {(meta.customer_email || booking.profile?.email) && (
+                          <span style={{ fontWeight: '400', color: '#666', fontSize: '0.85rem' }}>— {meta.customer_email || booking.profile?.email}</span>
+                        )}
+                        {(meta.customer_phone || booking.profile?.phone) && (
+                          <span style={{ fontWeight: '400', color: '#888', fontSize: '0.8rem' }}> ({meta.customer_phone || booking.profile?.phone})</span>
+                        )}
                       </div>
                       <div style={{ marginTop: '0.4rem', fontSize: '0.82rem', color: '#444' }}>
                         {booking.customization ? (
@@ -3219,9 +3297,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                         <i className="ph ph-circle-fill" style={{ fontSize: '0.45rem' }}></i>
                         {ps.replace('_', ' ')}
                       </span>
-                      {booking.quoted_price ? (
+                      {meta.quoted_price ? (
                         <span style={{ fontSize: '1.05rem', fontWeight: '700', color: '#8c6239' }}>
-                          ₹{Number(booking.quoted_price).toLocaleString('en-IN')}
+                          ₹{Number(meta.quoted_price).toLocaleString('en-IN')}
                         </span>
                       ) : (
                         <span style={{ fontSize: '0.75rem', color: '#999', fontStyle: 'italic' }}>Quote Pending</span>
@@ -3236,8 +3314,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                       <span style={{ fontWeight: '800', color: '#8c6239', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.62rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                         <i className="ph ph-factory" style={{ fontSize: '0.85rem' }}></i> Roseann Receives From Manufacturer By:
                       </span>
-                      <div style={{ fontSize: '0.9rem', color: booking.receiving_date ? '#8c6239' : '#999', fontWeight: booking.receiving_date ? '700' : '400', marginTop: '0.2rem' }}>
-                        {booking.receiving_date ? new Date(booking.receiving_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not set yet'}
+                      <div style={{ fontSize: '0.9rem', color: meta.receiving_date ? '#8c6239' : '#999', fontWeight: meta.receiving_date ? '700' : '400', marginTop: '0.2rem' }}>
+                        {meta.receiving_date ? new Date(meta.receiving_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not set yet'}
                       </div>
                     </div>
 
@@ -3246,8 +3324,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                       <span style={{ fontWeight: '800', color: '#1a1a1a', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.62rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
                         <i className="ph ph-truck" style={{ fontSize: '0.85rem' }}></i> Desired Delivery Date To Client:
                       </span>
-                      <div style={{ fontSize: '0.9rem', color: booking.desired_delivery_date ? '#1a1a1a' : '#999', fontWeight: booking.desired_delivery_date ? '700' : '400', marginTop: '0.2rem' }}>
-                        {booking.desired_delivery_date ? new Date(booking.desired_delivery_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not set yet'}
+                      <div style={{ fontSize: '0.9rem', color: meta.desired_delivery_date ? '#1a1a1a' : '#999', fontWeight: meta.desired_delivery_date ? '700' : '400', marginTop: '0.2rem' }}>
+                        {meta.desired_delivery_date ? new Date(meta.desired_delivery_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not set yet'}
                       </div>
                     </div>
 
@@ -3263,25 +3341,25 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   </div>
 
                   {/* Product Details & Internal Notes */}
-                  {(booking.product_details || booking.internal_notes || booking.customization?.narrative) && (
+                  {(meta.product_details || meta.internal_notes) && (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.2rem' }}>
-                      {(booking.product_details || booking.customization?.narrative) && (
+                      {meta.product_details && (
                         <div style={{ background: '#fff', border: '1px solid rgba(0,0,0,0.06)', padding: '1rem' }}>
                           <span style={{ fontSize: '0.62rem', fontWeight: '800', letterSpacing: '0.1em', color: '#8c6239', textTransform: 'uppercase', display: 'block', marginBottom: '0.4rem' }}>
                             Product Specifications & Details
                           </span>
                           <p style={{ fontSize: '0.82rem', color: '#333', margin: 0, lineHeight: '1.55', whiteSpace: 'pre-wrap' }}>
-                            {booking.product_details || booking.customization?.narrative}
+                            {meta.product_details}
                           </p>
                         </div>
                       )}
-                      {booking.internal_notes && (
+                      {meta.internal_notes && (
                         <div style={{ background: '#fffbf5', border: '1px solid rgba(140,98,57,0.15)', padding: '1rem' }}>
                           <span style={{ fontSize: '0.62rem', fontWeight: '800', letterSpacing: '0.1em', color: '#8c6239', textTransform: 'uppercase', display: 'block', marginBottom: '0.4rem' }}>
                             Internal Workshop & Manufacturer Notes
                           </span>
                           <p style={{ fontSize: '0.82rem', color: '#555', margin: 0, lineHeight: '1.55', fontStyle: 'italic', whiteSpace: 'pre-wrap' }}>
-                            {booking.internal_notes}
+                            {meta.internal_notes}
                           </p>
                         </div>
                       )}
@@ -3289,14 +3367,13 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   )}
 
                   {/* Production & Reference Images */}
-                  {((booking.production_images && booking.production_images.length > 0) || (booking.customization?.reference_images && booking.customization.reference_images.length > 0) || booking.customization?.reference_image) && (
+                  {meta.production_images && meta.production_images.length > 0 && (
                     <div>
                       <span style={{ fontSize: '0.65rem', fontWeight: '800', letterSpacing: '0.1em', color: '#1a1a1a', textTransform: 'uppercase', display: 'block', marginBottom: '0.6rem' }}>
                         Production & Reference Imagery
                       </span>
                       <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
-                        {/* Production images uploaded by admin */}
-                        {booking.production_images?.map((img, i) => (
+                        {meta.production_images.map((img, i) => (
                           <a key={`prod-${i}`} href={img} target="_blank" rel="noreferrer" style={{ position: 'relative', display: 'inline-block' }}>
                             <img
                               src={img}
@@ -3305,21 +3382,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                               onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }}
                             />
                             <span style={{ position: 'absolute', bottom: '3px', right: '3px', background: 'rgba(0,0,0,0.75)', color: '#fff', fontSize: '0.5rem', padding: '0.1rem 0.3rem', borderRadius: '2px', fontWeight: '700' }}>
-                              PROD #{i+1}
-                            </span>
-                          </a>
-                        ))}
-                        {/* User customization reference images */}
-                        {booking.customization?.reference_images?.map((img, i) => (
-                          <a key={`ref-${i}`} href={img} target="_blank" rel="noreferrer" style={{ position: 'relative', display: 'inline-block' }}>
-                            <img
-                              src={img}
-                              alt={`Reference ${i + 1}`}
-                              style={{ width: '80px', height: '80px', objectFit: 'cover', border: '1px solid rgba(140,98,57,0.3)', borderRadius: '3px' }}
-                              onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }}
-                            />
-                            <span style={{ position: 'absolute', bottom: '3px', right: '3px', background: 'rgba(140,98,57,0.85)', color: '#fff', fontSize: '0.5rem', padding: '0.1rem 0.3rem', borderRadius: '2px', fontWeight: '700' }}>
-                              CLIENT REF
+                              REF #{i+1}
                             </span>
                           </a>
                         ))}
