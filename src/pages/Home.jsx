@@ -25,7 +25,23 @@ const Home = () => {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setSellerProducts(data || []);
+      const activeProducts = data || [];
+      setSellerProducts(activeProducts);
+
+      // Auto-prune recently viewed items if they were deleted from Supabase
+      try {
+        const stored = JSON.parse(localStorage.getItem('ra_recently_viewed') || '[]');
+        if (stored.length > 0) {
+          const activeIds = new Set(activeProducts.map(p => p.id));
+          const synced = stored.filter(p => activeIds.has(p.id));
+          if (synced.length !== stored.length) {
+            localStorage.setItem('ra_recently_viewed', JSON.stringify(synced));
+            setRecentlyViewed(synced);
+          }
+        }
+      } catch {
+        // Safe fallback
+      }
     } catch (err) {
       console.error('Error fetching seller products:', err.message);
     } finally {
