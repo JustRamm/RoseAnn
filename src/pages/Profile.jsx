@@ -1976,6 +1976,84 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     }
   })();
 
+  // Atelier Pipeline & Stage Funnel Metrics
+  const pipelineMetrics = (() => {
+    const stages = {
+      pending: { label: 'Pending Consultation', count: 0, value: 0, color: '#aa825d', icon: '💬' },
+      in_production: { label: 'In Workshop Fabrication', count: 0, value: 0, color: '#8c6239', icon: '⚒️' },
+      ready: { label: 'Ready for QC / Dispatch', count: 0, value: 0, color: '#2e7d32', icon: '✨' },
+      delivered: { label: 'Delivered to Client', count: 0, value: 0, color: '#1a1a1a', icon: '📦' }
+    };
+    filteredBookings.forEach(b => {
+      const meta = getBookingMeta(b);
+      const stage = (meta.production_status || 'pending').toLowerCase();
+      const val = meta.quoted_price || 0;
+      if (stages[stage]) {
+        stages[stage].count += 1;
+        stages[stage].value += val;
+      }
+    });
+    const activePipelineValue = stages.pending.value + stages.in_production.value + stages.ready.value;
+    const activePipelineCount = stages.pending.count + stages.in_production.count + stages.ready.count;
+    return { stages, activePipelineValue, activePipelineCount };
+  })();
+
+  // Critical Deadlines Radar (Upcoming 14 Days & Overdue Deliveries)
+  const deadlineAlerts = (() => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    const alerts = [];
+
+    bookings.forEach(b => {
+      const meta = getBookingMeta(b);
+      if (meta.production_status === 'delivered' || meta.production_status === 'cancelled' || b.status === 'cancelled') return;
+
+      const delivDate = meta.desired_delivery_date ? new Date(meta.desired_delivery_date) : null;
+      const recvDate = meta.receiving_date ? new Date(meta.receiving_date) : null;
+
+      if (delivDate) {
+        delivDate.setHours(0, 0, 0, 0);
+        const diffDays = Math.ceil((delivDate - now) / (1000 * 60 * 60 * 24));
+        if (diffDays <= 14) {
+          alerts.push({
+            order: b,
+            meta,
+            type: 'delivery',
+            targetDate: delivDate,
+            diffDays,
+            isOverdue: diffDays < 0,
+            isUrgent: diffDays >= 0 && diffDays <= 7
+          });
+        }
+      } else if (recvDate) {
+        recvDate.setHours(0, 0, 0, 0);
+        const diffDays = Math.ceil((recvDate - now) / (1000 * 60 * 60 * 24));
+        if (diffDays <= 14) {
+          alerts.push({
+            order: b,
+            meta,
+            type: 'receiving',
+            targetDate: recvDate,
+            diffDays,
+            isOverdue: diffDays < 0,
+            isUrgent: diffDays >= 0 && diffDays <= 7
+          });
+        }
+      }
+    });
+
+    return alerts.sort((a, b) => a.diffDays - b.diffDays);
+  })();
+
+  // Average Order Value (AOV) Metrics
+  const validStoreOrders = filteredOrders.filter(o => o.status !== 'cancelled');
+  const validCustomOrders = filteredBookings.filter(b => b.production_status !== 'cancelled' && b.status !== 'cancelled');
+  const customAOV = validCustomOrders.length > 0 ? (customOrdersSales / validCustomOrders.length) : 0;
+  const storeAOV = validStoreOrders.length > 0 ? (standardOrdersSales / validStoreOrders.length) : 0;
+  const blendedAOV = (validStoreOrders.length + validCustomOrders.length) > 0 
+    ? (totalSales / (validStoreOrders.length + validCustomOrders.length)) 
+    : 0;
+
   // Real popular categories (computed from products)
   const categoryColors = { 'RINGS': '#8c6239', 'EARRINGS': '#aa825d', 'PENDANTS': '#d3b293', 'BRACELETS': '#edd6c0' };
   const popularCategories = (() => {
@@ -2045,6 +2123,75 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         </div>
       </div>
 
+      {/* CRITICAL DEADLINES RADAR */}
+      {deadlineAlerts.length > 0 && (
+        <div style={{ marginBottom: '2rem', padding: '1.5rem', background: '#fdfbf7', border: '1px solid #ebd9c8', borderRadius: '4px', borderLeft: '4px solid #8c6239' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <span style={{ fontSize: '1.2rem' }}>⏱️</span>
+              <div>
+                <h4 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontSize: '1.1rem', letterSpacing: '0.05em', color: '#1a1a1a' }}>
+                  Critical Deadlines Radar ({deadlineAlerts.length} Action Items)
+                </h4>
+                <p style={{ margin: '0.2rem 0 0', fontSize: '0.75rem', color: '#7a5a3a' }}>
+                  Upcoming client delivery deadlines and workshop receiving dates within 14 days
+                </p>
+              </div>
+            </div>
+            <button 
+              onClick={() => setActiveAdminTab('order_management')}
+              style={{ background: '#1a1a1a', color: '#fff', border: 'none', padding: '0.4rem 0.9rem', fontSize: '0.65rem', letterSpacing: '0.1em', fontWeight: '700', cursor: 'pointer', borderRadius: '2px' }}
+            >
+              MANAGE ORDERS
+            </button>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '0.8rem' }}>
+            {deadlineAlerts.slice(0, 4).map((alert, idx) => (
+              <div 
+                key={idx} 
+                style={{ 
+                  background: '#fff', 
+                  border: alert.isOverdue ? '1px solid #ffccd2' : (alert.isUrgent ? '1px solid #ffe5b4' : '1px solid #eee'), 
+                  padding: '1rem', 
+                  borderRadius: '3px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.4rem'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ 
+                    fontSize: '0.65rem', 
+                    fontWeight: '800', 
+                    padding: '0.2rem 0.5rem', 
+                    borderRadius: '2px', 
+                    background: alert.isOverdue ? '#ffebee' : (alert.isUrgent ? '#fff3e0' : '#f0f4f8'),
+                    color: alert.isOverdue ? '#c62828' : (alert.isUrgent ? '#e65100' : '#1565c0'),
+                    letterSpacing: '0.05em'
+                  }}>
+                    {alert.isOverdue ? `OVERDUE BY ${Math.abs(alert.diffDays)}D` : (alert.diffDays === 0 ? 'DUE TODAY' : `DUE IN ${alert.diffDays}D`)}
+                  </span>
+                  <span style={{ fontSize: '0.75rem', fontWeight: '700', color: '#8c6239' }}>
+                    ₹{Number(alert.meta.quoted_price || 0).toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#1a1a1a' }}>
+                  {alert.meta.customer_name}
+                </div>
+                <div style={{ fontSize: '0.72rem', color: '#666', lineHeight: '1.3' }}>
+                  {alert.meta.product_details || 'Bespoke Jewelry Piece'}
+                </div>
+                <div style={{ fontSize: '0.7rem', color: '#999', marginTop: '0.2rem' }}>
+                  Target Delivery: {alert.targetDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TOP METRICS GRID (Sales, Pipeline, AOV, Catalog, Support) */}
       <div className="metrics-grid">
         <div className="metric-card">
           <span className="metric-label">TOTAL WORKSHOP SALES</span>
@@ -2057,23 +2204,15 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           </span>
         </div>
         <div className="metric-card">
-          <span className="metric-label">PENDING CUSTOM ORDERS</span>
-          <div className="metric-value">{pendingBookings}</div>
-          <span className="metric-sub">
-            {analyticsTimeframe === 'monthly' && 'Requested in last 30 days'}
-            {analyticsTimeframe === '6months' && 'Requested in last 6 months'}
-            {analyticsTimeframe === 'yearly' && 'Requested in last year'}
-            {analyticsTimeframe === 'total' && 'Awaiting validation'}
-          </span>
+          <span className="metric-label">ACTIVE PIPELINE VALUE</span>
+          <div className="metric-value" style={{ color: '#8c6239' }}>₹{pipelineMetrics.activePipelineValue.toLocaleString('en-IN')}</div>
+          <span className="metric-sub">{pipelineMetrics.activePipelineCount} bespoke orders currently in progress</span>
         </div>
         <div className="metric-card">
-          <span className="metric-label">OPEN CLIENT ISSUES</span>
-          <div className="metric-value">{openIssues}</div>
+          <span className="metric-label">AVERAGE ORDER VALUE (AOV)</span>
+          <div className="metric-value">₹{Math.round(blendedAOV).toLocaleString('en-IN')}</div>
           <span className="metric-sub">
-            {analyticsTimeframe === 'monthly' && 'Filed in last 30 days'}
-            {analyticsTimeframe === '6months' && 'Filed in last 6 months'}
-            {analyticsTimeframe === 'yearly' && 'Filed in last year'}
-            {analyticsTimeframe === 'total' && 'Awaiting repair review'}
+            Bespoke AOV: ₹{Math.round(customAOV).toLocaleString('en-IN')}
           </span>
         </div>
         <div className="metric-card">
@@ -2090,6 +2229,55 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             {analyticsTimeframe === 'yearly' && 'Orders in last year'}
             {analyticsTimeframe === 'total' && 'All time order count'}
           </span>
+        </div>
+      </div>
+
+      {/* PIPELINE & FABRICATION STAGE FUNNEL */}
+      <div style={{ margin: '2rem 0', background: '#fff', border: '1px solid #eaeaea', padding: '1.8rem', borderRadius: '4px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.2rem', flexWrap: 'wrap', gap: '0.8rem' }}>
+          <div>
+            <h3 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontSize: '1.2rem', fontWeight: '500', color: '#1a1a1a' }}>
+              Atelier Fabrication & Pipeline Funnel
+            </h3>
+            <p style={{ margin: '0.2rem 0 0', fontSize: '0.75rem', color: '#666' }}>
+              Live distribution of custom orders across atelier production stages
+            </p>
+          </div>
+          <div style={{ fontSize: '0.75rem', color: '#8c6239', fontWeight: '700' }}>
+            Pipeline Total: ₹{(pipelineMetrics.activePipelineValue + pipelineMetrics.stages.delivered.value).toLocaleString('en-IN')}
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+          {Object.entries(pipelineMetrics.stages).map(([key, st]) => (
+            <div 
+              key={key} 
+              style={{ 
+                background: '#fafaf9', 
+                border: '1px solid #eee', 
+                borderTop: `3px solid ${st.color}`,
+                padding: '1.2rem', 
+                borderRadius: '3px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.4rem'
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '1rem' }}>{st.icon}</span>
+                <span style={{ fontSize: '1.2rem', fontWeight: '800', color: '#1a1a1a' }}>{st.count}</span>
+              </div>
+              <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#333', marginTop: '0.2rem' }}>
+                {st.label}
+              </div>
+              <div style={{ fontSize: '0.9rem', fontWeight: '700', color: '#8c6239', marginTop: '0.2rem' }}>
+                ₹{st.value.toLocaleString('en-IN')}
+              </div>
+              <span style={{ fontSize: '0.65rem', color: '#999' }}>
+                {st.count === 1 ? '1 client piece' : `${st.count} client pieces`}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
 

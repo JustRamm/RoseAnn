@@ -72,20 +72,29 @@ const Search = ({ profile }) => {
     }
 
     return products.filter(p => {
-      // We check if all typed words are matched somewhere in name, category, material, specs, description, tags, price
+      // Check if all typed search terms match somewhere across jewelry attributes & specifications
       return words.every(word => {
         const nameMatch = (p.name || '').toLowerCase().includes(word);
         const catMatch = (p.category || '').toLowerCase().includes(word);
         const matMatch = (p.material || '').toLowerCase().includes(word);
         const descMatch = (p.description || '').toLowerCase().includes(word);
         const specsMatch = (p.specs || '').toLowerCase().includes(word);
-        const tagsMatch = (p.tags || []).some(t => t.toLowerCase().includes(word));
+        const stoneMatch = (p.stone_details || '').toLowerCase().includes(word);
+        const grossWeightMatch = (p.gross_weight || '').toLowerCase().includes(word);
+        const netWeightMatch = (p.net_weight || '').toLowerCase().includes(word);
+        const dimMatch = (p.dimensions || '').toLowerCase().includes(word);
+        const careMatch = (p.care_instructions || '').toLowerCase().includes(word);
+        const tagsMatch = Array.isArray(p.tags) 
+          ? p.tags.some(t => t.toLowerCase().includes(word))
+          : (typeof p.tags === 'string' && p.tags.toLowerCase().includes(word));
         
         // Price matching: e.g. "under 10000" or just matching numeric bounds
-        const priceNum = parseFloat(word.replace(/[^0-9]/g, ''));
-        const priceMatch = !isNaN(priceNum) && p.price <= priceNum;
+        const priceNum = parseFloat(word.replace(/[^0-9.]/g, ''));
+        const priceMatch = !isNaN(priceNum) && priceNum > 500 && p.price <= priceNum;
         
-        return nameMatch || catMatch || matMatch || descMatch || specsMatch || tagsMatch || priceMatch;
+        return nameMatch || catMatch || matMatch || descMatch || specsMatch || 
+               stoneMatch || grossWeightMatch || netWeightMatch || dimMatch || 
+               careMatch || tagsMatch || priceMatch;
       });
     });
   }, [query, products]);
