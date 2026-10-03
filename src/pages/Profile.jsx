@@ -7102,11 +7102,16 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
         @media (max-width: 768px) {
           .profile-container {
-            padding: 0 2rem 4rem;
-            gap: 3rem;
+            padding: 0 1.25rem 4rem;
+            gap: 2.5rem;
           }
           .profile-title {
-            font-size: 3rem;
+            font-size: 2.4rem;
+          }
+          .dossier-summary-card {
+            flex-direction: column;
+            gap: 1.5rem;
+            padding: 1.5rem;
           }
           .info-grid {
             grid-template-columns: 1fr;
@@ -7116,7 +7121,51 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             gap: 1.5rem;
           }
           .specs-grid {
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: 1fr;
+          }
+
+          /* Mobile Optimized Modals */
+          .checkout-overlay {
+            padding: 0.75rem !important;
+            align-items: center !important;
+          }
+          .checkout-modal {
+            padding: 1.5rem 1.2rem !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            max-height: 88vh !important;
+            border-radius: 6px !important;
+            gap: 1.2rem !important;
+          }
+          .modal-header h3 {
+            font-size: 1.35rem !important;
+            line-height: 1.2 !important;
+          }
+          .modal-body {
+            max-height: 65vh !important;
+            padding-right: 0.2rem !important;
+            gap: 1.1rem !important;
+            -webkit-overflow-scrolling: touch !important;
+          }
+          .form-grid {
+            grid-template-columns: 1fr !important;
+            gap: 1rem !important;
+          }
+          .modal-footer {
+            flex-direction: column !important;
+            gap: 0.75rem !important;
+            padding-top: 1rem !important;
+          }
+          .modal-footer button, .modal-footer div {
+            width: 100% !important;
+            display: flex !important;
+            justify-content: center !important;
+          }
+          .input-group input, 
+          .input-group select, 
+          .input-group textarea {
+            font-size: 15px !important; /* Prevents auto-zoom on iOS */
+            padding: 0.75rem 0.85rem !important;
           }
         }
       `}</style>
