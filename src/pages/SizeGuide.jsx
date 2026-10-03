@@ -1,7 +1,10 @@
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Footer from '../components/Footer';
+import RingSizerModal from '../components/RingSizerModal';
 
 const SizeGuide = () => {
+  const [showRingSizer, setShowRingSizer] = useState(false);
+
   useEffect(() => {
     document.title = "Jewelry Size Guide & Structural Measurements | Roseann";
   }, []);
@@ -40,6 +43,61 @@ const SizeGuide = () => {
             Fine jewelry requires absolute architectural precision. Use our official measurements and verification methods below to secure a flawless custom fit.
           </p>
         </header>
+
+        {/* Interactive Calibrator Banner */}
+        <div 
+          style={{
+            background: 'linear-gradient(135deg, #1a1a1a 0%, #2a2520 100%)',
+            color: '#fff',
+            padding: '2rem 2.5rem',
+            borderRadius: '2px',
+            marginBottom: '3.5rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '1.5rem',
+            boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
+            border: '1px solid rgba(140, 98, 57, 0.4)'
+          }}
+        >
+          <div>
+            <span style={{ fontSize: '0.62rem', fontWeight: '800', letterSpacing: '0.15em', color: '#c5a059', textTransform: 'uppercase' }}>
+              VISUAL ON-SCREEN MEASUREMENT
+            </span>
+            <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.6rem', fontWeight: '400', margin: '0.3rem 0', color: '#fff' }}>
+              Interactive Ring Sizer & Guide
+            </h3>
+            <p style={{ fontSize: '0.8rem', color: '#ccc', margin: 0, maxWidth: '520px', lineHeight: '1.5' }}>
+              Place your existing ring directly on the screen to match its inner diameter, browse the international conversion matrix, or follow our finger measurement guide.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowRingSizer(true)}
+            style={{
+              background: '#8c6239',
+              color: '#fff',
+              border: 'none',
+              padding: '0.9rem 1.8rem',
+              fontSize: '0.75rem',
+              fontWeight: '700',
+              letterSpacing: '0.12em',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.6rem',
+              borderRadius: '2px',
+              transition: 'background 0.2s',
+              whiteSpace: 'nowrap'
+            }}
+            onMouseEnter={(e) => e.target.style.background = '#a67746'}
+            onMouseLeave={(e) => e.target.style.background = '#8c6239'}
+          >
+            <i className="ph ph-ruler" style={{ fontSize: '1.1rem' }}></i>
+            LAUNCH SCREEN SIZER
+          </button>
+        </div>
 
         {/* Ring Section */}
         <section className="size-section">
@@ -145,6 +203,12 @@ const SizeGuide = () => {
           </div>
         </section>
       </main>
+
+      {/* INTERACTIVE RING SIZER & CARD CALIBRATION MODAL */}
+      <RingSizerModal
+        isOpen={showRingSizer}
+        onClose={() => setShowRingSizer(false)}
+      />
 
       <Footer />
 

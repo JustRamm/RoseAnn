@@ -4,12 +4,14 @@ import { supabase } from '../supabaseClient';
 import Footer from '../components/Footer';
 import { playSuccessSound } from '../utils/audio';
 import { createBespokeOrderMessage, createQuoteRequestMessage, openWhatsApp } from '../utils/whatsapp';
+import RingSizerModal from '../components/RingSizerModal';
 
 const Bespoke = ({ profile }) => {
   // Navigation / View mode: 'quote' (Request a Quote form matching screenshot) or 'studio' (visual customizer)
   const [activeTab, setActiveTab] = useState('quote');
   const [step, setStep] = useState('intake'); // 'intake' or 'success'
   const [loading, setLoading] = useState(false);
+  const [showRingSizer, setShowRingSizer] = useState(false);
 
   // --- REQUEST A QUOTE STATE (Exact fields from design) ---
   const [quoteMetal, setQuoteMetal] = useState('Not sure');
@@ -625,8 +627,31 @@ const Bespoke = ({ profile }) => {
             {/* SIZING SECTION: Tailored per category */}
             {jewelryType === 'RING' && (
               <div style={{ marginTop: '1.5rem' }}>
-                <div style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', color: '#8c6239', marginBottom: '0.75rem', textTransform: 'uppercase' }}>
-                  SPECIFY RING SIZE
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <div style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', color: '#8c6239', textTransform: 'uppercase' }}>
+                    SPECIFY RING SIZE
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowRingSizer(true)}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#8c6239',
+                      fontSize: '0.68rem',
+                      fontWeight: '700',
+                      letterSpacing: '0.08em',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.4rem',
+                      textDecoration: 'underline',
+                      textUnderlineOffset: '3px'
+                    }}
+                  >
+                    <i className="ph ph-ruler" style={{ fontSize: '0.85rem' }}></i>
+                    Interactive Ring Sizer & Size Guide
+                  </button>
                 </div>
                 <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
                   <input 
@@ -667,7 +692,7 @@ const Bespoke = ({ profile }) => {
                   </div>
                 </div>
                 <span style={{ fontSize: '0.6rem', color: '#888', display: 'block', marginTop: '0.4rem' }}>
-                  Type your Indian/Asian standard number or international size.
+                  Type your Indian/Asian standard number or click above to measure your finger/ring directly on screen.
                 </span>
               </div>
             )}
@@ -1844,6 +1869,16 @@ const Bespoke = ({ profile }) => {
           }
         }
       `}</style>
+
+      {/* INTERACTIVE RING SIZER & CARD CALIBRATION MODAL */}
+      <RingSizerModal
+        isOpen={showRingSizer}
+        onClose={() => setShowRingSizer(false)}
+        initialSize={size || '14'}
+        onSelectSize={(selectedSize) => {
+          setSize(selectedSize);
+        }}
+      />
     </div>
   );
 };
