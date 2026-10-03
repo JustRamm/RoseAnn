@@ -4665,8 +4665,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           {activeTab === 'dashboard' && renderAdminDashboard()}
           {activeTab === 'upload' && renderAdminUpload()}
           {activeTab === 'products' && renderAdminProducts()}
-          {activeTab === 'orders' && renderAdminOrders()}
-          {(activeTab === 'custom_orders' || activeTab === 'order_management') && renderAdminOrderManagement()}
+          {(activeTab === 'orders' || activeTab === 'custom_orders' || activeTab === 'order_management') && renderAdminOrderManagement()}
           {activeTab === 'issues' && renderAdminIssues()}
           {activeTab === 'broadcast' && renderAdminBroadcast()}
         </main>
