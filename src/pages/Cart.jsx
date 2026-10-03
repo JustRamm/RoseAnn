@@ -294,7 +294,10 @@ const Cart = ({ profile }) => {
         products: item.product || item
       }))
     });
-    openWhatsApp(message);
+    openWhatsApp(message, 'cart_order', {
+      itemCount: cartItems.length,
+      items: cartItems.map(i => i.product?.name || 'Jewelry Piece')
+    });
   };
 
   const calculateShipping = (addressStr) => {

@@ -56,7 +56,10 @@ export const getBookingMeta = (b) => {
     internal_notes: b.internal_notes || meta.internal_notes || '',
     production_status: b.production_status || meta.production_status || b.status || 'pending',
     production_images: (b.production_images && b.production_images.length > 0) ? b.production_images : ((meta.production_images && meta.production_images.length > 0) ? meta.production_images : (b.customization?.reference_images || (b.customization?.reference_image ? [b.customization.reference_image] : []))),
-    quoted_price: parseFloat(b.quoted_price || meta.quoted_price || b.customization?.calculated_price || 0)
+    quoted_price: parseFloat(b.quoted_price || meta.quoted_price || b.customization?.calculated_price || 0),
+    casting_cost: parseFloat(meta.casting_cost || 0),
+    gemstone_cost: parseFloat(meta.gemstone_cost || 0),
+    shipping_cost: parseFloat(meta.shipping_cost || 0)
   };
 };
 
@@ -186,6 +189,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [mgmtSaveLoading, setMgmtSaveLoading] = useState(false);
   const [mgmtProductionStatus, setMgmtProductionStatus] = useState('pending');
   const [mgmtQuotedPrice, setMgmtQuotedPrice] = useState('');
+  const [mgmtCastingCost, setMgmtCastingCost] = useState('');
+  const [mgmtGemstoneCost, setMgmtGemstoneCost] = useState('');
+  const [mgmtShippingCost, setMgmtShippingCost] = useState('');
 
   // Admin: Create Custom Order Placed By User State
   const [allProfiles, setAllProfiles] = useState([]);
@@ -206,10 +212,34 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [createStoneDetails, setCreateStoneDetails] = useState('');
   const [createProductDetails, setCreateProductDetails] = useState('');
   const [createQuotedPrice, setCreateQuotedPrice] = useState('');
+  const [createCastingCost, setCreateCastingCost] = useState('');
+  const [createGemstoneCost, setCreateGemstoneCost] = useState('');
+  const [createShippingCost, setCreateShippingCost] = useState('');
   const [createInternalNotes, setCreateInternalNotes] = useState('');
   const [createProductionStatus, setCreateProductionStatus] = useState('pending');
   const [createFiles, setCreateFiles] = useState([]);
   const [createOrderLoading, setCreateOrderLoading] = useState(false);
+
+  // Inquiry logs telemetry
+  const [inquiryLogs, setInquiryLogs] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ra_inquiry_logs') || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    const handleInquiryEvent = () => {
+      try {
+        setInquiryLogs(JSON.parse(localStorage.getItem('ra_inquiry_logs') || '[]'));
+      } catch (e) {
+        console.warn('Inquiry log parse warning:', e);
+      }
+    };
+    window.addEventListener('ra-inquiry-logged', handleInquiryEvent);
+    return () => window.removeEventListener('ra-inquiry-logged', handleInquiryEvent);
+  }, []);
 
   // Order Management Search & Filter state
   const [orderMgmtSearch, setOrderMgmtSearch] = useState('');
@@ -1256,6 +1286,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       internal_notes: internalNotes,
       production_status: productionStatus,
       quoted_price: quotedPrice,
+      casting_cost: parseFloat(parsedMeta.casting_cost || 0),
+      gemstone_cost: parseFloat(parsedMeta.gemstone_cost || 0),
+      shipping_cost: parseFloat(parsedMeta.shipping_cost || 0),
       production_images: prodImages
     };
   };
@@ -1270,6 +1303,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     setMgmtInternalNotes(meta.internal_notes || '');
     setMgmtProductionStatus(meta.production_status || 'pending');
     setMgmtQuotedPrice(meta.quoted_price ? String(meta.quoted_price) : '');
+    setMgmtCastingCost(meta.casting_cost ? String(meta.casting_cost) : '');
+    setMgmtGemstoneCost(meta.gemstone_cost ? String(meta.gemstone_cost) : '');
+    setMgmtShippingCost(meta.shipping_cost ? String(meta.shipping_cost) : '');
     setMgmtExistingImages(meta.production_images || []);
     setMgmtImages([]);
   };
@@ -1278,6 +1314,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     setManagingOrder(null);
     setMgmtImages([]);
     setMgmtExistingImages([]);
+    setMgmtCastingCost('');
+    setMgmtGemstoneCost('');
+    setMgmtShippingCost('');
   };
 
   // Admin Actions: Save production details for a custom order
@@ -1320,7 +1359,10 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         internal_notes: mgmtInternalNotes || null,
         production_status: mgmtProductionStatus,
         production_images: uploadedUrls,
-        quoted_price: mgmtQuotedPrice ? parseFloat(mgmtQuotedPrice) : null
+        quoted_price: mgmtQuotedPrice ? parseFloat(mgmtQuotedPrice) : null,
+        casting_cost: mgmtCastingCost ? parseFloat(mgmtCastingCost) : null,
+        gemstone_cost: mgmtGemstoneCost ? parseFloat(mgmtGemstoneCost) : null,
+        shipping_cost: mgmtShippingCost ? parseFloat(mgmtShippingCost) : null
       };
 
       // 2. Save metadata to customizations table
@@ -1422,6 +1464,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     setCreateStoneDetails('');
     setCreateProductDetails('');
     setCreateQuotedPrice('');
+    setCreateCastingCost('');
+    setCreateGemstoneCost('');
+    setCreateShippingCost('');
     setCreateInternalNotes('');
     setCreateProductionStatus('pending');
     setCreateFiles([]);
@@ -1505,6 +1550,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         receiving_date: createReceivingDate || null,
         production_status: createProductionStatus,
         quoted_price: createQuotedPrice ? parseFloat(createQuotedPrice) : null,
+        casting_cost: createCastingCost ? parseFloat(createCastingCost) : null,
+        gemstone_cost: createGemstoneCost ? parseFloat(createGemstoneCost) : null,
+        shipping_cost: createShippingCost ? parseFloat(createShippingCost) : null,
         production_images: uploadedUrls
       };
 
@@ -2246,6 +2294,215 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       .slice(0, 5);
   })();
 
+  // Atelier Profit Margin & Cost Metrics
+  const profitMetrics = (() => {
+    let totalCastingCost = 0;
+    let totalGemstoneCost = 0;
+    let totalShippingCost = 0;
+    let totalCostLoggedRevenue = 0;
+    let totalCustomCost = 0;
+
+    (filteredBookings || []).forEach(b => {
+      if (!b || b.production_status === 'cancelled' || b.status === 'cancelled') return;
+      const meta = getBookingMeta(b);
+      const gross = parseFloat(meta.quoted_price || 0);
+      const casting = parseFloat(meta.casting_cost || 0);
+      const gemstone = parseFloat(meta.gemstone_cost || 0);
+      const shipping = parseFloat(meta.shipping_cost || 0);
+      const costSum = casting + gemstone + shipping;
+
+      if (costSum > 0 || gross > 0) {
+        totalCastingCost += casting;
+        totalGemstoneCost += gemstone;
+        totalShippingCost += shipping;
+        totalCustomCost += costSum;
+        totalCostLoggedRevenue += gross;
+      }
+    });
+
+    const netProfit = totalCostLoggedRevenue - totalCustomCost;
+    const avgMarginPct = totalCostLoggedRevenue > 0 ? ((netProfit / totalCostLoggedRevenue) * 100).toFixed(1) : '0.0';
+
+    return {
+      totalCastingCost,
+      totalGemstoneCost,
+      totalShippingCost,
+      totalCustomCost,
+      totalCostLoggedRevenue,
+      netProfit,
+      avgMarginPct
+    };
+  })();
+
+  // Inquiry Conversion Metrics
+  const inquiryConversionMetrics = (() => {
+    const totalInquiries = (inquiryLogs || []).length;
+    const totalOrders = totalOrdersCount;
+    const rate = totalInquiries > 0 ? ((totalOrders / totalInquiries) * 100).toFixed(1) : '0.0';
+
+    // Channel breakdown
+    const channels = {
+      product: (inquiryLogs || []).filter(i => i.type === 'product_detail' || i.type === 'product').length,
+      bespoke: (inquiryLogs || []).filter(i => i.type === 'bespoke_customizer' || i.type === 'bespoke' || i.type === 'quote_request').length,
+      cart: (inquiryLogs || []).filter(i => i.type === 'cart_checkout' || i.type === 'cart').length,
+      general: (inquiryLogs || []).filter(i => !['product_detail', 'product', 'bespoke_customizer', 'bespoke', 'quote_request', 'cart_checkout', 'cart'].includes(i.type)).length
+    };
+
+    return { totalInquiries, totalOrders, rate, channels };
+  })();
+
+  // Financial Ledger CSV Export for accounting and tax audits
+  const exportFinancialLedgerCSV = () => {
+    const headers = [
+      'Order Reference',
+      'Channel / Order Type',
+      'Order Date',
+      'Client Name',
+      'Client Email',
+      'Client Phone',
+      'Status / Stage',
+      'Gross Quoted / Total (INR)',
+      'Base Value Excl GST (INR)',
+      'GST 18% Component (INR)',
+      'Casting & Mfg Cost (INR)',
+      'Gemstone Cost (INR)',
+      'Hallmarking & Shipping Cost (INR)',
+      'Total Fabrication Outlay (INR)',
+      'Net Atelier Profit (INR)',
+      'Profit Margin (%)',
+      'Target Delivery Date',
+      'Courier Tracking / Docket Number',
+      'Product Specs / Narrative'
+    ];
+
+    const rows = [];
+
+    // Standard Store Orders
+    orders.forEach(o => {
+      const gross = parseFloat(o.total_amount || 0);
+      const base = gross / 1.18;
+      const gst = gross - base;
+      const shipCost = parseFloat(o.shipping_cost || 0);
+      const netProfit = gross - shipCost;
+      const margin = gross > 0 ? ((netProfit / gross) * 100).toFixed(1) : '0.0';
+      const itemNames = (o.order_items || []).map(i => `${i.product?.name || 'Jewelry'} (Qty: ${i.quantity})`).join('; ');
+
+      rows.push([
+        `"ORD-${o.id.substring(0, 8).toUpperCase()}"`,
+        '"Store Catalog Order"',
+        `"${o.created_at ? new Date(o.created_at).toISOString().split('T')[0] : ''}"`,
+        `"${(o.profile?.name || 'Valued Client').replace(/"/g, '""')}"`,
+        `"${(o.profile?.email || '').replace(/"/g, '""')}"`,
+        `"${(o.profile?.phone || '').replace(/"/g, '""')}"`,
+        `"${o.status || 'placed'}"`,
+        gross.toFixed(2),
+        base.toFixed(2),
+        gst.toFixed(2),
+        '0.00',
+        '0.00',
+        shipCost.toFixed(2),
+        shipCost.toFixed(2),
+        netProfit.toFixed(2),
+        margin,
+        '""',
+        `"${(o.tracking_number || '').replace(/"/g, '""')}"`,
+        `"${itemNames.replace(/"/g, '""')}"`
+      ]);
+    });
+
+    // Bespoke Custom Orders
+    bookings.forEach(b => {
+      const meta = getBookingMeta(b);
+      const gross = parseFloat(meta.quoted_price || b.customization?.calculated_price || 0);
+      const base = gross / 1.18;
+      const gst = gross - base;
+      const casting = parseFloat(meta.casting_cost || 0);
+      const gemstone = parseFloat(meta.gemstone_cost || 0);
+      const shipping = parseFloat(meta.shipping_cost || 0);
+      const totalFabCost = casting + gemstone + shipping;
+      const netProfit = gross - totalFabCost;
+      const margin = gross > 0 ? ((netProfit / gross) * 100).toFixed(1) : '0.0';
+
+      rows.push([
+        `"BESPOKE-${b.id.substring(0, 8).toUpperCase()}"`,
+        '"Bespoke Workshop Order"',
+        `"${b.created_at || b.booking_date ? new Date(b.created_at || b.booking_date).toISOString().split('T')[0] : ''}"`,
+        `"${(meta.customer_name || b.profile?.name || 'Valued Client').replace(/"/g, '""')}"`,
+        `"${(meta.customer_email || b.profile?.email || '').replace(/"/g, '""')}"`,
+        `"${(meta.customer_phone || b.profile?.phone || '').replace(/"/g, '""')}"`,
+        `"${meta.production_status || b.status || 'pending'}"`,
+        gross.toFixed(2),
+        base.toFixed(2),
+        gst.toFixed(2),
+        casting.toFixed(2),
+        gemstone.toFixed(2),
+        shipping.toFixed(2),
+        totalFabCost.toFixed(2),
+        netProfit.toFixed(2),
+        margin,
+        `"${meta.desired_delivery_date || ''}"`,
+        '""',
+        `"${(meta.product_details || b.customization?.jewelry_type || 'Bespoke Creation').replace(/"/g, '""')}"`
+      ]);
+    });
+
+    const csvData = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `roseann_financial_ledger_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Client Dossier CSV Export for audit and VIP management
+  const exportClientAuditCSV = () => {
+    const headers = [
+      'Client Name',
+      'Email Address',
+      'Phone Line',
+      'Account Role',
+      'Total Orders Placed',
+      'Lifetime Investment (INR)',
+      'Induction Date',
+      'Early Access Opt-in',
+      'Gazette Opt-in'
+    ];
+
+    const rows = allProfiles.map(p => {
+      const userOrders = orders.filter(o => o.user_id === p.id && o.status !== 'cancelled');
+      const userBookings = bookings.filter(b => b.user_id === p.id && b.status !== 'cancelled' && b.production_status !== 'cancelled');
+      const storeSpend = userOrders.reduce((sum, o) => sum + parseFloat(o.total_amount || 0), 0);
+      const customSpend = userBookings.reduce((sum, b) => sum + parseFloat(getBookingMeta(b).quoted_price || 0), 0);
+      const totalSpend = storeSpend + customSpend;
+      const totalCount = userOrders.length + userBookings.length;
+
+      return [
+        `"${(p.name || 'Valued Client').replace(/"/g, '""')}"`,
+        `"${(p.email || '').replace(/"/g, '""')}"`,
+        `"${(p.phone || '').replace(/"/g, '""')}"`,
+        `"${p.role || 'client'}"`,
+        totalCount,
+        totalSpend.toFixed(2),
+        `"${p.created_at ? new Date(p.created_at).toISOString().split('T')[0] : ''}"`,
+        p.pref_early_access !== false ? '"YES"' : '"NO"',
+        p.pref_gazette !== false ? '"YES"' : '"NO"'
+      ];
+    });
+
+    const csvData = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `roseann_clients_dossier_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   // RENDER ADMIN TABS
   const renderAdminDashboard = () => (
     <div className="admin-dashboard-view animate-fade">
@@ -2255,32 +2512,89 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '2.4rem', fontWeight: '400', margin: 0 }}>Atelier Analytics</h2>
           <p style={{ margin: '0.3rem 0 0 0', fontSize: '0.8rem', color: '#666' }}>Real-time workshop activity, sales metrics, and catalog engagement</p>
         </div>
-        <div className="timeframe-buttons" style={{ display: 'flex', gap: '0.3rem', background: '#f5f5f3', padding: '0.3rem', borderRadius: '4px' }}>
-          {[
-            { id: 'monthly', label: 'MONTHLY' },
-            { id: '6months', label: '6 MONTHS' },
-            { id: 'yearly', label: 'YEARLY' },
-            { id: 'total', label: 'TOTAL (ALL TIME)' }
-          ].map(t => (
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          {/* CSV Export Action Buttons */}
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
             <button
-              key={t.id}
-              onClick={() => setAnalyticsTimeframe(t.id)}
+              type="button"
+              onClick={exportFinancialLedgerCSV}
               style={{
+                background: '#1a1a1a',
+                color: '#fff',
                 border: 'none',
-                background: analyticsTimeframe === t.id ? '#1a1a1a' : 'transparent',
-                color: analyticsTimeframe === t.id ? '#fff' : '#666',
-                padding: '0.5rem 1rem',
-                fontSize: '0.6rem',
+                padding: '0.55rem 1rem',
+                fontSize: '0.62rem',
                 fontWeight: '700',
-                letterSpacing: '0.1em',
+                letterSpacing: '0.08em',
                 cursor: 'pointer',
-                borderRadius: '3px',
-                transition: 'all 0.3s'
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                borderRadius: '2px',
+                transition: 'background 0.2s'
               }}
+              onMouseEnter={(e) => e.currentTarget.style.background = '#8c6239'}
+              onMouseLeave={(e) => e.currentTarget.style.background = '#1a1a1a'}
+              title="Export complete order ledger, GST breakdowns, costs and net margins as CSV"
             >
-              {t.label}
+              <i className="ph ph-file-csv" style={{ fontSize: '1rem' }}></i>
+              EXPORT FINANCIAL LEDGER
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={exportClientAuditCSV}
+              style={{
+                background: '#fff',
+                color: '#8c6239',
+                border: '1px solid #8c6239',
+                padding: '0.55rem 1rem',
+                fontSize: '0.62rem',
+                fontWeight: '700',
+                letterSpacing: '0.08em',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                borderRadius: '2px',
+                transition: 'all 0.2s'
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = '#8c6239'; e.currentTarget.style.color = '#fff'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.color = '#8c6239'; }}
+              title="Export client accounts, lifetime investments and curatorial preferences as CSV"
+            >
+              <i className="ph ph-users" style={{ fontSize: '1rem' }}></i>
+              EXPORT CLIENT DOSSIER
+            </button>
+          </div>
+
+          <div className="timeframe-buttons" style={{ display: 'flex', gap: '0.3rem', background: '#f5f5f3', padding: '0.3rem', borderRadius: '4px' }}>
+            {[
+              { id: 'monthly', label: 'MONTHLY' },
+              { id: '6months', label: '6 MONTHS' },
+              { id: 'yearly', label: 'YEARLY' },
+              { id: 'total', label: 'TOTAL (ALL TIME)' }
+            ].map(t => (
+              <button
+                key={t.id}
+                onClick={() => setAnalyticsTimeframe(t.id)}
+                style={{
+                  border: 'none',
+                  background: analyticsTimeframe === t.id ? '#1a1a1a' : 'transparent',
+                  color: analyticsTimeframe === t.id ? '#fff' : '#666',
+                  padding: '0.5rem 1rem',
+                  fontSize: '0.6rem',
+                  fontWeight: '700',
+                  letterSpacing: '0.1em',
+                  cursor: 'pointer',
+                  borderRadius: '3px',
+                  transition: 'all 0.3s'
+                }}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -2352,8 +2666,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         </div>
       )}
 
-      {/* TOP METRICS GRID (Sales, Pipeline, AOV, Catalog, Support) */}
-      <div className="metrics-grid">
+      {/* TOP METRICS GRID (Sales, Conversion, Net Profit, Pipeline, AOV, Orders) */}
+      <div className="metrics-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
         <div className="metric-card">
           <span className="metric-label">TOTAL WORKSHOP SALES</span>
           <div className="metric-value">₹{totalSales.toLocaleString('en-IN')}</div>
@@ -2364,11 +2678,33 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             {analyticsTimeframe === 'total' && 'All-time cumulative sales'}
           </span>
         </div>
+
+        <div className="metric-card" style={{ borderTop: '3px solid #25D366' }}>
+          <span className="metric-label" style={{ color: '#128C7E' }}>
+            <i className="ph ph-whatsapp-logo" style={{ marginRight: '0.3rem' }}></i> INQUIRY-TO-ORDER CONVERSION
+          </span>
+          <div className="metric-value" style={{ color: '#128C7E' }}>{inquiryConversionMetrics.rate}%</div>
+          <span className="metric-sub">
+            {totalOrdersCount} confirmed orders from {inquiryConversionMetrics.totalInquiries} inquiries
+          </span>
+        </div>
+
+        <div className="metric-card" style={{ borderTop: '3px solid #8c6239' }}>
+          <span className="metric-label">ATELIER NET PROFIT & MARGIN</span>
+          <div className="metric-value" style={{ color: '#8c6239' }}>
+            ₹{Math.max(0, profitMetrics.netProfit).toLocaleString('en-IN')}
+          </div>
+          <span className="metric-sub">
+            Average margin: {profitMetrics.avgMarginPct}% across cost-tracked orders
+          </span>
+        </div>
+
         <div className="metric-card">
           <span className="metric-label">ACTIVE PIPELINE VALUE</span>
           <div className="metric-value" style={{ color: '#8c6239' }}>₹{pipelineMetrics.activePipelineValue.toLocaleString('en-IN')}</div>
-          <span className="metric-sub">{pipelineMetrics.activePipelineCount} bespoke orders currently in progress</span>
+          <span className="metric-sub">{pipelineMetrics.activePipelineCount} bespoke orders in progress</span>
         </div>
+
         <div className="metric-card">
           <span className="metric-label">AVERAGE ORDER VALUE (AOV)</span>
           <div className="metric-value">₹{Math.round(blendedAOV).toLocaleString('en-IN')}</div>
@@ -2376,19 +2712,12 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             Bespoke AOV: ₹{Math.round(customAOV).toLocaleString('en-IN')}
           </span>
         </div>
-        <div className="metric-card">
-          <span className="metric-label">ACTIVE PRODUCTS</span>
-          <div className="metric-value">{activeProductsCount}</div>
-          <span className="metric-sub">Catalog listings in store</span>
-        </div>
+
         <div className="metric-card">
           <span className="metric-label">TOTAL ORDERS</span>
           <div className="metric-value">{totalOrdersCount}</div>
           <span className="metric-sub">
-            {analyticsTimeframe === 'monthly' && 'Orders in last 30 days'}
-            {analyticsTimeframe === '6months' && 'Orders in last 6 months'}
-            {analyticsTimeframe === 'yearly' && 'Orders in last year'}
-            {analyticsTimeframe === 'total' && 'All time order count'}
+            {activeProductsCount} catalog designs in showcase
           </span>
         </div>
       </div>
@@ -2537,7 +2866,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         </div>
 
         {/* CHART 3: WISHLISTED RANKING */}
-        <div className="chart-box wishlist-ranks-box" style={{ gridColumn: '1 / -1' }}>
+        <div className="chart-box wishlist-ranks-box">
           <h3>Most Curated (Wishlisted) Items</h3>
           {wishlistedItems.length === 0 ? (
             <p style={{ color: '#999', fontSize: '0.85rem', marginTop: '1rem' }}>No wishlist data available yet.</p>
@@ -2559,6 +2888,52 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
               })()}
             </div>
           )}
+        </div>
+
+        {/* INQUIRY TELEMETRY & LEAD ACQUISITION BREAKDOWN */}
+        <div className="chart-box" style={{ background: '#fff' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <i className="ph ph-whatsapp-logo" style={{ color: '#25D366' }}></i> WhatsApp Inquiry Acquisition
+            </h3>
+            <span style={{ fontSize: '0.65rem', fontWeight: '800', background: 'rgba(37,211,102,0.12)', color: '#128C7E', padding: '0.2rem 0.6rem', borderRadius: '2px' }}>
+              {inquiryConversionMetrics.rate}% CONVERSION
+            </span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.8rem', marginTop: '1rem' }}>
+            <div style={{ background: '#faf9f6', padding: '0.9rem', border: '1px solid rgba(0,0,0,0.05)', borderRadius: '2px' }}>
+              <span style={{ fontSize: '0.6rem', fontWeight: '800', color: '#666', letterSpacing: '0.05em', display: 'block', textTransform: 'uppercase' }}>PRODUCT QUOTES</span>
+              <div style={{ fontSize: '1.3rem', fontWeight: '800', color: '#1a1a1a', marginTop: '0.2rem' }}>
+                {inquiryConversionMetrics.channels.product}
+              </div>
+              <span style={{ fontSize: '0.65rem', color: '#8c6239' }}>Direct design links</span>
+            </div>
+
+            <div style={{ background: '#faf9f6', padding: '0.9rem', border: '1px solid rgba(0,0,0,0.05)', borderRadius: '2px' }}>
+              <span style={{ fontSize: '0.6rem', fontWeight: '800', color: '#666', letterSpacing: '0.05em', display: 'block', textTransform: 'uppercase' }}>BESPOKE COMMISSIONS</span>
+              <div style={{ fontSize: '1.3rem', fontWeight: '800', color: '#8c6239', marginTop: '0.2rem' }}>
+                {inquiryConversionMetrics.channels.bespoke}
+              </div>
+              <span style={{ fontSize: '0.65rem', color: '#8c6239' }}>3D customizer blueprints</span>
+            </div>
+
+            <div style={{ background: '#faf9f6', padding: '0.9rem', border: '1px solid rgba(0,0,0,0.05)', borderRadius: '2px' }}>
+              <span style={{ fontSize: '0.6rem', fontWeight: '800', color: '#666', letterSpacing: '0.05em', display: 'block', textTransform: 'uppercase' }}>BAG & MULTI-PIECE</span>
+              <div style={{ fontSize: '1.3rem', fontWeight: '800', color: '#1a1a1a', marginTop: '0.2rem' }}>
+                {inquiryConversionMetrics.channels.cart}
+              </div>
+              <span style={{ fontSize: '0.65rem', color: '#8c6239' }}>Curated selections</span>
+            </div>
+
+            <div style={{ background: '#faf9f6', padding: '0.9rem', border: '1px solid rgba(0,0,0,0.05)', borderRadius: '2px' }}>
+              <span style={{ fontSize: '0.6rem', fontWeight: '800', color: '#666', letterSpacing: '0.05em', display: 'block', textTransform: 'uppercase' }}>TOTAL CLICKS</span>
+              <div style={{ fontSize: '1.3rem', fontWeight: '800', color: '#128C7E', marginTop: '0.2rem' }}>
+                {inquiryConversionMetrics.totalInquiries}
+              </div>
+              <span style={{ fontSize: '0.65rem', color: '#128C7E' }}>{totalOrdersCount} orders booked</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -3091,6 +3466,32 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
             <button
               type="button"
+              onClick={exportFinancialLedgerCSV}
+              style={{
+                background: '#fff',
+                color: '#1a1a1a',
+                border: '1px solid rgba(0,0,0,0.15)',
+                padding: '0.85rem 1.4rem',
+                fontSize: '0.75rem',
+                fontWeight: '700',
+                letterSpacing: '0.08em',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                borderRadius: '2px',
+                transition: 'all 0.2s ease'
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = '#8c6239'; e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = '#8c6239'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.color = '#1a1a1a'; e.currentTarget.style.borderColor = 'rgba(0,0,0,0.15)'; }}
+              title="Download full order ledger as CSV"
+            >
+              <i className="ph ph-file-csv" style={{ fontSize: '1.1rem' }}></i>
+              EXPORT LEDGER (CSV)
+            </button>
+
+            <button
+              type="button"
               onClick={() => {
                 resetCreateOrderForm();
                 setShowCreateOrderModal(true);
@@ -3298,9 +3699,28 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                         {ps.replace('_', ' ')}
                       </span>
                       {meta.quoted_price ? (
-                        <span style={{ fontSize: '1.05rem', fontWeight: '700', color: '#8c6239' }}>
-                          ₹{Number(meta.quoted_price).toLocaleString('en-IN')}
-                        </span>
+                        <div style={{ textAlign: 'right' }}>
+                          <span style={{ fontSize: '1.05rem', fontWeight: '700', color: '#8c6239', display: 'block' }}>
+                            ₹{Number(meta.quoted_price).toLocaleString('en-IN')}
+                          </span>
+                          {(() => {
+                            const casting = parseFloat(meta.casting_cost || 0);
+                            const gemstone = parseFloat(meta.gemstone_cost || 0);
+                            const shipping = parseFloat(meta.shipping_cost || 0);
+                            const totalCost = casting + gemstone + shipping;
+                            if (totalCost > 0) {
+                              const gross = parseFloat(meta.quoted_price);
+                              const netProfit = gross - totalCost;
+                              const margin = gross > 0 ? ((netProfit / gross) * 100).toFixed(1) : '0.0';
+                              return (
+                                <span style={{ fontSize: '0.62rem', fontWeight: '700', color: netProfit >= 0 ? '#2e7d32' : '#c62828', display: 'block', marginTop: '0.1rem' }}>
+                                  Profit: ₹{Math.round(netProfit).toLocaleString('en-IN')} ({margin}%)
+                                </span>
+                              );
+                            }
+                            return null;
+                          })()}
+                        </div>
                       ) : (
                         <span style={{ fontSize: '0.75rem', color: '#999', fontStyle: 'italic' }}>Quote Pending</span>
                       )}
@@ -5073,6 +5493,78 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                 </div>
               </div>
 
+              {/* Atelier Cost Breakdown & Profit Margin Engine */}
+              <div style={{ background: '#faf9f6', padding: '1.2rem', border: '1px solid rgba(140,98,57,0.2)', borderRadius: '2px' }}>
+                <span style={{ fontSize: '0.68rem', fontWeight: '800', letterSpacing: '0.1em', color: '#8c6239', textTransform: 'uppercase', display: 'block', marginBottom: '0.8rem' }}>
+                  Atelier Cost Breakdown & Profit Calculator
+                </span>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
+                  <div className="input-group">
+                    <label style={{ fontSize: '0.65rem' }}>CASTING & MFG COST (₹)</label>
+                    <input
+                      type="number"
+                      value={mgmtCastingCost}
+                      onChange={(e) => setMgmtCastingCost(e.target.value)}
+                      placeholder="e.g. 18000"
+                      style={{ background: '#fff' }}
+                    />
+                  </div>
+                  <div className="input-group">
+                    <label style={{ fontSize: '0.65rem' }}>GEMSTONE / DIAMOND COST (₹)</label>
+                    <input
+                      type="number"
+                      value={mgmtGemstoneCost}
+                      onChange={(e) => setMgmtGemstoneCost(e.target.value)}
+                      placeholder="e.g. 12000"
+                      style={{ background: '#fff' }}
+                    />
+                  </div>
+                  <div className="input-group">
+                    <label style={{ fontSize: '0.65rem' }}>HALLMARK & SHIPPING (₹)</label>
+                    <input
+                      type="number"
+                      value={mgmtShippingCost}
+                      onChange={(e) => setMgmtShippingCost(e.target.value)}
+                      placeholder="e.g. 1500"
+                      style={{ background: '#fff' }}
+                    />
+                  </div>
+                </div>
+
+                {/* Live Profit Preview Box */}
+                {(() => {
+                  const gross = parseFloat(mgmtQuotedPrice || 0);
+                  const c = parseFloat(mgmtCastingCost || 0);
+                  const g = parseFloat(mgmtGemstoneCost || 0);
+                  const s = parseFloat(mgmtShippingCost || 0);
+                  const totalCost = c + g + s;
+                  const netProfit = gross - totalCost;
+                  const margin = gross > 0 ? ((netProfit / gross) * 100).toFixed(1) : '0.0';
+                  const isProfitable = netProfit >= 0;
+
+                  return (
+                    <div style={{ marginTop: '1rem', padding: '0.8rem 1rem', background: '#fff', border: '1px solid rgba(0,0,0,0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                      <div>
+                        <span style={{ fontSize: '0.6rem', color: '#888', textTransform: 'uppercase', display: 'block' }}>TOTAL FABRICATION OUTLAY</span>
+                        <strong style={{ fontSize: '0.95rem', color: '#1a1a1a' }}>₹{totalCost.toLocaleString('en-IN')}</strong>
+                      </div>
+                      <div>
+                        <span style={{ fontSize: '0.6rem', color: '#888', textTransform: 'uppercase', display: 'block' }}>ESTIMATED NET PROFIT</span>
+                        <strong style={{ fontSize: '0.95rem', color: isProfitable ? '#2e7d32' : '#c62828' }}>
+                          ₹{netProfit.toLocaleString('en-IN')}
+                        </strong>
+                      </div>
+                      <div>
+                        <span style={{ fontSize: '0.6rem', color: '#888', textTransform: 'uppercase', display: 'block' }}>PROFIT MARGIN</span>
+                        <span style={{ fontSize: '0.85rem', fontWeight: '800', color: isProfitable ? '#2e7d32' : '#c62828', background: isProfitable ? '#e8f5e9' : '#ffebee', padding: '0.2rem 0.6rem', borderRadius: '2px' }}>
+                          {margin}%
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+
               {/* Product Specifications & Details */}
               <div className="input-group">
                 <label>PRODUCT DETAILS & SPECIFICATIONS (WHAT ALL WE HAVE EXISTING)</label>
@@ -5368,6 +5860,78 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                     placeholder="e.g. 52000"
                   />
                 </div>
+              </div>
+
+              {/* Atelier Cost Breakdown & Profit Margin Engine */}
+              <div style={{ background: '#faf9f6', padding: '1.2rem', border: '1px solid rgba(140,98,57,0.2)', borderRadius: '2px' }}>
+                <span style={{ fontSize: '0.68rem', fontWeight: '800', letterSpacing: '0.1em', color: '#8c6239', textTransform: 'uppercase', display: 'block', marginBottom: '0.8rem' }}>
+                  Atelier Cost Breakdown & Profit Calculator (Optional)
+                </span>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
+                  <div className="input-group">
+                    <label style={{ fontSize: '0.65rem' }}>CASTING & MFG COST (₹)</label>
+                    <input
+                      type="number"
+                      value={createCastingCost}
+                      onChange={(e) => setCreateCastingCost(e.target.value)}
+                      placeholder="e.g. 22000"
+                      style={{ background: '#fff' }}
+                    />
+                  </div>
+                  <div className="input-group">
+                    <label style={{ fontSize: '0.65rem' }}>GEMSTONE / DIAMOND COST (₹)</label>
+                    <input
+                      type="number"
+                      value={createGemstoneCost}
+                      onChange={(e) => setCreateGemstoneCost(e.target.value)}
+                      placeholder="e.g. 15000"
+                      style={{ background: '#fff' }}
+                    />
+                  </div>
+                  <div className="input-group">
+                    <label style={{ fontSize: '0.65rem' }}>HALLMARK & SHIPPING (₹)</label>
+                    <input
+                      type="number"
+                      value={createShippingCost}
+                      onChange={(e) => setCreateShippingCost(e.target.value)}
+                      placeholder="e.g. 1500"
+                      style={{ background: '#fff' }}
+                    />
+                  </div>
+                </div>
+
+                {/* Live Profit Preview Box */}
+                {(() => {
+                  const gross = parseFloat(createQuotedPrice || 0);
+                  const c = parseFloat(createCastingCost || 0);
+                  const g = parseFloat(createGemstoneCost || 0);
+                  const s = parseFloat(createShippingCost || 0);
+                  const totalCost = c + g + s;
+                  const netProfit = gross - totalCost;
+                  const margin = gross > 0 ? ((netProfit / gross) * 100).toFixed(1) : '0.0';
+                  const isProfitable = netProfit >= 0;
+
+                  return (
+                    <div style={{ marginTop: '1rem', padding: '0.8rem 1rem', background: '#fff', border: '1px solid rgba(0,0,0,0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                      <div>
+                        <span style={{ fontSize: '0.6rem', color: '#888', textTransform: 'uppercase', display: 'block' }}>TOTAL FABRICATION OUTLAY</span>
+                        <strong style={{ fontSize: '0.95rem', color: '#1a1a1a' }}>₹{totalCost.toLocaleString('en-IN')}</strong>
+                      </div>
+                      <div>
+                        <span style={{ fontSize: '0.6rem', color: '#888', textTransform: 'uppercase', display: 'block' }}>ESTIMATED NET PROFIT</span>
+                        <strong style={{ fontSize: '0.95rem', color: isProfitable ? '#2e7d32' : '#c62828' }}>
+                          ₹{netProfit.toLocaleString('en-IN')}
+                        </strong>
+                      </div>
+                      <div>
+                        <span style={{ fontSize: '0.6rem', color: '#888', textTransform: 'uppercase', display: 'block' }}>PROFIT MARGIN</span>
+                        <span style={{ fontSize: '0.85rem', fontWeight: '800', color: isProfitable ? '#2e7d32' : '#c62828', background: isProfitable ? '#e8f5e9' : '#ffebee', padding: '0.2rem 0.6rem', borderRadius: '2px' }}>
+                          {margin}%
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Product Specifications Section */}

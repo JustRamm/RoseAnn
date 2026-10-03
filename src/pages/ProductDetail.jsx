@@ -301,7 +301,12 @@ const ProductDetail = ({ profile }) => {
       category: product.category,
       selectedMetal: product.material
     });
-    openWhatsApp(message);
+    openWhatsApp(message, 'product_order', {
+      productId: product.id,
+      productName: product.name,
+      category: product.category,
+      price: product.price
+    });
   };
 
   const handleAddToWishlist = async () => {

@@ -286,7 +286,12 @@ const Bespoke = ({ profile }) => {
         customerName: profile?.name || ''
       });
 
-      openWhatsApp(message);
+      openWhatsApp(message, 'bespoke_quote', {
+        jewelryType,
+        foundation: quoteMetal,
+        budget: quoteBudget,
+        deliveryDate: quoteDeliveryDate
+      });
       playSuccessSound();
       setStep('success');
     } catch (err) {
@@ -368,7 +373,14 @@ const Bespoke = ({ profile }) => {
         customerPhone: profile?.phone || ''
       });
 
-      openWhatsApp(message);
+      openWhatsApp(message, 'bespoke_studio_blueprint', {
+        jewelryType,
+        foundation,
+        geometry,
+        template,
+        metal,
+        size
+      });
       playSuccessSound();
       setStep('success');
     } catch (err) {

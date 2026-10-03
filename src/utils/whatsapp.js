@@ -34,10 +34,34 @@ export const getProductUrl = (productId) => {
 };
 
 /**
+ * Log inquiry events for atelier conversion rate calculation
+ */
+export const logInquiryEvent = (inquiryType = 'general', details = {}) => {
+  try {
+    const timestamp = new Date().toISOString();
+    const existing = JSON.parse(localStorage.getItem('ra_inquiry_logs') || '[]');
+    existing.unshift({
+      id: 'INQ-' + Date.now(),
+      type: inquiryType,
+      details,
+      created_at: timestamp
+    });
+    // Keep last 500 inquiries
+    localStorage.setItem('ra_inquiry_logs', JSON.stringify(existing.slice(0, 500)));
+    window.dispatchEvent(new CustomEvent('ra-inquiry-logged', { detail: { type: inquiryType, details } }));
+  } catch (err) {
+    console.warn('Inquiry telemetry tracking error:', err);
+  }
+};
+
+/**
  * Open WhatsApp with a pre-formatted message directly to the owner in 1 click
  * @param {string} message 
+ * @param {string} inquiryType
+ * @param {object} details
  */
-export const openWhatsApp = (message) => {
+export const openWhatsApp = (message, inquiryType = 'general', details = {}) => {
+  logInquiryEvent(inquiryType, details);
   const encoded = encodeURIComponent(message);
   const url = `https://wa.me/${OWNER_WHATSAPP_NUMBER}?text=${encoded}`;
   window.open(url, '_blank', 'noopener,noreferrer');
