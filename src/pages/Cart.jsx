@@ -603,7 +603,7 @@ const Cart = ({ profile }) => {
                   style={{ width: '18px', height: '18px', accentColor: 'var(--accent-color)', cursor: 'pointer' }}
                 />
                 <label htmlFor="gift-wrap-check" style={{ margin: 0, fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.05em', cursor: 'pointer' }}>
-                  🎁 REQUEST COMPLIMENTARY LINEN GIFT WRAPPING
+                  REQUEST COMPLIMENTARY LINEN GIFT WRAPPING
                 </label>
               </div>
 

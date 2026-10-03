@@ -1989,10 +1989,10 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   // Atelier Pipeline & Stage Funnel Metrics
   const pipelineMetrics = (() => {
     const stages = {
-      pending: { label: 'Pending Consultation', count: 0, value: 0, color: '#aa825d', icon: '💬' },
-      in_production: { label: 'In Workshop Fabrication', count: 0, value: 0, color: '#8c6239', icon: '⚒️' },
-      ready: { label: 'Ready for QC / Dispatch', count: 0, value: 0, color: '#2e7d32', icon: '✨' },
-      delivered: { label: 'Delivered to Client', count: 0, value: 0, color: '#1a1a1a', icon: '📦' }
+      pending: { label: 'Pending Consultation', count: 0, value: 0, color: '#aa825d', stageCode: 'STAGE I' },
+      in_production: { label: 'In Workshop Fabrication', count: 0, value: 0, color: '#8c6239', stageCode: 'STAGE II' },
+      ready: { label: 'Ready for QC / Dispatch', count: 0, value: 0, color: '#2e7d32', stageCode: 'STAGE III' },
+      delivered: { label: 'Delivered to Client', count: 0, value: 0, color: '#1a1a1a', stageCode: 'STAGE IV' }
     };
     (filteredBookings || []).forEach(b => {
       if (!b) return;
@@ -2140,11 +2140,11 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       {deadlineAlerts.length > 0 && (
         <div style={{ marginBottom: '2rem', padding: '1.5rem', background: '#fdfbf7', border: '1px solid #ebd9c8', borderRadius: '4px', borderLeft: '4px solid #8c6239' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-              <span style={{ fontSize: '1.2rem' }}>⏱️</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+              <span style={{ fontSize: '0.65rem', fontWeight: '800', letterSpacing: '0.12em', padding: '0.2rem 0.5rem', background: '#8c6239', color: '#fff', borderRadius: '2px' }}>DEADLINE RADAR</span>
               <div>
                 <h4 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontSize: '1.1rem', letterSpacing: '0.05em', color: '#1a1a1a' }}>
-                  Critical Deadlines Radar ({deadlineAlerts.length} Action Items)
+                  Critical Production Schedule ({deadlineAlerts.length} Action Items)
                 </h4>
                 <p style={{ margin: '0.2rem 0 0', fontSize: '0.75rem', color: '#7a5a3a' }}>
                   Upcoming client delivery deadlines and workshop receiving dates within 14 days
@@ -2277,7 +2277,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '1rem' }}>{st.icon}</span>
+                <span style={{ fontSize: '0.6rem', fontWeight: '800', letterSpacing: '0.08em', color: '#8c6239', background: 'rgba(140,98,57,0.1)', padding: '0.15rem 0.4rem', borderRadius: '2px' }}>{st.stageCode}</span>
                 <span style={{ fontSize: '1.2rem', fontWeight: '800', color: '#1a1a1a' }}>{st.count}</span>
               </div>
               <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#333', marginTop: '0.2rem' }}>
@@ -2663,7 +2663,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   <div className="tags-meta" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                     {hasCustom && <span className="custom-badge">CUSTOM ORDER</span>}
                     {order.gift_wrap && (
-                      <span className="custom-badge" style={{ backgroundColor: '#8c6239', color: '#fff', border: 'none' }}>🎁 GIFT WRAP</span>
+                      <span className="custom-badge" style={{ backgroundColor: '#8c6239', color: '#fff', border: 'none' }}>GIFT WRAP</span>
                     )}
                     <i className={`ph ph-caret-down expand-icon ${expandedOrderId === order.id ? 'open' : ''}`}></i>
                   </div>
@@ -2767,7 +2767,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
                       {order.gift_wrap && (
                         <div style={{ background: '#faf9f6', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '1rem', marginTop: '1rem', fontSize: '0.75rem' }}>
-                          <strong style={{ color: '#8c6239', display: 'block', marginBottom: '0.25rem' }}>🎁 GIFT MESSAGE ATTACHED:</strong>
+                          <strong style={{ color: '#8c6239', display: 'block', marginBottom: '0.25rem' }}>GIFT MESSAGE ATTACHED:</strong>
                           <p style={{ margin: 0, fontStyle: 'italic', color: '#444' }}>"{order.gift_message || 'No message provided.'}"</p>
                         </div>
                       )}
