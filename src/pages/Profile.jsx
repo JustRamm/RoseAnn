@@ -34,6 +34,32 @@ const isVideoUrl = (url) => {
   return /\.(mp4|webm|ogg|mov|avi|m4v)$/i.test(cleanUrl);
 };
 
+export const getBookingMeta = (b) => {
+  if (!b) return {};
+  let meta = {};
+  if (b.customization?.narrative) {
+    try {
+      if (typeof b.customization.narrative === 'string' && b.customization.narrative.startsWith('{')) {
+        meta = JSON.parse(b.customization.narrative);
+      }
+    } catch {
+      meta = {};
+    }
+  }
+  return {
+    customer_email: b.customer_email || meta.customer_email || (b.contact_info?.includes('@') ? b.contact_info.split(' • ')[0] : '') || b.profile?.email || '',
+    customer_name: b.customer_name || meta.customer_name || b.profile?.name || 'Valued Client',
+    customer_phone: b.customer_phone || meta.customer_phone || (b.contact_info?.includes(' • ') ? b.contact_info.split(' • ')[1] : '') || b.profile?.phone || '',
+    desired_delivery_date: b.desired_delivery_date || meta.desired_delivery_date || b.postponed_date || null,
+    receiving_date: b.receiving_date || meta.receiving_date || null,
+    product_details: b.product_details || meta.product_details || (!b.customization?.narrative?.startsWith('{') ? b.customization?.narrative : '') || '',
+    internal_notes: b.internal_notes || meta.internal_notes || '',
+    production_status: b.production_status || meta.production_status || b.status || 'pending',
+    production_images: (b.production_images && b.production_images.length > 0) ? b.production_images : ((meta.production_images && meta.production_images.length > 0) ? meta.production_images : (b.customization?.reference_images || (b.customization?.reference_image ? [b.customization.reference_image] : []))),
+    quoted_price: parseFloat(b.quoted_price || meta.quoted_price || b.customization?.calculated_price || 0)
+  };
+};
+
 const Profile = ({ session, profile, onProfileUpdate }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -96,6 +122,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
   // General state for dynamic listings
   const [loading, setLoading] = useState(true);
+  const [hasInitialLoaded, setHasInitialLoaded] = useState(false);
   const [orders, setOrders] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [issues, setIssues] = useState([]);
@@ -148,6 +175,46 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [newPriceUnit, setNewPriceUnit] = useState('gram');
   const [priceAddLoading, setPriceAddLoading] = useState(false);
 
+  // Admin: Custom Order Production Management State
+  const [managingOrder, setManagingOrder] = useState(null); // the booking object being managed
+  const [mgmtDeliveryDate, setMgmtDeliveryDate] = useState('');
+  const [mgmtReceivingDate, setMgmtReceivingDate] = useState('');
+  const [mgmtProductDetails, setMgmtProductDetails] = useState('');
+  const [mgmtInternalNotes, setMgmtInternalNotes] = useState('');
+  const [mgmtImages, setMgmtImages] = useState([]); // File objects
+  const [mgmtExistingImages, setMgmtExistingImages] = useState([]); // existing URLs
+  const [mgmtSaveLoading, setMgmtSaveLoading] = useState(false);
+  const [mgmtProductionStatus, setMgmtProductionStatus] = useState('pending');
+  const [mgmtQuotedPrice, setMgmtQuotedPrice] = useState('');
+
+  // Admin: Create Custom Order Placed By User State
+  const [allProfiles, setAllProfiles] = useState([]);
+  const [showCreateOrderModal, setShowCreateOrderModal] = useState(false);
+  const [createUserId, setCreateUserId] = useState('');
+  const [createUseManualEmail, setCreateUseManualEmail] = useState(false);
+  const [createCustomerEmail, setCreateCustomerEmail] = useState('');
+  const [createCustomerName, setCreateCustomerName] = useState('');
+  const [createCustomerPhone, setCreateCustomerPhone] = useState('');
+  const [createDeliveryDate, setCreateDeliveryDate] = useState('');
+  const [createReceivingDate, setCreateReceivingDate] = useState('');
+  const [createBookingDate, setCreateBookingDate] = useState(new Date().toISOString().split('T')[0]);
+  const [createJewelryType, setCreateJewelryType] = useState('RINGS');
+  const [createFoundation, setCreateFoundation] = useState('18K Yellow Gold');
+  const [createGeometry, setCreateGeometry] = useState('Solitaire');
+  const [createChosenSize, setCreateChosenSize] = useState('');
+  const [createMetalWeight, setCreateMetalWeight] = useState('');
+  const [createStoneDetails, setCreateStoneDetails] = useState('');
+  const [createProductDetails, setCreateProductDetails] = useState('');
+  const [createQuotedPrice, setCreateQuotedPrice] = useState('');
+  const [createInternalNotes, setCreateInternalNotes] = useState('');
+  const [createProductionStatus, setCreateProductionStatus] = useState('pending');
+  const [createFiles, setCreateFiles] = useState([]);
+  const [createOrderLoading, setCreateOrderLoading] = useState(false);
+
+  // Order Management Search & Filter state
+  const [orderMgmtSearch, setOrderMgmtSearch] = useState('');
+  const [orderMgmtFilterStatus, setOrderMgmtFilterStatus] = useState('all');
+
   // Client account security states
   const [newEmail, setNewEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -167,7 +234,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     if (!silent) setLoading(true);
     try {
       if (isAdmin) {
-        if (activeTab === 'dashboard' || activeTab === 'orders') {
+        if (activeTab === 'dashboard' || activeTab === 'orders' || activeTab === 'custom_orders' || activeTab === 'order_management') {
           // Admin: Load all orders + join customer info & customizations
           const { data: ords } = await supabase
             .from('orders')
@@ -186,9 +253,16 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           // Admin: Load all bespoke custom orders
           const { data: bspk } = await supabase
             .from('custom_orders')
-            .select('*, profile:profiles(email, name), customization:customizations(*)')
-            .order('booking_date', { ascending: true });
+            .select('*, profile:profiles(email, name, phone), customization:customizations(*)')
+            .order('created_at', { ascending: false });
           setBookings(bspk || []);
+
+          // Admin: Load all registered customer profiles for user selection
+          const { data: profs } = await supabase
+            .from('profiles')
+            .select('id, name, email, phone')
+            .order('name', { ascending: true });
+          setAllProfiles(profs || []);
         }
 
         if (activeTab === 'dashboard' || activeTab === 'issues') {
@@ -251,22 +325,23 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           .order('created_at', { ascending: false });
         setShippingAddresses(addrs || []);
 
-        // Client: Load custom orders
+        // Client: Load custom orders (matching user_id OR customer_email)
+        const userEmail = session.user?.email ? session.user.email.toLowerCase() : '';
         const { data: clientBks } = await supabase
           .from('custom_orders')
           .select('*, customization:customizations(*)')
-          .eq('user_id', session.user.id)
+          .or(`user_id.eq.${session.user.id},customer_email.ilike.${userEmail}`)
           .order('booking_date', { ascending: true });
         setBookings(clientBks || []);
 
-        // Client: Load notifications
+        // Client: Load notifications (matching user_id, global broadcast null, or customer_email)
         const { data: notifs } = await supabase
           .from('notifications')
           .select(`
             *,
             notification_reads(user_id)
           `)
-          .or(`user_id.eq.${session.user.id},user_id.is.null`)
+          .or(`user_id.eq.${session.user.id},user_id.is.null,customer_email.ilike.${userEmail}`)
           .order('created_at', { ascending: false });
 
         setNotifications(notifs || []);
@@ -283,16 +358,16 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       console.error('Error fetching dashboard datasets:', err.message);
     } finally {
       if (!silent) setLoading(false);
+      setHasInitialLoaded(true);
     }
   }, [isAdmin, activeTab, session]);
 
   useEffect(() => {
     if (session) {
-      setTimeout(() => {
-        loadData();
-      }, 0);
+      // If initial load completed, silently sync in background so tab switches never flash skeletons
+      loadData(hasInitialLoaded);
     }
-  }, [session, activeTab, loadData]);
+  }, [session, activeTab, loadData, hasInitialLoaded]);
 
   useEffect(() => {
     if (activeTab === 'notifications') {
@@ -1079,7 +1154,313 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     }
   };
 
-  // Admin Actions: Resolve issues
+  // Admin Actions: Open the Order Management modal for a custom order
+  const openOrderManagement = (booking) => {
+    const meta = getBookingMeta(booking);
+    setManagingOrder(booking);
+    setMgmtDeliveryDate(meta.desired_delivery_date || '');
+    setMgmtReceivingDate(meta.receiving_date || '');
+    setMgmtProductDetails(meta.product_details || '');
+    setMgmtInternalNotes(meta.internal_notes || '');
+    setMgmtProductionStatus(meta.production_status || 'pending');
+    setMgmtQuotedPrice(meta.quoted_price ? String(meta.quoted_price) : '');
+    setMgmtExistingImages(meta.production_images || []);
+    setMgmtImages([]);
+  };
+
+  const closeOrderManagement = () => {
+    setManagingOrder(null);
+    setMgmtImages([]);
+    setMgmtExistingImages([]);
+  };
+
+  // Admin Actions: Save production details for a custom order
+  const handleSaveOrderManagement = async (e) => {
+    e.preventDefault();
+    if (!managingOrder) return;
+    setMgmtSaveLoading(true);
+
+    try {
+      // 1. Upload any new production images to Supabase storage
+      let uploadedUrls = [...mgmtExistingImages];
+      if (mgmtImages.length > 0) {
+        for (const file of mgmtImages) {
+          const fileExt = file.name.split('.').pop();
+          const fileName = `prod_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+          const { error: uploadError } = await supabase.storage
+            .from('bespoke-references')
+            .upload(fileName, file);
+          if (!uploadError) {
+            const { data } = supabase.storage
+              .from('bespoke-references')
+              .getPublicUrl(fileName);
+            if (data?.publicUrl) uploadedUrls.push(data.publicUrl);
+          }
+        }
+      }
+
+      const existingMeta = getBookingMeta(managingOrder);
+      const updatedMeta = {
+        ...existingMeta,
+        desired_delivery_date: mgmtDeliveryDate || null,
+        receiving_date: mgmtReceivingDate || null,
+        product_details: mgmtProductDetails || null,
+        internal_notes: mgmtInternalNotes || null,
+        production_status: mgmtProductionStatus,
+        production_images: uploadedUrls,
+        quoted_price: mgmtQuotedPrice ? parseFloat(mgmtQuotedPrice) : null
+      };
+
+      // 2. Save metadata to customizations table
+      if (managingOrder.customization_id) {
+        await supabase
+          .from('customizations')
+          .update({
+            narrative: JSON.stringify(updatedMeta),
+            calculated_price: mgmtQuotedPrice ? parseFloat(mgmtQuotedPrice) : null,
+            reference_images: uploadedUrls
+          })
+          .eq('id', managingOrder.customization_id);
+      }
+
+      // 3. Update status on custom_orders table
+      const newStatus = mgmtProductionStatus === 'in_production' || mgmtProductionStatus === 'ready' 
+        ? 'confirmed' 
+        : (mgmtProductionStatus === 'delivered' ? 'delivered' : managingOrder.status);
+
+      const orderUpdatePayload = {
+        status: newStatus,
+        postponed_date: mgmtDeliveryDate || null,
+        desired_delivery_date: mgmtDeliveryDate || null,
+        receiving_date: mgmtReceivingDate || null,
+        product_details: mgmtProductDetails || null,
+        internal_notes: mgmtInternalNotes || null,
+        production_status: mgmtProductionStatus || 'pending',
+        production_images: uploadedUrls,
+        quoted_price: mgmtQuotedPrice ? parseFloat(mgmtQuotedPrice) : null
+      };
+
+      await supabase
+        .from('custom_orders')
+        .update(orderUpdatePayload)
+        .eq('id', managingOrder.id);
+
+      // 4. Update local state
+      setBookings(prev => prev.map(b => b.id === managingOrder.id
+        ? { 
+            ...b, 
+            status: newStatus,
+            postponed_date: mgmtDeliveryDate || null,
+            customization: {
+              ...(b.customization || {}),
+              narrative: JSON.stringify(updatedMeta),
+              calculated_price: mgmtQuotedPrice ? parseFloat(mgmtQuotedPrice) : null,
+              reference_images: uploadedUrls
+            }
+          }
+        : b
+      ));
+
+      // 5. Notify client
+      let notifMsg = `Your bespoke custom order (REF-${managingOrder.id.substring(0,8).toUpperCase()}) fabrication stage is: ${mgmtProductionStatus.replace('_', ' ').toUpperCase()}.`;
+      if (mgmtQuotedPrice) notifMsg += ` Quoted Investment: ₹${Number(mgmtQuotedPrice).toLocaleString('en-IN')}.`;
+      if (mgmtDeliveryDate) notifMsg += ` Target Delivery: ${new Date(mgmtDeliveryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}.`;
+
+      if (managingOrder.user_id) {
+        await supabase.from('notifications').insert({
+          user_id: managingOrder.user_id,
+          title: 'Bespoke Order Update',
+          message: notifMsg,
+          type: 'standard'
+        });
+      }
+
+      alert('Production details saved successfully and client notified.');
+      closeOrderManagement();
+    } catch (err) {
+      console.error('Error saving order management details:', err.message);
+      alert('Failed to save: ' + err.message);
+    } finally {
+      setMgmtSaveLoading(false);
+    }
+  };
+
+  // Admin Actions: Customly add an order placed by the user
+  const resetCreateOrderForm = () => {
+    setCreateUserId('');
+    setCreateUseManualEmail(false);
+    setCreateCustomerEmail('');
+    setCreateCustomerName('');
+    setCreateCustomerPhone('');
+    setCreateDeliveryDate('');
+    setCreateReceivingDate('');
+    setCreateBookingDate(new Date().toISOString().split('T')[0]);
+    setCreateJewelryType('RINGS');
+    setCreateFoundation('18K Yellow Gold');
+    setCreateGeometry('Solitaire');
+    setCreateChosenSize('');
+    setCreateMetalWeight('');
+    setCreateStoneDetails('');
+    setCreateProductDetails('');
+    setCreateQuotedPrice('');
+    setCreateInternalNotes('');
+    setCreateProductionStatus('pending');
+    setCreateFiles([]);
+    setShowCreateOrderModal(false);
+  };
+
+  const handleCreateCustomOrder = async (e) => {
+    e.preventDefault();
+    
+    let targetUserId = null;
+    let targetEmail = '';
+    let targetName = 'Valued Client';
+    let targetPhone = null;
+
+    if (createUseManualEmail) {
+      if (!createCustomerEmail || !createCustomerEmail.includes('@')) {
+        alert('Please enter a valid customer email address.');
+        return;
+      }
+      targetEmail = createCustomerEmail.trim().toLowerCase();
+      targetName = createCustomerName.trim() || 'Valued Client';
+      targetPhone = createCustomerPhone.trim() || null;
+
+      // Check if this email already exists in registered profiles
+      const matched = allProfiles.find(p => p.email?.toLowerCase() === targetEmail);
+      if (matched) {
+        targetUserId = matched.id;
+        if (!createCustomerName && matched.name) targetName = matched.name;
+        if (!createCustomerPhone && matched.phone) targetPhone = matched.phone;
+      } else {
+        // Fall back to current admin session ID so NOT NULL user_id constraint is satisfied
+        targetUserId = session?.user?.id;
+      }
+    } else {
+      if (!createUserId) {
+        alert('Please select a registered client or toggle to enter a customer email.');
+        return;
+      }
+      const matched = allProfiles.find(p => p.id === createUserId);
+      targetUserId = createUserId;
+      targetEmail = matched?.email ? matched.email.toLowerCase() : '';
+      targetName = matched?.name || 'Valued Client';
+      targetPhone = matched?.phone || null;
+    }
+
+    setCreateOrderLoading(true);
+
+    try {
+      // 1. Upload attached reference/production images to Supabase storage
+      let uploadedUrls = [];
+      if (createFiles && createFiles.length > 0) {
+        for (const file of createFiles) {
+          const fileExt = file.name.split('.').pop();
+          const fileName = `custom_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+          const { error: uploadError } = await supabase.storage
+            .from('bespoke-references')
+            .upload(fileName, file);
+          if (!uploadError) {
+            const { data } = supabase.storage
+              .from('bespoke-references')
+              .getPublicUrl(fileName);
+            if (data?.publicUrl) uploadedUrls.push(data.publicUrl);
+          }
+        }
+      }
+
+      // 2. Prepare rich metadata payload
+      const metaPayload = {
+        customer_email: targetEmail,
+        customer_name: targetName,
+        customer_phone: targetPhone,
+        product_details: createProductDetails,
+        internal_notes: createInternalNotes,
+        desired_delivery_date: createDeliveryDate || null,
+        receiving_date: createReceivingDate || null,
+        production_status: createProductionStatus,
+        quoted_price: createQuotedPrice ? parseFloat(createQuotedPrice) : null,
+        production_images: uploadedUrls
+      };
+
+      // 3. Create customization record with existing product details and specs
+      const { data: customRecord, error: customError } = await supabase
+        .from('customizations')
+        .insert({
+          user_id: targetUserId,
+          jewelry_type: createJewelryType,
+          foundation: createFoundation,
+          geometry: createGeometry,
+          primary_metal: createFoundation,
+          chosen_size: createChosenSize || null,
+          metal_weight: createMetalWeight ? parseFloat(createMetalWeight) : null,
+          reference_image: uploadedUrls[0] || null,
+          reference_images: uploadedUrls,
+          narrative: JSON.stringify(metaPayload),
+          calculated_price: createQuotedPrice ? parseFloat(createQuotedPrice) : null
+        })
+        .select()
+        .single();
+
+      if (customError) throw customError;
+
+      // 4. Create the custom order record
+      const insertPayload = {
+        user_id: targetUserId,
+        booking_date: createBookingDate || new Date().toISOString().split('T')[0],
+        booking_time: '12:00',
+        type: 'bespoke_atelier',
+        status: createProductionStatus === 'in_production' || createProductionStatus === 'ready' ? 'confirmed' : createProductionStatus,
+        customization_id: customRecord.id,
+        contact_info: targetEmail ? `${targetEmail}${targetPhone ? ' • ' + targetPhone : ''}` : null,
+        postponed_date: createDeliveryDate || null,
+        customer_email: targetEmail || null,
+        customer_name: targetName || null,
+        customer_phone: targetPhone || null,
+        desired_delivery_date: createDeliveryDate || null,
+        receiving_date: createReceivingDate || null,
+        product_details: createProductDetails || null,
+        internal_notes: createInternalNotes || null,
+        production_status: createProductionStatus || 'pending',
+        production_images: uploadedUrls,
+        quoted_price: createQuotedPrice ? parseFloat(createQuotedPrice) : null
+      };
+
+      const { data: newBooking, error: bookingError } = await supabase
+        .from('custom_orders')
+        .insert(insertPayload)
+        .select('*, profile:profiles(email, name, phone), customization:customizations(*)')
+        .single();
+
+      if (bookingError) throw bookingError;
+
+      // 5. Update local state
+      setBookings(prev => [newBooking, ...prev]);
+
+      // 6. Send notification to the user if registered
+      if (targetUserId && targetUserId !== session?.user?.id) {
+        let notifMsg = `A new bespoke fine jewelry order has been registered for you by Roseann Atelier.`;
+        if (createQuotedPrice) notifMsg += ` Quoted Investment: ₹${Number(createQuotedPrice).toLocaleString('en-IN')}.`;
+        if (createDeliveryDate) notifMsg += ` Estimated Delivery: ${new Date(createDeliveryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}.`;
+
+        await supabase.from('notifications').insert({
+          user_id: targetUserId,
+          title: 'Bespoke Order Registered',
+          message: notifMsg,
+          type: 'standard'
+        });
+      }
+
+      alert(`Custom order successfully registered for ${targetEmail || targetName}! The order and all fabrication details are live.`);
+      resetCreateOrderForm();
+    } catch (err) {
+      console.error('Error creating custom order:', err.message);
+      alert('Failed to create custom order: ' + err.message);
+    } finally {
+      setCreateOrderLoading(false);
+    }
+  };
+
   const handleIssueStatusChange = async (issueId, newStatus) => {
     try {
       await supabase
@@ -1488,7 +1869,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       : orders;
       
     const filteredBookings = cutoff
-      ? bookings.filter(b => new Date(b.booking_date) >= cutoff)
+      ? bookings.filter(b => new Date(b.created_at || b.booking_date) >= cutoff)
       : bookings;
       
     const filteredIssues = cutoff
@@ -1500,13 +1881,17 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
   const { filteredOrders, filteredBookings, filteredIssues } = getFilteredData();
 
-  const totalSales = filteredOrders.reduce((sum, o) => sum + (o.status !== 'cancelled' ? parseFloat(o.total_amount || 0) : 0), 0);
-  const pendingBookings = filteredBookings.filter(b => b.status === 'pending').length;
+  // Combine standard e-commerce orders + custom WhatsApp orders for accurate atelier revenue
+  const standardOrdersSales = filteredOrders.reduce((sum, o) => sum + (o.status !== 'cancelled' ? parseFloat(o.total_amount || 0) : 0), 0);
+  const customOrdersSales = filteredBookings.reduce((sum, b) => sum + (b.production_status !== 'cancelled' && b.status !== 'cancelled' ? parseFloat(b.quoted_price || b.customization?.calculated_price || 0) : 0), 0);
+  const totalSales = standardOrdersSales + customOrdersSales;
+
+  const pendingBookings = filteredBookings.filter(b => !b.production_status || b.production_status === 'pending' || b.status === 'pending').length;
   const openIssues = filteredIssues.filter(i => i.status !== 'resolved').length;
   const activeProductsCount = adminProducts.length;
-  const totalOrdersCount = filteredOrders.length;
+  const totalOrdersCount = filteredOrders.length + filteredBookings.length;
 
-  // Dynamic sales tracking based on timeframe selection (computed from orders)
+  // Dynamic sales tracking based on timeframe selection (computed from both regular & custom WhatsApp orders)
   const salesChartData = (() => {
     const now = new Date();
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -1529,6 +1914,19 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           }
         });
       });
+
+      bookings.forEach(b => {
+        if (b.production_status === 'cancelled' || b.status === 'cancelled') return;
+        const price = parseFloat(b.quoted_price || b.customization?.calculated_price || 0);
+        if (!price) return;
+        const bDate = new Date(b.created_at || b.booking_date);
+        weeks.forEach(w => {
+          if (bDate >= w.start && bDate <= w.end) {
+            w.amount += price;
+          }
+        });
+      });
+
       return weeks.map(w => ({ month: w.label, amount: w.amount }));
     } else {
       // Group by month for 6 months, yearly, or all time
@@ -1551,6 +1949,21 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           salesByMonth[key].amount += parseFloat(o.total_amount || 0);
         }
       });
+
+      bookings.forEach(b => {
+        if (b.production_status === 'cancelled' || b.status === 'cancelled') return;
+        const price = parseFloat(b.quoted_price || b.customization?.calculated_price || 0);
+        if (!price) return;
+        const d = new Date(b.created_at || b.booking_date);
+        if (!cutoff || d >= cutoff) {
+          const key = `${d.getFullYear()}-${d.getMonth()}`;
+          if (!salesByMonth[key]) {
+            salesByMonth[key] = { month: monthNames[d.getMonth()], amount: 0, sortKey: d.getTime() };
+          }
+          salesByMonth[key].amount += price;
+        }
+      });
+
       const sorted = Object.values(salesByMonth).sort((a, b) => a.sortKey - b.sortKey);
       
       if (analyticsTimeframe === '6months') {
@@ -1601,7 +2014,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       <div className="dashboard-filter-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2.5rem', borderBottom: '1px solid rgba(0,0,0,0.05)', paddingBottom: '1.5rem', flexWrap: 'wrap', gap: '1.5rem' }}>
         <div>
           <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '2.4rem', fontWeight: '400', margin: 0 }}>Atelier Analytics</h2>
-          <p style={{ margin: '0.3rem 0 0 0', fontSize: '0.8rem', color: '#666' }}>Real-time workshop activity and sales metrics</p>
+          <p style={{ margin: '0.3rem 0 0 0', fontSize: '0.8rem', color: '#666' }}>Real-time workshop activity, sales metrics, and catalog engagement</p>
         </div>
         <div className="timeframe-buttons" style={{ display: 'flex', gap: '0.3rem', background: '#f5f5f3', padding: '0.3rem', borderRadius: '4px' }}>
           {[
@@ -1806,7 +2219,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     <form className="admin-form-view animate-fade" onSubmit={handleProductUpload}>
       <h3>Publish New Fine Jewelry Blueprint</h3>
       <p style={{ color: '#666', fontSize: '0.85rem', marginBottom: '2.5rem' }}>
-        Fill in comprehensive jewelry specifications. All details will be formatted for clients to review and inquire directly on WhatsApp.
+        Fill in comprehensive standard jewelry specifications. All details will be formatted for clients to review and inquire directly on WhatsApp.
       </p>
 
       <div className="form-grid">
@@ -1830,7 +2243,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
         <div className="input-group">
           <label>BASE REFERENCE RATE (₹) *</label>
-          <input type="number" placeholder="e.g. 45000 (Internal rate — shown as 'Price upon Inquiry' to clients)" value={newPdtPrice} onChange={(e) => setNewPdtPrice(e.target.value)} required />
+          <input type="number" placeholder="e.g. 250000" value={newPdtPrice} onChange={(e) => setNewPdtPrice(e.target.value)} required />
         </div>
 
         <div className="input-group">
@@ -1839,12 +2252,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             <option value="">Select Metal Purity</option>
             <option value="18K Yellow Gold">18K Yellow Gold</option>
             <option value="18K Rose Gold">18K Rose Gold</option>
-            <option value="18K White Gold">18K White Gold</option>
             <option value="14K Yellow Gold">14K Yellow Gold</option>
             <option value="14K Rose Gold">14K Rose Gold</option>
-            <option value="14K White Gold">14K White Gold</option>
             <option value="22K Yellow Gold">22K Yellow Gold</option>
-            <option value="950 Platinum">950 Platinum</option>
             <option value="925 Sterling Silver">925 Sterling Silver</option>
             <option value="Custom Alloy / Other">Custom Alloy / Other</option>
           </select>
@@ -1852,26 +2262,26 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
         <div className="input-group">
           <label>SPECS OVERLINE / SUMMARY</label>
-          <input type="text" placeholder="e.g. 18K GOLD • BIS 750 • 1.2CT VVS1 DIAMOND" value={newPdtSpecs} onChange={(e) => setNewPdtSpecs(e.target.value)} />
+          <input type="text" placeholder="e.g. 18K GOLD • BIS 750 • IGI / GIA CERTIFIED" value={newPdtSpecs} onChange={(e) => setNewPdtSpecs(e.target.value)} />
         </div>
 
         <div className="input-group">
-          <label>GROSS & NET METAL WEIGHT</label>
+          <label>GROSS & NET METAL WEIGHT (G)</label>
           <input 
             type="text" 
             value={newPdtWeight} 
             onChange={(e) => setNewPdtWeight(e.target.value)} 
-            placeholder="e.g. Gross: 4.85g / Net Gold: 4.30g"
+            placeholder="e.g. 5.000"
           />
         </div>
 
         <div className="input-group">
-          <label>DIAMOND & GEMSTONE DETAILS</label>
+          <label>DIAMOND & GEMSTONE DETAILS (CT)</label>
           <input 
             type="text" 
             value={newPdtStoneDetails} 
             onChange={(e) => setNewPdtStoneDetails(e.target.value)} 
-            placeholder="e.g. 0.90 TCW • VVS1 Clarity • E-F Color • Brilliant Cut"
+            placeholder="e.g. 1.000 (1.000ct Round Brilliant VVS1 • E-F Color)"
           />
         </div>
 
@@ -1881,7 +2291,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             type="text" 
             value={newPdtDimensions} 
             onChange={(e) => setNewPdtDimensions(e.target.value)} 
-            placeholder="e.g. Band width 2.2mm • Standard Sizes 10-18 (Custom on WhatsApp)"
+            placeholder="e.g. Band width 2.2mm • Ring Sizes 10-18 (Custom on WhatsApp)"
           />
         </div>
 
@@ -2252,13 +2662,23 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                     )}
                   </td>
                   <td>
-                    {(booking.status === 'pending' || booking.status === 'postponed') && (
-                      <div className="action-buttons" style={{ display: 'flex', gap: '0.5rem', flexDirection: 'column' }}>
-                        <button className="confirm" onClick={() => handleBookingStatusChange(booking.id, 'confirmed', booking.user_id)}>APPROVE</button>
-                        <button className="confirm" style={{ backgroundColor: '#8c6239' }} onClick={() => handlePostponeBooking(booking)}>RESCHEDULE</button>
-                        <button className="cancel" onClick={() => handleBookingStatusChange(booking.id, 'cancelled', booking.user_id)}>DECLINE</button>
-                      </div>
-                    )}
+                    <div className="action-buttons" style={{ display: 'flex', gap: '0.5rem', flexDirection: 'column' }}>
+                      {(booking.status === 'pending' || booking.status === 'postponed') && (
+                        <>
+                          <button className="confirm" onClick={() => handleBookingStatusChange(booking.id, 'confirmed', booking.user_id)}>APPROVE</button>
+                          <button className="confirm" style={{ backgroundColor: '#8c6239' }} onClick={() => handlePostponeBooking(booking)}>RESCHEDULE</button>
+                          <button className="cancel" onClick={() => handleBookingStatusChange(booking.id, 'cancelled', booking.user_id)}>DECLINE</button>
+                        </>
+                      )}
+                      <button
+                        style={{ background: '#1a1a1a', color: '#fff', border: 'none', padding: '0.45rem 0.8rem', fontSize: '0.62rem', fontWeight: '700', letterSpacing: '0.06em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', transition: 'background 0.2s' }}
+                        onMouseEnter={(e) => e.target.style.background = '#8c6239'}
+                        onMouseLeave={(e) => e.target.style.background = '#1a1a1a'}
+                        onClick={() => openOrderManagement(booking)}
+                      >
+                        <i className="ph ph-gear"></i> MANAGE
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -2268,6 +2688,398 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       )}
     </div>
   );
+
+  // ============================================================
+  // DEDICATED ADMIN ORDER MANAGEMENT TAB
+  // ============================================================
+  const renderAdminOrderManagement = () => {
+    // Filter & Search logic
+    const filteredBookings = bookings.filter((b) => {
+      const q = orderMgmtSearch.trim().toLowerCase();
+      const matchesSearch = !q || (
+        (b.id && b.id.toLowerCase().includes(q)) ||
+        (b.profile?.name && b.profile.name.toLowerCase().includes(q)) ||
+        (b.profile?.email && b.profile.email.toLowerCase().includes(q)) ||
+        (b.product_details && b.product_details.toLowerCase().includes(q)) ||
+        (b.customization?.jewelry_type && b.customization.jewelry_type.toLowerCase().includes(q)) ||
+        (b.customization?.foundation && b.customization.foundation.toLowerCase().includes(q))
+      );
+
+      const matchesStatus = orderMgmtFilterStatus === 'all' || 
+        (orderMgmtFilterStatus === 'pending' && (!b.production_status || b.production_status === 'pending')) ||
+        (b.production_status === orderMgmtFilterStatus);
+
+      return matchesSearch && matchesStatus;
+    });
+
+    const countInProd = bookings.filter(b => b.production_status === 'in_production').length;
+    const countReady = bookings.filter(b => b.production_status === 'ready').length;
+    const countDelivered = bookings.filter(b => b.production_status === 'delivered').length;
+    const countPending = bookings.filter(b => !b.production_status || b.production_status === 'pending').length;
+
+    return (
+      <div className="admin-list-view animate-fade">
+        {/* Top Header Banner */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '2rem', flexWrap: 'wrap', gap: '1.5rem', borderBottom: '1px solid rgba(0,0,0,0.06)', paddingBottom: '1.5rem' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.3rem' }}>
+              <span style={{ fontSize: '0.65rem', fontWeight: '800', letterSpacing: '0.15em', color: '#8c6239', textTransform: 'uppercase', background: 'rgba(140,98,57,0.08)', padding: '0.2rem 0.6rem', borderRadius: '2px' }}>
+                ATELIER LOGISTICS & PRODUCTION DESK
+              </span>
+            </div>
+            <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '2.2rem', fontWeight: '400', margin: '0.2rem 0 0.4rem 0' }}>
+              Custom Order & Production Management
+            </h2>
+            <p style={{ color: '#666', fontSize: '0.85rem', margin: 0 }}>
+              Track manufacturing progress, set delivery deadlines, log manufacturer receipt dates, upload production images, and register custom user orders.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => {
+                resetCreateOrderForm();
+                setShowCreateOrderModal(true);
+              }}
+              style={{
+                background: '#1a1a1a',
+                color: '#fff',
+                border: 'none',
+                padding: '0.85rem 1.6rem',
+                fontSize: '0.75rem',
+                fontWeight: '700',
+                letterSpacing: '0.1em',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.6rem',
+                boxShadow: '0 4px 15px rgba(0,0,0,0.15)',
+                transition: 'all 0.2s ease'
+              }}
+              onMouseEnter={(e) => e.target.style.background = '#8c6239'}
+              onMouseLeave={(e) => e.target.style.background = '#1a1a1a'}
+            >
+              <i className="ph ph-plus-circle" style={{ fontSize: '1.1rem' }}></i>
+              + CUSTOM ORDER (LOG FOR USER)
+            </button>
+          </div>
+        </div>
+
+        {/* Metric KPI Cards */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
+          <div style={{ background: '#fff', padding: '1.2rem', border: '1px solid rgba(0,0,0,0.06)', borderTop: '3px solid #1a1a1a' }}>
+            <span style={{ fontSize: '0.65rem', letterSpacing: '0.1em', color: '#666', textTransform: 'uppercase', fontWeight: '700' }}>TOTAL CUSTOM ORDERS</span>
+            <div style={{ fontSize: '1.8rem', fontWeight: '700', color: '#1a1a1a', marginTop: '0.4rem' }}>{bookings.length}</div>
+          </div>
+          <div style={{ background: '#fff', padding: '1.2rem', border: '1px solid rgba(0,0,0,0.06)', borderTop: '3px solid #8c6239' }}>
+            <span style={{ fontSize: '0.65rem', letterSpacing: '0.1em', color: '#8c6239', textTransform: 'uppercase', fontWeight: '700' }}>PENDING VALIDATION</span>
+            <div style={{ fontSize: '1.8rem', fontWeight: '700', color: '#8c6239', marginTop: '0.4rem' }}>{countPending}</div>
+          </div>
+          <div style={{ background: '#fff', padding: '1.2rem', border: '1px solid rgba(0,0,0,0.06)', borderTop: '3px solid #c5a059' }}>
+            <span style={{ fontSize: '0.65rem', letterSpacing: '0.1em', color: '#c5a059', textTransform: 'uppercase', fontWeight: '700' }}>IN PRODUCTION (MFG)</span>
+            <div style={{ fontSize: '1.8rem', fontWeight: '700', color: '#c5a059', marginTop: '0.4rem' }}>{countInProd}</div>
+          </div>
+          <div style={{ background: '#fff', padding: '1.2rem', border: '1px solid rgba(0,0,0,0.06)', borderTop: '3px solid #1a1a1a' }}>
+            <span style={{ fontSize: '0.65rem', letterSpacing: '0.1em', color: '#1a1a1a', textTransform: 'uppercase', fontWeight: '700' }}>READY FOR CLIENT</span>
+            <div style={{ fontSize: '1.8rem', fontWeight: '700', color: '#1a1a1a', marginTop: '0.4rem' }}>{countReady}</div>
+          </div>
+          <div style={{ background: '#fff', padding: '1.2rem', border: '1px solid rgba(0,0,0,0.06)', borderTop: '3px solid #666666' }}>
+            <span style={{ fontSize: '0.65rem', letterSpacing: '0.1em', color: '#666666', textTransform: 'uppercase', fontWeight: '700' }}>DELIVERED</span>
+            <div style={{ fontSize: '1.8rem', fontWeight: '700', color: '#666666', marginTop: '0.4rem' }}>{countDelivered}</div>
+          </div>
+        </div>
+
+        {/* Filter and Search Bar */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem', background: '#faf9f6', padding: '0.8rem 1.2rem', border: '1px solid rgba(0,0,0,0.05)' }}>
+          {/* Search box */}
+          <div style={{ position: 'relative', minWidth: '280px', flex: '1 1 300px' }}>
+            <i className="ph ph-magnifying-glass" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#888' }}></i>
+            <input
+              type="text"
+              placeholder="Search by Client Name, Email, Order #, Specs..."
+              value={orderMgmtSearch}
+              onChange={(e) => setOrderMgmtSearch(e.target.value)}
+              style={{ width: '100%', padding: '0.6rem 0.8rem 0.6rem 2.2rem', border: '1px solid rgba(0,0,0,0.1)', background: '#fff', fontSize: '0.8rem', outline: 'none' }}
+            />
+            {orderMgmtSearch && (
+              <button
+                type="button"
+                onClick={() => setOrderMgmtSearch('')}
+                style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#888', fontSize: '0.8rem' }}
+              >
+                ×
+              </button>
+            )}
+          </div>
+
+          {/* Status Tabs */}
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+            {[
+              { id: 'all', label: 'ALL' },
+              { id: 'pending', label: 'PENDING' },
+              { id: 'in_production', label: 'IN PRODUCTION' },
+              { id: 'ready', label: 'READY' },
+              { id: 'delivered', label: 'DELIVERED' }
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setOrderMgmtFilterStatus(tab.id)}
+                style={{
+                  border: 'none',
+                  background: orderMgmtFilterStatus === tab.id ? '#1a1a1a' : '#fff',
+                  color: orderMgmtFilterStatus === tab.id ? '#fff' : '#666',
+                  padding: '0.45rem 0.9rem',
+                  fontSize: '0.65rem',
+                  fontWeight: '700',
+                  letterSpacing: '0.08em',
+                  cursor: 'pointer',
+                  boxShadow: orderMgmtFilterStatus === tab.id ? '0 2px 6px rgba(0,0,0,0.15)' : 'none',
+                  border: '1px solid rgba(0,0,0,0.06)'
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Order Cards List */}
+        {filteredBookings.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '3.5rem 1rem', background: '#fff', border: '1px solid rgba(0,0,0,0.06)' }}>
+            <i className="ph ph-tray" style={{ fontSize: '2.5rem', color: '#bbb', marginBottom: '0.8rem', display: 'block' }}></i>
+            <p style={{ margin: 0, color: '#666', fontSize: '0.9rem' }}>No custom orders found matching your search criteria.</p>
+            {orderMgmtSearch && (
+              <button
+                type="button"
+                onClick={() => { setOrderMgmtSearch(''); setOrderMgmtFilterStatus('all'); }}
+                style={{ marginTop: '1rem', background: 'none', border: '1px solid #8c6239', color: '#8c6239', padding: '0.4rem 1rem', fontSize: '0.72rem', cursor: 'pointer' }}
+              >
+                Clear Filters
+              </button>
+            )}
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+            {filteredBookings.map((booking) => {
+              const ps = booking.production_status || booking.status || 'pending';
+              const statusStyles = {
+                pending: { bg: '#faf6f0', text: '#8c6239', border: '1px solid rgba(140,98,57,0.35)', leftBar: '#8c6239' },
+                in_production: { bg: '#1a1a1a', text: '#c5a059', border: '1px solid rgba(197,160,89,0.4)', leftBar: '#c5a059' },
+                ready: { bg: '#8c6239', text: '#ffffff', border: 'none', leftBar: '#1a1a1a' },
+                delivered: { bg: '#2b2926', text: '#e5e2dc', border: 'none', leftBar: '#666666' },
+                cancelled: { bg: '#faf0f0', text: '#882222', border: '1px solid #edd', leftBar: '#882222' }
+              };
+              const currStyle = statusStyles[ps] || { bg: '#f5f5f3', text: '#666', border: 'none', leftBar: '#888' };
+
+              return (
+                <div
+                  key={booking.id}
+                  style={{
+                    background: '#fff',
+                    border: '1px solid rgba(0,0,0,0.07)',
+                    borderLeft: `4px solid ${currStyle.leftBar}`,
+                    padding: '1.6rem 2rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '1.2rem',
+                    boxShadow: '0 2px 10px rgba(0,0,0,0.02)'
+                  }}
+                >
+                  {/* Header Row: Client & Status */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                        <span style={{ fontSize: '0.62rem', fontWeight: '800', letterSpacing: '0.15em', color: '#8c6239', textTransform: 'uppercase' }}>
+                          ORDER #{booking.id?.substring(0, 8).toUpperCase()}
+                        </span>
+                        <span style={{ fontSize: '0.65rem', color: '#888' }}>•</span>
+                        <span style={{ fontSize: '0.7rem', color: '#777' }}>
+                          Logged on {booking.created_at ? new Date(booking.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'N/A'}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '1.15rem', fontWeight: '700', color: '#1a1a1a', marginTop: '0.3rem' }}>
+                        {booking.profile?.name || 'Client'}{' '}
+                        <span style={{ fontWeight: '400', color: '#666', fontSize: '0.85rem' }}>— {booking.profile?.email}</span>
+                        {booking.profile?.phone && <span style={{ fontWeight: '400', color: '#888', fontSize: '0.8rem' }}> ({booking.profile.phone})</span>}
+                      </div>
+                      <div style={{ marginTop: '0.4rem', fontSize: '0.82rem', color: '#444' }}>
+                        {booking.customization ? (
+                          <span>
+                            <strong style={{ color: '#1a1a1a' }}>{booking.customization.jewelry_type || 'JEWELRY'}</strong>
+                            {booking.customization.foundation && ` · ${booking.customization.foundation}`}
+                            {booking.customization.geometry && ` · ${booking.customization.geometry}`}
+                            {booking.customization.chosen_size && ` · Size ${booking.customization.chosen_size}`}
+                            {booking.customization.metal_weight && ` · ${booking.customization.metal_weight}g`}
+                          </span>
+                        ) : (
+                          <span style={{ fontStyle: 'italic', color: '#888' }}>Custom Bespoke Piece</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.4rem' }}>
+                      <span
+                        style={{
+                          background: currStyle.bg,
+                          color: currStyle.text,
+                          border: currStyle.border,
+                          fontSize: '0.65rem',
+                          fontWeight: '800',
+                          letterSpacing: '0.12em',
+                          padding: '0.35rem 0.9rem',
+                          textTransform: 'uppercase',
+                          borderRadius: '2px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.3rem'
+                        }}
+                      >
+                        <i className="ph ph-circle-fill" style={{ fontSize: '0.45rem' }}></i>
+                        {ps.replace('_', ' ')}
+                      </span>
+                      {booking.quoted_price ? (
+                        <span style={{ fontSize: '1.05rem', fontWeight: '700', color: '#8c6239' }}>
+                          ₹{Number(booking.quoted_price).toLocaleString('en-IN')}
+                        </span>
+                      ) : (
+                        <span style={{ fontSize: '0.75rem', color: '#999', fontStyle: 'italic' }}>Quote Pending</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Manufacturing & Delivery Timelines Banner */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', background: '#faf9f6', padding: '1rem 1.2rem', border: '1px solid rgba(0,0,0,0.04)' }}>
+                    {/* Desired Receiving Date (From Manufacturer) */}
+                    <div>
+                      <span style={{ fontWeight: '800', color: '#8c6239', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.62rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                        <i className="ph ph-factory" style={{ fontSize: '0.85rem' }}></i> Roseann Receives From Manufacturer By:
+                      </span>
+                      <div style={{ fontSize: '0.9rem', color: booking.receiving_date ? '#8c6239' : '#999', fontWeight: booking.receiving_date ? '700' : '400', marginTop: '0.2rem' }}>
+                        {booking.receiving_date ? new Date(booking.receiving_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not set yet'}
+                      </div>
+                    </div>
+
+                    {/* Desired Delivery Date (To Client) */}
+                    <div>
+                      <span style={{ fontWeight: '800', color: '#1a1a1a', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.62rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                        <i className="ph ph-truck" style={{ fontSize: '0.85rem' }}></i> Desired Delivery Date To Client:
+                      </span>
+                      <div style={{ fontSize: '0.9rem', color: booking.desired_delivery_date ? '#1a1a1a' : '#999', fontWeight: booking.desired_delivery_date ? '700' : '400', marginTop: '0.2rem' }}>
+                        {booking.desired_delivery_date ? new Date(booking.desired_delivery_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not set yet'}
+                      </div>
+                    </div>
+
+                    {/* Booking/Consultation Date */}
+                    <div>
+                      <span style={{ fontWeight: '700', color: '#666', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.62rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                        <i className="ph ph-calendar" style={{ fontSize: '0.85rem' }}></i> Inquiry / Booking Date:
+                      </span>
+                      <div style={{ fontSize: '0.85rem', color: '#444', marginTop: '0.2rem' }}>
+                        {booking.booking_date ? new Date(booking.booking_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Product Details & Internal Notes */}
+                  {(booking.product_details || booking.internal_notes || booking.customization?.narrative) && (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.2rem' }}>
+                      {(booking.product_details || booking.customization?.narrative) && (
+                        <div style={{ background: '#fff', border: '1px solid rgba(0,0,0,0.06)', padding: '1rem' }}>
+                          <span style={{ fontSize: '0.62rem', fontWeight: '800', letterSpacing: '0.1em', color: '#8c6239', textTransform: 'uppercase', display: 'block', marginBottom: '0.4rem' }}>
+                            Product Specifications & Details
+                          </span>
+                          <p style={{ fontSize: '0.82rem', color: '#333', margin: 0, lineHeight: '1.55', whiteSpace: 'pre-wrap' }}>
+                            {booking.product_details || booking.customization?.narrative}
+                          </p>
+                        </div>
+                      )}
+                      {booking.internal_notes && (
+                        <div style={{ background: '#fffbf5', border: '1px solid rgba(140,98,57,0.15)', padding: '1rem' }}>
+                          <span style={{ fontSize: '0.62rem', fontWeight: '800', letterSpacing: '0.1em', color: '#8c6239', textTransform: 'uppercase', display: 'block', marginBottom: '0.4rem' }}>
+                            Internal Workshop & Manufacturer Notes
+                          </span>
+                          <p style={{ fontSize: '0.82rem', color: '#555', margin: 0, lineHeight: '1.55', fontStyle: 'italic', whiteSpace: 'pre-wrap' }}>
+                            {booking.internal_notes}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Production & Reference Images */}
+                  {((booking.production_images && booking.production_images.length > 0) || (booking.customization?.reference_images && booking.customization.reference_images.length > 0) || booking.customization?.reference_image) && (
+                    <div>
+                      <span style={{ fontSize: '0.65rem', fontWeight: '800', letterSpacing: '0.1em', color: '#1a1a1a', textTransform: 'uppercase', display: 'block', marginBottom: '0.6rem' }}>
+                        Production & Reference Imagery
+                      </span>
+                      <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
+                        {/* Production images uploaded by admin */}
+                        {booking.production_images?.map((img, i) => (
+                          <a key={`prod-${i}`} href={img} target="_blank" rel="noreferrer" style={{ position: 'relative', display: 'inline-block' }}>
+                            <img
+                              src={img}
+                              alt={`Production ${i + 1}`}
+                              style={{ width: '80px', height: '80px', objectFit: 'cover', border: '1px solid rgba(0,0,0,0.12)', borderRadius: '3px', boxShadow: '0 2px 5px rgba(0,0,0,0.05)' }}
+                              onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }}
+                            />
+                            <span style={{ position: 'absolute', bottom: '3px', right: '3px', background: 'rgba(0,0,0,0.75)', color: '#fff', fontSize: '0.5rem', padding: '0.1rem 0.3rem', borderRadius: '2px', fontWeight: '700' }}>
+                              PROD #{i+1}
+                            </span>
+                          </a>
+                        ))}
+                        {/* User customization reference images */}
+                        {booking.customization?.reference_images?.map((img, i) => (
+                          <a key={`ref-${i}`} href={img} target="_blank" rel="noreferrer" style={{ position: 'relative', display: 'inline-block' }}>
+                            <img
+                              src={img}
+                              alt={`Reference ${i + 1}`}
+                              style={{ width: '80px', height: '80px', objectFit: 'cover', border: '1px solid rgba(140,98,57,0.3)', borderRadius: '3px' }}
+                              onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }}
+                            />
+                            <span style={{ position: 'absolute', bottom: '3px', right: '3px', background: 'rgba(140,98,57,0.85)', color: '#fff', fontSize: '0.5rem', padding: '0.1rem 0.3rem', borderRadius: '2px', fontWeight: '700' }}>
+                              CLIENT REF
+                            </span>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Manage Button Row */}
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '0.9rem' }}>
+                    <button
+                      onClick={() => openOrderManagement(booking)}
+                      style={{
+                        background: '#1a1a1a',
+                        color: '#fff',
+                        border: 'none',
+                        padding: '0.75rem 1.6rem',
+                        fontSize: '0.72rem',
+                        fontWeight: '700',
+                        letterSpacing: '0.1em',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        transition: 'background 0.2s'
+                      }}
+                      onMouseEnter={(e) => e.target.style.background = '#8c6239'}
+                      onMouseLeave={(e) => e.target.style.background = '#1a1a1a'}
+                    >
+                      <i className="ph ph-gear-six" style={{ fontSize: '0.95rem' }}></i>
+                      MANAGE TIMELINES & PRODUCTION
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const renderAdminIssues = () => (
     <div className="admin-list-view animate-fade">
@@ -3154,26 +3966,106 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             ) : (
               <div className="client-bookings-list" style={{ display: 'flex', flexDirection: 'column', gap: '2rem', marginBottom: '4rem' }}>
                 {bookings.map((booking) => (
-                  <div key={booking.id} className={`client-booking-card ${booking.status}`} style={{ border: '1px solid rgba(0,0,0,0.05)', padding: '2rem', background: '#fff', position: 'relative' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+                  <div key={booking.id} className={`client-booking-card ${booking.status}`} style={{ border: '1px solid rgba(0,0,0,0.08)', padding: '2rem', background: '#fff', position: 'relative', boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.2rem', flexWrap: 'wrap', gap: '1rem' }}>
                       <div>
-                        <span style={{ fontSize: '0.6rem', letterSpacing: '0.15em', fontWeight: '700', color: '#8c6239', textTransform: 'uppercase', display: 'block', marginBottom: '0.5rem' }}>
-                          {booking.type === 'custom_order' ? 'Bespoke Custom Order' : booking.type === 'atelier_visit' ? 'Showroom Visit' : 'Digital Zoom'}
-                        </span>
-                        <h4 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.4rem', margin: '0 0 0.4rem 0', fontWeight: '400' }}>
-                          Submitted: {new Date(booking.booking_date).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem' }}>
+                          <span style={{ fontSize: '0.6rem', letterSpacing: '0.15em', fontWeight: '700', color: '#8c6239', textTransform: 'uppercase', background: 'rgba(140,98,57,0.08)', padding: '0.2rem 0.6rem', borderRadius: '2px' }}>
+                            {booking.type === 'custom_order' ? 'Bespoke Fine Jewelry' : booking.type === 'atelier_visit' ? 'Showroom Visit' : 'Digital Zoom'}
+                          </span>
+                          <span style={{ fontSize: '0.7rem', color: '#888', fontWeight: '600', letterSpacing: '0.05em' }}>
+                            REF-{booking.id.substring(0,8).toUpperCase()}
+                          </span>
+                        </div>
+                        <h4 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.4rem', margin: '0 0 0.2rem 0', fontWeight: '400' }}>
+                          {booking.product_details ? booking.product_details.split('\n')[0] : (booking.customization?.jewelry_type ? `Custom ${booking.customization.jewelry_type}` : 'Bespoke Masterpiece')}
                         </h4>
-                        {booking.booking_time && booking.booking_time !== 'N/A' && (
-                          <span style={{ fontSize: '0.8rem', color: '#666', display: 'block', fontWeight: '500' }}>
-                            Requested Slot: {booking.booking_time}
+                        <span style={{ fontSize: '0.75rem', color: '#666', display: 'block' }}>
+                          Order Logged: {new Date(booking.created_at || booking.booking_date).toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}
+                        </span>
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.4rem' }}>
+                        <span className={`status-pill ${booking.production_status || booking.status}`} style={{ textTransform: 'uppercase', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.08em', padding: '0.3rem 0.8rem' }}>
+                          {booking.production_status ? (booking.production_status === 'in_production' ? 'IN FABRICATION' : booking.production_status.toUpperCase()) : (booking.status || 'PENDING').toUpperCase()}
+                        </span>
+                        {(booking.quoted_price || booking.customization?.calculated_price) && (
+                          <div style={{ fontSize: '1.1rem', fontWeight: '700', color: '#8c6239' }}>
+                            ₹{parseFloat(booking.quoted_price || booking.customization.calculated_price).toLocaleString('en-IN')}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* PRODUCTION TIMELINE PROGRESS BAR */}
+                    <div style={{ background: '#faf9f6', padding: '1rem 1.2rem', margin: '1.2rem 0', border: '1px solid rgba(0,0,0,0.04)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        <span style={{ fontSize: '0.65rem', fontWeight: '800', letterSpacing: '0.1em', color: '#8c6239', textTransform: 'uppercase' }}>
+                          FABRICATION STAGE
+                        </span>
+                        {booking.desired_delivery_date && (
+                          <span style={{ fontSize: '0.75rem', color: '#1a1a1a', fontWeight: '600' }}>
+                            <i className="ph ph-calendar-check" style={{ marginRight: '0.3rem', color: '#8c6239' }}></i>
+                            Target Delivery: {new Date(booking.desired_delivery_date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
                           </span>
                         )}
                       </div>
-                      <span className={`status-pill ${booking.status}`}>{booking.status}</span>
+
+                      {/* 4-Step Visual Progress Bar */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem', marginTop: '0.5rem' }}>
+                        {[
+                          { key: 'pending', label: '1. Order Registered' },
+                          { key: 'in_production', label: '2. In Fabrication' },
+                          { key: 'ready', label: '3. Quality Inspected' },
+                          { key: 'delivered', label: '4. Dispatched / Delivered' }
+                        ].map((step, sIdx) => {
+                          const statusOrder = ['pending', 'in_production', 'ready', 'delivered'];
+                          const currentIdx = statusOrder.indexOf(booking.production_status || 'pending');
+                          const isComplete = currentIdx >= sIdx;
+                          const isCurrent = currentIdx === sIdx;
+                          return (
+                            <div key={step.key} style={{ textAlign: 'center' }}>
+                              <div style={{ height: '4px', background: isComplete ? '#8c6239' : '#e0e0e0', marginBottom: '0.4rem', transition: 'all 0.3s' }}></div>
+                              <span style={{ fontSize: '0.6rem', fontWeight: isCurrent ? '800' : '500', color: isCurrent ? '#8c6239' : (isComplete ? '#1a1a1a' : '#999'), letterSpacing: '0.03em', display: 'block' }}>
+                                {step.label}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
 
+                    {/* PRODUCT DETAILS & SPECIFICATIONS */}
+                    {booking.product_details && (
+                      <div style={{ marginBottom: '1.2rem', padding: '1rem', background: '#fff', border: '1px solid rgba(0,0,0,0.06)' }}>
+                        <span style={{ fontSize: '0.6rem', fontWeight: '800', color: '#8c6239', letterSpacing: '0.1em', display: 'block', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
+                          Item Specifications & Atelier Agreement
+                        </span>
+                        <p style={{ margin: 0, fontSize: '0.8rem', color: '#333', lineHeight: '1.6', whiteSpace: 'pre-line' }}>
+                          {booking.product_details}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* LIVE PRODUCTION PHOTOS FROM ATELIER */}
+                    {booking.production_images && Array.isArray(booking.production_images) && booking.production_images.length > 0 && (
+                      <div style={{ marginBottom: '1.2rem', padding: '1rem', background: '#faf9f6', border: '1px solid rgba(140,98,57,0.15)' }}>
+                        <span style={{ fontSize: '0.65rem', fontWeight: '800', color: '#8c6239', letterSpacing: '0.1em', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.8rem', textTransform: 'uppercase' }}>
+                          <i className="ph ph-camera" style={{ fontSize: '1rem' }}></i>
+                          Live Fabrication & Polishing Photos ({booking.production_images.length})
+                        </span>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(90px, 1fr))', gap: '0.6rem' }}>
+                          {booking.production_images.map((imgUrl, imgIdx) => (
+                            <a key={imgIdx} href={imgUrl} target="_blank" rel="noreferrer" style={{ width: '100%', height: '80px', border: '1px solid rgba(0,0,0,0.1)', overflow: 'hidden', display: 'block', background: '#fff' }}>
+                              <img src={imgUrl} alt={`Fabrication stage ${imgIdx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     {booking.status === 'postponed' && (
-                      <div className="postponed-callout" style={{ background: 'rgba(140, 98, 57, 0.04)', borderLeft: '3px solid #8c6239', padding: '1.5rem', marginTop: '1.5rem' }}>
+                      <div className="postponed-callout" style={{ background: 'rgba(140, 98, 57, 0.04)', borderLeft: '3px solid #8c6239', padding: '1.5rem', marginTop: '1rem' }}>
                         <h5 style={{ margin: 0, fontSize: '0.7rem', letterSpacing: '0.15em', color: '#8c6239', fontWeight: '700', textTransform: 'uppercase' }}>
                           PROPOSAL BY MASTER JEWELER
                         </h5>
@@ -3186,7 +4078,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                     )}
 
                     {booking.customization && (
-                      <div className="booking-customization-preview" style={{ marginTop: '1.5rem', padding: '1.5rem', background: '#fafafa', border: '1px solid rgba(0,0,0,0.04)' }}>
+                      <div className="booking-customization-preview" style={{ marginTop: '1rem', padding: '1.2rem', background: '#fafafa', border: '1px solid rgba(0,0,0,0.04)' }}>
                         <span style={{ fontSize: '0.6rem', fontWeight: '700', color: '#8c6239', letterSpacing: '0.1em', display: 'block', marginBottom: '0.6rem', textTransform: 'uppercase' }}>
                           Your Bespoke Configuration ({booking.customization.jewelry_type || 'RING'})
                         </span>
@@ -3217,8 +4109,31 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                       </div>
                     )}
 
-                    {booking.status !== 'cancelled' && (
-                      <div className="booking-cancel-btn-wrapper" style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'flex-end' }}>
+                    {/* QUICK WHATSAPP INQUIRY FOR THIS ORDER */}
+                    <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '1.2rem' }}>
+                      <a
+                        href={`https://wa.me/919947337800?text=${encodeURIComponent(`Hello Roseann Atelier, I am inquiring about my bespoke order (REF-${booking.id.substring(0,8).toUpperCase()}).`)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          background: '#25D366',
+                          color: '#fff',
+                          padding: '0.6rem 1.2rem',
+                          fontSize: '0.7rem',
+                          fontWeight: '700',
+                          letterSpacing: '0.08em',
+                          textDecoration: 'none',
+                          borderRadius: '2px'
+                        }}
+                      >
+                        <i className="ph ph-whatsapp-logo" style={{ fontSize: '1rem' }}></i>
+                        CHAT ON WHATSAPP ABOUT THIS ORDER
+                      </a>
+
+                      {booking.status !== 'cancelled' && (
                         <button
                           onClick={() => handleCancelCustomOrder(booking.id)}
                           style={{
@@ -3244,8 +4159,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                           <i className="ph ph-x-circle" style={{ marginRight: '0.4rem', verticalAlign: 'middle', fontSize: '0.9rem' }}></i>
                           CANCEL REQUEST
                         </button>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -3365,7 +4280,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
 
 
-      {loading ? (
+      {loading && !hasInitialLoaded ? (
         <ProfileSkeleton />
       ) : isAdmin ? (
         <main className="admin-portal-tabs-container">
@@ -3373,10 +4288,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           {activeTab === 'upload' && renderAdminUpload()}
           {activeTab === 'products' && renderAdminProducts()}
           {activeTab === 'orders' && renderAdminOrders()}
-          {activeTab === 'custom_orders' && renderAdminCustomOrders()}
+          {(activeTab === 'custom_orders' || activeTab === 'order_management') && renderAdminOrderManagement()}
           {activeTab === 'issues' && renderAdminIssues()}
           {activeTab === 'broadcast' && renderAdminBroadcast()}
-          {activeTab === 'pricing' && renderAdminPricing()}
         </main>
 
       ) : (
@@ -3452,27 +4366,29 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   type="text" 
                   value={editPdtName} 
                   onChange={(e) => setEditPdtName(e.target.value)} 
+                  placeholder="e.g. Cathedral Arch Solitaire Ring"
                   required 
                 />
               </div>
 
               <div className="input-group">
-                <label>BASE PRICE (₹)</label>
+                <label>BASE REFERENCE RATE (₹)</label>
                 <input 
                   type="number" 
                   value={editPdtPrice} 
                   onChange={(e) => setEditPdtPrice(e.target.value)} 
+                  placeholder="e.g. 250000"
                   required 
                 />
               </div>
 
               <div className="input-group">
-                <label>SPECS LABEL</label>
+                <label>SPECS OVERLINE / SUMMARY</label>
                 <input 
                   type="text" 
                   value={editPdtSpecs} 
                   onChange={(e) => setEditPdtSpecs(e.target.value)} 
-                  placeholder="e.g. 18K GOLD • BIS 750 • 1.2CT VVS1 DIAMOND"
+                  placeholder="e.g. 18K GOLD • BIS 750 • IGI / GIA CERTIFIED"
                 />
               </div>
               <div className="input-group">
@@ -3481,12 +4397,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   <option value="">Select Metal Purity</option>
                   <option value="18K Yellow Gold">18K Yellow Gold</option>
                   <option value="18K Rose Gold">18K Rose Gold</option>
-                  <option value="18K White Gold">18K White Gold</option>
                   <option value="14K Yellow Gold">14K Yellow Gold</option>
                   <option value="14K Rose Gold">14K Rose Gold</option>
-                  <option value="14K White Gold">14K White Gold</option>
                   <option value="22K Yellow Gold">22K Yellow Gold</option>
-                  <option value="950 Platinum">950 Platinum</option>
                   <option value="925 Sterling Silver">925 Sterling Silver</option>
                   <option value="Custom Alloy / Other">Custom Alloy / Other</option>
                 </select>
@@ -3495,7 +4408,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                 <label>SEARCH TAGS (COMMA SEPARATED)</label>
                 <input 
                   type="text" 
-                  placeholder="e.g. diamond, engagement, classic, vintage" 
+                  placeholder="e.g. solitaire, diamond ring, 18k gold, engagement, bespoke, minimalist" 
                   value={editPdtTags} 
                   onChange={(e) => setEditPdtTags(e.target.value)} 
                 />
@@ -3525,12 +4438,12 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
               </div>
 
               <div className="input-group">
-                <label>GROSS & NET METAL WEIGHT</label>
+                <label>GROSS & NET METAL WEIGHT (G)</label>
                 <input 
                   type="text" 
                   value={editPdtWeight} 
                   onChange={(e) => setEditPdtWeight(e.target.value)} 
-                  placeholder="e.g. Gross: 4.85g / Net Gold: 4.30g"
+                  placeholder="e.g. 5.000"
                 />
               </div>
 
@@ -3540,26 +4453,26 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   type="text" 
                   value={editPdtDimensions} 
                   onChange={(e) => setEditPdtDimensions(e.target.value)} 
-                  placeholder="e.g. 18mm diameter, 2mm band"
+                  placeholder="e.g. Band width 2.2mm • Ring Sizes 10-18 (Custom on WhatsApp)"
                 />
               </div>
 
               <div className="input-group">
-                <label>STONE DETAILS</label>
+                <label>DIAMOND & GEMSTONE DETAILS (CT)</label>
                 <input 
                   type="text" 
                   value={editPdtStoneDetails} 
                   onChange={(e) => setEditPdtStoneDetails(e.target.value)} 
-                  placeholder="e.g. 1.2ct emerald-cut VVS1 diamond"
+                  placeholder="e.g. 1.000 (1.000ct Round Brilliant VVS1 • E-F Color)"
                 />
               </div>
 
               <div className="input-group full-width">
-                <label>CARE INSTRUCTIONS</label>
+                <label>CARE & PRESERVATION INSTRUCTIONS</label>
                 <textarea 
                   value={editPdtCareInstructions} 
                   onChange={(e) => setEditPdtCareInstructions(e.target.value)} 
-                  placeholder="e.g. Clean with warm soapy water and a soft brush."
+                  placeholder="e.g. Store in original suede box. Clean with lukewarm water and soft microfiber cloth. Avoid direct contact with perfumes or household chemicals."
                   style={{ minHeight: '60px' }}
                 />
               </div>
@@ -3569,6 +4482,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                 <textarea 
                   value={editPdtDesc} 
                   onChange={(e) => setEditPdtDesc(e.target.value)} 
+                  placeholder="Describe the structural and architectural inspiration, gemstone craftsmanship, and styling notes..."
                   style={{ minHeight: '100px' }}
                   required 
                 />
@@ -3707,6 +4621,499 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
               </button>
               <button type="submit" className="btn-confirm" disabled={uploadLoading}>
                 {uploadLoading ? 'SAVING CHANGES...' : 'SAVE CHANGES'}
+              </button>
+            </footer>
+          </form>
+        </div>
+      )}
+
+      {/* MANAGE CUSTOM PRODUCTION MODAL */}
+      {managingOrder && (
+        <div className="checkout-overlay animate-fade">
+          <form className="checkout-modal" onSubmit={handleSaveOrderManagement} style={{ maxWidth: '680px', width: '95%' }}>
+            <header className="modal-header">
+              <div>
+                <span style={{ fontSize: '0.62rem', fontWeight: '800', letterSpacing: '0.15em', color: '#8c6239', textTransform: 'uppercase' }}>
+                  ORDER #{managingOrder.id?.substring(0, 8).toUpperCase()}
+                </span>
+                <h3 style={{ margin: '0.2rem 0 0 0' }}>Manage Production & Timelines</h3>
+              </div>
+              <button type="button" className="close-btn" onClick={closeOrderManagement}>
+                <i className="ph ph-x"></i>
+              </button>
+            </header>
+
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem', maxHeight: '72vh', overflowY: 'auto', paddingRight: '0.4rem' }}>
+              <div style={{ background: '#faf9f6', padding: '1rem', border: '1px solid rgba(0,0,0,0.06)' }}>
+                <span style={{ fontSize: '0.62rem', fontWeight: '700', letterSpacing: '0.1em', color: '#666', textTransform: 'uppercase' }}>CLIENT RECIPIENT</span>
+                <div style={{ fontSize: '0.95rem', fontWeight: '700', color: '#1a1a1a', marginTop: '0.2rem' }}>
+                  {managingOrder.profile?.name || 'Client'} ({managingOrder.profile?.email})
+                </div>
+              </div>
+
+              {/* 2-Col Timeline Dates Grid */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.2rem' }}>
+                <div className="input-group">
+                  <label style={{ color: '#8c6239', fontWeight: '700' }}>
+                    <i className="ph ph-factory" style={{ marginRight: '0.3rem' }}></i> ROSEANN RECEIVES FROM MFG
+                  </label>
+                  <input
+                    type="date"
+                    value={mgmtReceivingDate}
+                    onChange={(e) => setMgmtReceivingDate(e.target.value)}
+                    style={{ border: '1px solid #8c6239' }}
+                  />
+                  <span style={{ fontSize: '0.65rem', color: '#888', marginTop: '0.2rem' }}>Date when Roseann atelier receives the piece from manufacturer</span>
+                </div>
+
+                <div className="input-group">
+                  <label style={{ color: '#1a1a1a', fontWeight: '700' }}>
+                    <i className="ph ph-truck" style={{ marginRight: '0.3rem', color: '#8c6239' }}></i> DESIRED DELIVERY DATE TO CLIENT
+                  </label>
+                  <input
+                    type="date"
+                    value={mgmtDeliveryDate}
+                    onChange={(e) => setMgmtDeliveryDate(e.target.value)}
+                    style={{ border: '1px solid rgba(0,0,0,0.15)' }}
+                  />
+                  <span style={{ fontSize: '0.65rem', color: '#888', marginTop: '0.2rem' }}>Expected delivery or handover date for the client</span>
+                </div>
+
+                <div className="input-group">
+                  <label>QUOTED PRICE (₹)</label>
+                  <input
+                    type="number"
+                    value={mgmtQuotedPrice}
+                    onChange={(e) => setMgmtQuotedPrice(e.target.value)}
+                    placeholder="e.g. 45000"
+                  />
+                </div>
+
+                <div className="input-group">
+                  <label>PRODUCTION STATUS</label>
+                  <select value={mgmtProductionStatus} onChange={(e) => setMgmtProductionStatus(e.target.value)}>
+                    <option value="pending">Pending Validation</option>
+                    <option value="in_production">In Production (At Manufacturer)</option>
+                    <option value="ready">Ready (Received & Quality Checked)</option>
+                    <option value="delivered">Delivered to Client</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Product Specifications & Details */}
+              <div className="input-group">
+                <label>PRODUCT DETAILS & SPECIFICATIONS (WHAT ALL WE HAVE EXISTING)</label>
+                <textarea
+                  value={mgmtProductDetails}
+                  onChange={(e) => setMgmtProductDetails(e.target.value)}
+                  placeholder="e.g. 18K Yellow Gold Ring, Size 14, 1.2ct Oval Lab Diamond, Net weight: 4.2g, High polish finish."
+                  style={{ minHeight: '90px' }}
+                />
+              </div>
+
+              {/* Internal Workshop Notes */}
+              <div className="input-group">
+                <label>INTERNAL WORKSHOP & MANUFACTURER NOTES (PRIVATE)</label>
+                <textarea
+                  value={mgmtInternalNotes}
+                  onChange={(e) => setMgmtInternalNotes(e.target.value)}
+                  placeholder="e.g. Manufacturer Batch #8812, dispatched to casting unit, prong thickness +0.2mm requested."
+                  style={{ minHeight: '75px' }}
+                />
+              </div>
+
+              {/* Production Images Section */}
+              <div className="input-group file-upload">
+                <label>PRODUCTION IMAGES & ATELIER CAD BLUEPRINTS</label>
+                
+                {/* Existing Images Manager */}
+                {mgmtExistingImages.length > 0 && (
+                  <div style={{ marginBottom: '1rem', width: '100%' }}>
+                    <span style={{ fontSize: '0.65rem', fontWeight: '700', color: '#8c6239', display: 'block', marginBottom: '0.5rem' }}>
+                      CURRENT PRODUCTION PHOTOS ({mgmtExistingImages.length})
+                    </span>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: '0.8rem' }}>
+                      {mgmtExistingImages.map((url, index) => (
+                        <div key={index} style={{ position: 'relative', border: '1px solid rgba(0,0,0,0.1)', padding: '0.4rem', background: '#faf9f6' }}>
+                          <button
+                            type="button"
+                            onClick={() => setMgmtExistingImages(prev => prev.filter((_, i) => i !== index))}
+                            style={{ position: 'absolute', top: '2px', right: '2px', background: 'rgba(217,83,79,0.9)', color: '#fff', border: 'none', borderRadius: '50%', width: '18px', height: '18px', cursor: 'pointer', fontSize: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                            title="Remove image"
+                          >
+                            ×
+                          </button>
+                          <img src={url} alt={`Saved ${index + 1}`} style={{ width: '100%', height: '65px', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Upload New Files */}
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files);
+                    setMgmtImages(prev => [...prev, ...files]);
+                  }}
+                />
+                <p className="help-text">Directly upload photos of the crafted piece, workshop progress, or hallmarking certificates.</p>
+
+                {mgmtImages.length > 0 && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: '0.8rem', marginTop: '0.8rem' }}>
+                    {mgmtImages.map((file, idx) => (
+                      <div key={idx} style={{ position: 'relative', border: '1px solid rgba(0,0,0,0.1)', padding: '0.4rem', background: '#faf9f6' }}>
+                        <button
+                          type="button"
+                          onClick={() => setMgmtImages(prev => prev.filter((_, i) => i !== idx))}
+                          style={{ position: 'absolute', top: '2px', right: '2px', background: 'rgba(217,83,79,0.9)', color: '#fff', border: 'none', borderRadius: '50%', width: '18px', height: '18px', cursor: 'pointer', fontSize: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                          title="Remove file"
+                        >
+                          ×
+                        </button>
+                        <img src={URL.createObjectURL(file)} alt={file.name} style={{ width: '100%', height: '65px', objectFit: 'cover' }} />
+                        <span style={{ fontSize: '0.55rem', color: '#666', display: 'block', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', marginTop: '0.2rem' }}>{file.name}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <footer className="modal-footer">
+              <button type="button" className="btn-cancel" onClick={closeOrderManagement}>
+                CANCEL
+              </button>
+              <button type="submit" className="btn-confirm" disabled={mgmtSaveLoading}>
+                {mgmtSaveLoading ? 'SAVING DETAILS...' : 'SAVE PRODUCTION DETAILS'}
+              </button>
+            </footer>
+          </form>
+        </div>
+      )}
+
+      {/* CREATE CUSTOM ORDER PLACED BY USER MODAL */}
+      {showCreateOrderModal && (
+        <div className="checkout-overlay animate-fade">
+          <form className="checkout-modal" onSubmit={handleCreateCustomOrder} style={{ maxWidth: '720px', width: '95%' }}>
+            <header className="modal-header">
+              <div>
+                <span style={{ fontSize: '0.62rem', fontWeight: '800', letterSpacing: '0.15em', color: '#8c6239', textTransform: 'uppercase' }}>
+                  ADMIN LOGISTICS DESK
+                </span>
+                <h3 style={{ margin: '0.2rem 0 0 0' }}>Log Custom Order Placed By User</h3>
+              </div>
+              <button type="button" className="close-btn" onClick={resetCreateOrderForm}>
+                <i className="ph ph-x"></i>
+              </button>
+            </header>
+
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem', maxHeight: '72vh', overflowY: 'auto', paddingRight: '0.4rem' }}>
+              {/* Customer Account & Email Section */}
+              <div style={{ background: '#faf9f6', padding: '1.2rem', border: '1px solid rgba(140,98,57,0.2)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.8rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <label style={{ fontWeight: '800', color: '#8c6239', fontSize: '0.7rem', letterSpacing: '0.08em', textTransform: 'uppercase', margin: 0 }}>
+                    CUSTOMER ASSIGNMENT & ACCOUNT LINKING *
+                  </label>
+                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => setCreateUseManualEmail(false)}
+                      style={{
+                        border: 'none',
+                        background: !createUseManualEmail ? '#1a1a1a' : '#fff',
+                        color: !createUseManualEmail ? '#fff' : '#666',
+                        padding: '0.35rem 0.7rem',
+                        fontSize: '0.62rem',
+                        fontWeight: '700',
+                        cursor: 'pointer',
+                        borderRadius: '2px',
+                        border: '1px solid rgba(0,0,0,0.1)'
+                      }}
+                    >
+                      EXISTING USER
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCreateUseManualEmail(true)}
+                      style={{
+                        border: 'none',
+                        background: createUseManualEmail ? '#8c6239' : '#fff',
+                        color: createUseManualEmail ? '#fff' : '#666',
+                        padding: '0.35rem 0.7rem',
+                        fontSize: '0.62rem',
+                        fontWeight: '700',
+                        cursor: 'pointer',
+                        borderRadius: '2px',
+                        border: '1px solid rgba(0,0,0,0.1)'
+                      }}
+                    >
+                      NEW / WHATSAPP BUYER (EMAIL)
+                    </button>
+                  </div>
+                </div>
+
+                {!createUseManualEmail ? (
+                  <div className="input-group">
+                    <select
+                      value={createUserId}
+                      onChange={(e) => setCreateUserId(e.target.value)}
+                      required={!createUseManualEmail}
+                      style={{ background: '#fff', border: '1px solid #1a1a1a', fontWeight: '600' }}
+                    >
+                      <option value="">-- Choose Registered Customer --</option>
+                      {allProfiles.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.name ? `${u.name} (${u.email})` : u.email} {u.phone ? `• ${u.phone}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                    <span style={{ fontSize: '0.65rem', color: '#666', marginTop: '0.3rem', display: 'block' }}>
+                      Linked directly to this user's profile lookbook and notification bell.
+                    </span>
+                  </div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.8rem' }}>
+                    <div className="input-group">
+                      <label style={{ fontSize: '0.65rem', fontWeight: '700' }}>CUSTOMER EMAIL *</label>
+                      <input
+                        type="email"
+                        placeholder="buyer.email@example.com"
+                        value={createCustomerEmail}
+                        onChange={(e) => setCreateCustomerEmail(e.target.value)}
+                        required={createUseManualEmail}
+                        style={{ border: '1px solid #8c6239', background: '#fff' }}
+                      />
+                    </div>
+                    <div className="input-group">
+                      <label style={{ fontSize: '0.65rem', fontWeight: '700' }}>CUSTOMER FULL NAME</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Maya Lin"
+                        value={createCustomerName}
+                        onChange={(e) => setCreateCustomerName(e.target.value)}
+                        style={{ background: '#fff' }}
+                      />
+                    </div>
+                    <div className="input-group">
+                      <label style={{ fontSize: '0.65rem', fontWeight: '700' }}>WHATSAPP PHONE LINE</label>
+                      <input
+                        type="text"
+                        placeholder="+91 98765 43210"
+                        value={createCustomerPhone}
+                        onChange={(e) => setCreateCustomerPhone(e.target.value)}
+                        style={{ background: '#fff' }}
+                      />
+                    </div>
+                    <div style={{ gridColumn: '1 / -1', fontSize: '0.68rem', color: '#8c6239', fontWeight: '500', lineHeight: '1.4' }}>
+                      <i className="ph ph-info" style={{ marginRight: '0.3rem', verticalAlign: 'middle' }}></i>
+                      The order is held securely under this email. As soon as the customer registers/logs in with this email, all orders, timelines, and notifications will automatically populate in their account lookbook.
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Dates & Timeline Grid */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.2rem' }}>
+                <div className="input-group">
+                  <label style={{ color: '#8c6239', fontWeight: '700' }}>
+                    <i className="ph ph-factory" style={{ marginRight: '0.3rem' }}></i> DESIRED RECEIVING DATE (FROM MFG)
+                  </label>
+                  <input
+                    type="date"
+                    value={createReceivingDate}
+                    onChange={(e) => setCreateReceivingDate(e.target.value)}
+                    style={{ border: '1px solid #8c6239' }}
+                  />
+                  <span style={{ fontSize: '0.65rem', color: '#888', marginTop: '0.2rem' }}>Date when Roseann receives product from manufacturers</span>
+                </div>
+
+                <div className="input-group">
+                  <label style={{ color: '#1a1a1a', fontWeight: '700' }}>
+                    <i className="ph ph-truck" style={{ marginRight: '0.3rem', color: '#8c6239' }}></i> DESIRED DELIVERY DATE (TO CLIENT)
+                  </label>
+                  <input
+                    type="date"
+                    value={createDeliveryDate}
+                    onChange={(e) => setCreateDeliveryDate(e.target.value)}
+                    style={{ border: '1px solid rgba(0,0,0,0.15)' }}
+                  />
+                  <span style={{ fontSize: '0.65rem', color: '#888', marginTop: '0.2rem' }}>Expected delivery date to customer</span>
+                </div>
+
+                <div className="input-group">
+                  <label>INQUIRY / ORDER DATE</label>
+                  <input
+                    type="date"
+                    value={createBookingDate}
+                    onChange={(e) => setCreateBookingDate(e.target.value)}
+                  />
+                </div>
+
+                <div className="input-group">
+                  <label>QUOTED PRICE (₹)</label>
+                  <input
+                    type="number"
+                    value={createQuotedPrice}
+                    onChange={(e) => setCreateQuotedPrice(e.target.value)}
+                    placeholder="e.g. 52000"
+                  />
+                </div>
+              </div>
+
+              {/* Product Specifications Section */}
+              <div style={{ borderTop: '1px solid rgba(0,0,0,0.06)', paddingTop: '1.2rem' }}>
+                <span style={{ fontSize: '0.68rem', fontWeight: '800', letterSpacing: '0.1em', color: '#8c6239', textTransform: 'uppercase', display: 'block', marginBottom: '1rem' }}>
+                  Product Details (Existing & Bespoke Parameters)
+                </span>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.2rem' }}>
+                  <div className="input-group">
+                    <label>JEWELRY CATEGORY</label>
+                    <select value={createJewelryType} onChange={(e) => setCreateJewelryType(e.target.value)}>
+                      <option value="RINGS">RINGS</option>
+                      <option value="EARRINGS">EARRINGS</option>
+                      <option value="PENDANTS">PENDANTS</option>
+                      <option value="BRACELETS">BRACELETS</option>
+                      <option value="NECKLACES">NECKLACES</option>
+                      <option value="SOLITAIRES">SOLITAIRES</option>
+                      <option value="BESPOKE ARCHIVE">BESPOKE ARCHIVE</option>
+                    </select>
+                  </div>
+
+                  <div className="input-group">
+                    <label>METAL FOUNDATION & PURITY</label>
+                    <select value={createFoundation} onChange={(e) => setCreateFoundation(e.target.value)}>
+                      <option value="18K Yellow Gold">18K Yellow Gold</option>
+                      <option value="18K Rose Gold">18K Rose Gold</option>
+                      <option value="14K Yellow Gold">14K Yellow Gold</option>
+                      <option value="14K Rose Gold">14K Rose Gold</option>
+                      <option value="22K Yellow Gold">22K Yellow Gold</option>
+                      <option value="925 Sterling Silver">925 Sterling Silver</option>
+                      <option value="Custom Alloy / Other">Custom Alloy / Other</option>
+                    </select>
+                  </div>
+
+                  <div className="input-group">
+                    <label>SILHOUETTE / GEOMETRY</label>
+                    <input
+                      type="text"
+                      value={createGeometry}
+                      onChange={(e) => setCreateGeometry(e.target.value)}
+                      placeholder="e.g. Solitaire, Cathedral, Bezel, Halo"
+                    />
+                  </div>
+
+                  <div className="input-group">
+                    <label>CHOSEN SIZE</label>
+                    <input
+                      type="text"
+                      value={createChosenSize}
+                      onChange={(e) => setCreateChosenSize(e.target.value)}
+                      placeholder="e.g. 14 (Ring) / 18 inches"
+                    />
+                  </div>
+
+                  <div className="input-group">
+                    <label>ESTIMATED METAL WEIGHT (g)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={createMetalWeight}
+                      onChange={(e) => setCreateMetalWeight(e.target.value)}
+                      placeholder="e.g. 4.65"
+                    />
+                  </div>
+
+                  <div className="input-group">
+                    <label>STONE / GEMSTONE SPECS</label>
+                    <input
+                      type="text"
+                      value={createStoneDetails}
+                      onChange={(e) => setCreateStoneDetails(e.target.value)}
+                      placeholder="e.g. 1.25ct Round Brilliant VVS1"
+                    />
+                  </div>
+
+                  <div className="input-group">
+                    <label>INITIAL PRODUCTION STATUS</label>
+                    <select value={createProductionStatus} onChange={(e) => setCreateProductionStatus(e.target.value)}>
+                      <option value="pending">Pending Validation</option>
+                      <option value="in_production">In Production (At Manufacturer)</option>
+                      <option value="ready">Ready for Handover</option>
+                      <option value="delivered">Delivered</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Narrative & Full Specs */}
+              <div className="input-group">
+                <label>PRODUCT SPECIFICATIONS & NARRATIVE DETAILS</label>
+                <textarea
+                  value={createProductDetails}
+                  onChange={(e) => setCreateProductDetails(e.target.value)}
+                  placeholder="Enter full bespoke specifications, dimensions, prong count, engraving details, or client specific requests..."
+                  style={{ minHeight: '90px' }}
+                />
+              </div>
+
+              {/* Internal Notes */}
+              <div className="input-group">
+                <label>INTERNAL WORKSHOP & MANUFACTURER NOTES (PRIVATE)</label>
+                <textarea
+                  value={createInternalNotes}
+                  onChange={(e) => setCreateInternalNotes(e.target.value)}
+                  placeholder="Private internal instructions, casting vendor reference, batch IDs..."
+                  style={{ minHeight: '75px' }}
+                />
+              </div>
+
+              {/* Direct Photo & Media Upload */}
+              <div className="input-group file-upload">
+                <label>ATTACH REFERENCE PHOTOS / CAD BLUEPRINTS / SKETCHES</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files);
+                    setCreateFiles(prev => [...prev, ...files]);
+                  }}
+                />
+                <p className="help-text">Directly pick image files from your computer or phone (No external links required).</p>
+
+                {createFiles.length > 0 && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: '0.8rem', marginTop: '0.8rem' }}>
+                    {createFiles.map((file, idx) => (
+                      <div key={idx} style={{ position: 'relative', border: '1px solid rgba(0,0,0,0.1)', padding: '0.4rem', background: '#faf9f6' }}>
+                        <button
+                          type="button"
+                          onClick={() => setCreateFiles(prev => prev.filter((_, i) => i !== idx))}
+                          style={{ position: 'absolute', top: '2px', right: '2px', background: 'rgba(217,83,79,0.9)', color: '#fff', border: 'none', borderRadius: '50%', width: '18px', height: '18px', cursor: 'pointer', fontSize: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                          title="Remove file"
+                        >
+                          ×
+                        </button>
+                        <img src={URL.createObjectURL(file)} alt={file.name} style={{ width: '100%', height: '65px', objectFit: 'cover' }} />
+                        <span style={{ fontSize: '0.55rem', color: '#666', display: 'block', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', marginTop: '0.2rem' }}>{file.name}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <footer className="modal-footer">
+              <button type="button" className="btn-cancel" onClick={resetCreateOrderForm}>
+                CANCEL
+              </button>
+              <button type="submit" className="btn-confirm" disabled={createOrderLoading}>
+                {createOrderLoading ? 'CREATING ORDER...' : 'REGISTER & LOG CUSTOM ORDER'}
               </button>
             </footer>
           </form>

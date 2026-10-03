@@ -1,19 +1,39 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import Footer from '../components/Footer';
 import { playSuccessSound } from '../utils/audio';
-import { createBespokeOrderMessage, openWhatsApp } from '../utils/whatsapp';
+import { createBespokeOrderMessage, createQuoteRequestMessage, openWhatsApp } from '../utils/whatsapp';
 
 const Bespoke = ({ profile }) => {
-  const [step, setStep] = useState('intake'); // 'intake' or 'process'
+  // Navigation / View mode: 'quote' (Request a Quote form matching screenshot) or 'studio' (visual customizer)
+  const [activeTab, setActiveTab] = useState('quote');
+  const [step, setStep] = useState('intake'); // 'intake' or 'success'
+  const [loading, setLoading] = useState(false);
+
+  // --- REQUEST A QUOTE STATE (Exact fields from design) ---
+  const [quoteMetal, setQuoteMetal] = useState('Not sure');
+  const [quoteDiamondType, setQuoteDiamondType] = useState('Not sure');
+  const [quoteMetalWeight, setQuoteMetalWeight] = useState('');
+  const [quoteDiamondWeight, setQuoteDiamondWeight] = useState('');
+  const [quoteBudget, setQuoteBudget] = useState('');
+  const [quoteDeliveryDate, setQuoteDeliveryDate] = useState('');
+  const [isCertified, setIsCertified] = useState(false);
+  const [certifier, setCertifier] = useState('IGI'); // 'IGI', 'SGL', 'Local Lab', 'GIA'
+  const [quoteNotes, setQuoteNotes] = useState('');
+  const [quoteReferenceFiles, setQuoteReferenceFiles] = useState([]);
+
+  // --- VISUAL BLUEPRINT STUDIO STATE ---
   const [foundation, setFoundation] = useState('ROSE GOLD');
   const [geometry, setGeometry] = useState('OVAL');
   const [narrative, setNarrative] = useState('');
-  
   const [template, setTemplate] = useState('CLASSICAL');
   const [metal, setMetal] = useState('rose');
-  const [loading, setLoading] = useState(false);
+  const [jewelryType, setJewelryType] = useState('RING'); // 'RING', 'PENDANT', 'BRACELET', 'EARRING'
+  const [referenceFiles, setReferenceFiles] = useState([]); // Array of File objects (max 3)
+  const [size, setSize] = useState('6'); // Default Ring size
+  const [metalWeight, setMetalWeight] = useState(2.5); // Default weight in grams
+  const [pricingRules, setPricingRules] = useState([]);
 
   // Booking Modal State
   const [showBookingModal, setShowBookingModal] = useState(false);
@@ -21,12 +41,7 @@ const Bespoke = ({ profile }) => {
   const [bookingTime, setBookingTime] = useState('10:00 AM');
   const [bookingLoading, setBookingLoading] = useState(false);
 
-  const [jewelryType, setJewelryType] = useState('RING'); // 'RING', 'PENDANT', 'BRACELET', 'EARRING'
-  const [referenceFiles, setReferenceFiles] = useState([]); // Array of File objects (max 3)
-  
-  const [size, setSize] = useState('6'); // Default Ring size
-  const [metalWeight, setMetalWeight] = useState(2.5); // Default weight in grams
-  const [pricingRules, setPricingRules] = useState([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchPricing = async () => {
@@ -45,17 +60,15 @@ const Bespoke = ({ profile }) => {
   }, []);
 
   useEffect(() => {
-    document.title = "Bespoke Jewelry Commissions & Digital Blueprints | Roseann";
+    document.title = "Request a Quote & Bespoke Commissions | Roseann Atelier";
     const descMeta = document.querySelector('meta[name="description"]');
     if (descMeta) {
-      descMeta.setAttribute("content", "Configure your custom piece using our interactive digital intake. Select metals, gemstone shapes, and narratives.");
+      descMeta.setAttribute("content", "Request a bespoke fine jewelry quote or configure your custom architectural piece with master jewelers.");
     }
   }, []);
 
   const calculatePrice = () => {
-    if (!pricingRules || pricingRules.length === 0) return 15000; // Base default bespoke price
-
-    // 1. Metal price
+    if (!pricingRules || pricingRules.length === 0) return 15000;
     let metalKey = 'metal_rose_gold';
     if (foundation === 'PLATINUM') metalKey = 'metal_platinum';
     else if (foundation === 'YELLOW GOLD') metalKey = 'metal_yellow_gold';
@@ -63,7 +76,6 @@ const Bespoke = ({ profile }) => {
     const metalRule = pricingRules.find(r => r.id === metalKey);
     const metalPrice = metalRule ? parseFloat(metalRule.price_per_unit) : 5500;
 
-    // 2. Stone/Shape price
     let stoneKey = 'stone_oval';
     if (geometry === 'BRILLIANT') stoneKey = 'stone_brilliant';
     else if (geometry === 'EMERALD') stoneKey = 'stone_emerald';
@@ -72,7 +84,6 @@ const Bespoke = ({ profile }) => {
     const stoneRule = pricingRules.find(r => r.id === stoneKey);
     const stonePrice = stoneRule ? parseFloat(stoneRule.price_per_unit) : 45000;
 
-    // 3. Category setting price
     let typeKey = 'type_ring';
     if (jewelryType === 'PENDANT') typeKey = 'type_pendant';
     else if (jewelryType === 'BRACELET') typeKey = 'type_bracelet';
@@ -98,6 +109,19 @@ const Bespoke = ({ profile }) => {
     return ['Small Hoop', 'Medium Hoop', 'Large Hoop', 'Stud Post'];
   };
 
+  const handleQuoteFilesChange = (e) => {
+    const files = Array.from(e.target.files);
+    if (quoteReferenceFiles.length + files.length > 3) {
+      alert("A maximum of 3 reference images can be attached.");
+      return;
+    }
+    setQuoteReferenceFiles(prev => [...prev, ...files]);
+  };
+
+  const handleRemoveQuoteFile = (index) => {
+    setQuoteReferenceFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
   const handleReferenceFilesChange = (e) => {
     const files = Array.from(e.target.files);
     if (referenceFiles.length + files.length > 3) {
@@ -111,13 +135,9 @@ const Bespoke = ({ profile }) => {
     setReferenceFiles(prev => prev.filter((_, i) => i !== index));
   };
 
-  const navigate = useNavigate();
-
   const foundations = [
     { name: 'ROSE GOLD', detail: '18K ROSE' },
-    { name: 'PLATINUM', detail: 'PT 950' },
     { name: 'YELLOW GOLD', detail: '18K YELLOW' },
-    { name: 'WHITE GOLD', detail: '18K WHITE' }
   ];
 
   const geometries = [
@@ -128,16 +148,88 @@ const Bespoke = ({ profile }) => {
     { name: 'PEAR', icon: 'ph-triangle' }
   ];
 
-  const handleIntakeSubmit = (e) => {
+  // ==========================================
+  // 1. SUBMIT "REQUEST A QUOTE" (Direct WhatsApp)
+  // ==========================================
+  const handleQuoteSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      let refUrls = [];
+      if (quoteReferenceFiles && quoteReferenceFiles.length > 0) {
+        try {
+          for (const file of quoteReferenceFiles) {
+            const fileExt = file.name.split('.').pop();
+            const fileName = `quote_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+            const { error: uploadError } = await supabase.storage
+              .from('bespoke-references')
+              .upload(fileName, file);
+
+            if (!uploadError) {
+              const { data } = supabase.storage
+                .from('bespoke-references')
+                .getPublicUrl(fileName);
+              if (data?.publicUrl) refUrls.push(data.publicUrl);
+            }
+          }
+        } catch (storageErr) {
+          console.warn('Storage upload note:', storageErr.message);
+        }
+      }
+
+      const message = createQuoteRequestMessage({
+        metal: quoteMetal,
+        diamondType: quoteDiamondType,
+        metalWeight: quoteMetalWeight,
+        diamondWeight: quoteDiamondWeight,
+        budget: quoteBudget,
+        deliveryDate: quoteDeliveryDate,
+        isCertified,
+        certifier: isCertified ? certifier : null,
+        notes: quoteNotes,
+        referenceImages: refUrls,
+        customerName: profile?.name || ''
+      });
+
+      openWhatsApp(message);
+      playSuccessSound();
+      setStep('success');
+    } catch (err) {
+      console.error('Error generating quote request:', err.message);
+      alert('Could not open WhatsApp: ' + err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetQuoteForm = () => {
+    setQuoteMetal('Not sure');
+    setQuoteDiamondType('Not sure');
+    setQuoteMetalWeight('');
+    setQuoteDiamondWeight('');
+    setQuoteBudget('');
+    setQuoteDeliveryDate('');
+    setIsCertified(false);
+    setCertifier('IGI');
+    setQuoteNotes('');
+    setQuoteReferenceFiles([]);
+    setStep('intake');
+  };
+
+  // ==========================================
+  // 2. SUBMIT "VISUAL STUDIO BLUEPRINT"
+  // ==========================================
+  const handleStudioSubmit = (e) => {
     e.preventDefault();
     if (profile?.role === 'admin') {
       alert("Admin portal view: submissions are read-only.");
       return;
     }
-    handleFinalizeBespoke();
+    handleFinalizeStudio();
   };
 
-  const handleFinalizeBespoke = async () => {
+  const handleFinalizeStudio = async () => {
     setLoading(true);
     try {
       let refUrls = [];
@@ -145,7 +237,7 @@ const Bespoke = ({ profile }) => {
         try {
           for (const file of referenceFiles) {
             const fileExt = file.name.split('.').pop();
-            const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+            const fileName = `bespoke_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
             const { error: uploadError } = await supabase.storage
               .from('bespoke-references')
               .upload(fileName, file);
@@ -170,6 +262,12 @@ const Bespoke = ({ profile }) => {
         metal,
         size,
         metalWeight,
+        diamondType: quoteDiamondType,
+        diamondWeight: quoteDiamondWeight,
+        budget: quoteBudget,
+        deliveryDate: quoteDeliveryDate,
+        isCertified,
+        certifier: isCertified ? certifier : null,
         narrative,
         referenceImages: refUrls,
         customerName: profile?.name || '',
@@ -185,19 +283,6 @@ const Bespoke = ({ profile }) => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleResetCustomizer = () => {
-    setNarrative('');
-    setReferenceFiles([]);
-    setJewelryType('RING');
-    setSize('6');
-    setMetalWeight(2.5);
-    setFoundation('ROSE GOLD');
-    setGeometry('OVAL');
-    setTemplate('CLASSICAL');
-    setMetal('rose');
-    setStep('intake');
   };
 
   const handleBookingSubmit = async (e) => {
@@ -216,7 +301,6 @@ const Bespoke = ({ profile }) => {
         return;
       }
 
-      // Upload reference images to storage bucket bespoke-references
       let refUrls = [];
       if (referenceFiles && referenceFiles.length > 0) {
         for (const file of referenceFiles) {
@@ -238,7 +322,6 @@ const Bespoke = ({ profile }) => {
       }
       const firstImage = refUrls[0] || null;
 
-      // 1. Save Customization specifications
       const { data: customization, error: customError } = await supabase
         .from('customizations')
         .insert({
@@ -260,7 +343,6 @@ const Bespoke = ({ profile }) => {
 
       if (customError) throw customError;
 
-      // 2. Create the Custom Order record with linked customization_id
       const { data: booking, error: bookingError } = await supabase
         .from('custom_orders')
         .insert({
@@ -276,7 +358,6 @@ const Bespoke = ({ profile }) => {
 
       if (bookingError) throw bookingError;
 
-      // Trigger booking confirmation email
       try {
         await supabase.functions.invoke('send-order-email', {
           body: { type: 'booking', bookingId: booking.id }
@@ -285,7 +366,6 @@ const Bespoke = ({ profile }) => {
         console.error('Failed to trigger booking receipt email:', emailErr.message);
       }
 
-      // Create booking notification for client
       await supabase
         .from('notifications')
         .insert({
@@ -305,9 +385,12 @@ const Bespoke = ({ profile }) => {
     }
   };
 
-  const renderIntake = () => (
+  // ==========================================
+  // RENDER: VISUAL BLUEPRINT STUDIO (Original customizer with standard placeholders)
+  // ==========================================
+  const renderVisualStudio = () => (
     <div className="bespoke-intake-wrapper animate-fade" style={{ paddingTop: '0.5rem' }}>
-      <form className="bespoke-main" onSubmit={handleIntakeSubmit}>
+      <form className="bespoke-main" onSubmit={handleStudioSubmit}>
         <div className="bespoke-sidebar">
           <div className="figure-box">
             <span className="fig-label">UPLOAD REFERENCE JEWELLERY</span>
@@ -334,10 +417,10 @@ const Bespoke = ({ profile }) => {
                 />
                 <i className="ph ph-camera" style={{ fontSize: '2rem', color: '#8c6239', marginBottom: '0.8rem', display: 'block' }}></i>
                 <span style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.05em', color: '#8c6239' }}>
-                  ATTACH REF DIAGRAMS
+                  ATTACH REF DIAGRAMS / PHOTOS
                 </span>
                 <span style={{ fontSize: '0.55rem', color: '#888', display: 'block', marginTop: '0.3rem' }}>
-                  Click to select photos
+                  Click to select photos or design sketches
                 </span>
               </div>
 
@@ -389,15 +472,14 @@ const Bespoke = ({ profile }) => {
             </div>
           </div>
 
-          {/* Step 04: Narrative & Constraints under the image */}
           <div className="form-step-sidebar" style={{ borderTop: '1px solid rgba(140, 98, 57, 0.15)', paddingTop: '1.5rem', marginTop: '2rem' }}>
             <div className="step-header" style={{ marginBottom: '1rem', display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
-              <span className="step-num" style={{ fontSize: '1.2rem', margin: 0, color: '#8c6239', fontWeight: '700', fontFamily: 'var(--font-serif)' }}>04</span>
+              <span className="step-num" style={{ fontSize: '1.2rem', margin: 0, color: '#8c6239', fontWeight: '700', fontFamily: 'var(--font-serif)' }}>07</span>
               <span className="step-title" style={{ fontSize: '0.65rem', letterSpacing: '0.1em', fontWeight: '700', color: '#1a1a1a', textTransform: 'uppercase' }}>NARRATIVE & CONSTRAINTS</span>
             </div>
             <div className="textarea-wrapper">
               <textarea 
-                placeholder="DESCRIBE THE INTENT, THE OCCASION, AND ANY SPECIFIC DESIGN ELEMENTS YOU WISH TO INCORPORATE..."
+                placeholder="Deadline, gift wrapping, specific design elements or occasion..." 
                 value={narrative}
                 onChange={(e) => setNarrative(e.target.value)}
                 required
@@ -408,31 +490,32 @@ const Bespoke = ({ profile }) => {
         </div>
 
         <div className="bespoke-form-steps" style={{ width: '100%' }}>
+          {/* STEP 01: CATEGORY & SIZE */}
           <section className="form-step">
             <div className="step-header">
               <span className="step-num">01</span>
-              <span className="step-title">JEWELRY CATEGORY</span>
+              <span className="step-title">JEWELRY CATEGORY & FRAME SIZE</span>
             </div>
-            <div className="selection-grid foundations" style={{ gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem' }}>
+            <div className="selection-grid foundations" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.8rem' }}>
               {[
                 { name: 'RINGS', val: 'RING' },
                 { name: 'PENDANTS', val: 'PENDANT' },
                 { name: 'BRACELETS', val: 'BRACELET' },
-                { name: 'EARRINGS', val: 'EARRING' }
+                { name: 'EARRINGS', val: 'EARRING' },
+                { name: 'SOLITAIRES', val: 'SOLITAIRE' }
               ].map(c => (
                 <button 
                   type="button"
                   key={c.val}
                   className={`selection-card ${jewelryType === c.val ? 'active' : ''}`}
                   onClick={() => handleJewelryTypeChange(c.val)}
-                  style={{ minHeight: '60px', padding: '1rem' }}
+                  style={{ minHeight: '55px', padding: '0.8rem' }}
                 >
                   <span className="card-name" style={{ fontSize: '0.7rem' }}>{c.name}</span>
                 </button>
               ))}
             </div>
 
-            {/* Frame Sizing directly underneath */}
             <div style={{ marginTop: '1.5rem' }}>
               <div style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', color: '#8c6239', marginBottom: '0.75rem', textTransform: 'uppercase' }}>
                 SELECT FRAME SIZE
@@ -453,63 +536,118 @@ const Bespoke = ({ profile }) => {
             </div>
           </section>
 
+          {/* STEP 02: METAL FOUNDATION */}
           <section className="form-step">
             <div className="step-header">
               <span className="step-num">02</span>
-              <span className="step-title">STRUCTURAL FOUNDATION</span>
+              <span className="step-title">STRUCTURAL METAL & PURITY</span>
             </div>
-            <div className="selection-grid foundations">
-              {foundations.map(f => (
+            <div className="selection-grid foundations" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.8rem' }}>
+              {[
+                { name: '18K YELLOW GOLD', detail: '750 Pure Gold' },
+                { name: '18K ROSE GOLD', detail: '750 Warm Alloy' },
+                { name: '14K YELLOW GOLD', detail: '585 Gold' },
+                { name: '14K ROSE GOLD', detail: '585 Rose Alloy' },
+                { name: '22K YELLOW GOLD', detail: '916 Traditional' },
+                { name: '925 STERLING SILVER', detail: 'Fine Silver' }
+              ].map(f => (
                 <button 
                   type="button"
                   key={f.name}
                   className={`selection-card ${foundation === f.name ? 'active' : ''}`}
-                  onClick={() => setFoundation(f.name)}
+                  onClick={() => { setFoundation(f.name); setMetal(f.name); }}
+                  style={{ minHeight: '55px', padding: '0.8rem' }}
                 >
-                  <span className="card-name">{f.name}</span>
-                  <span className="card-detail">{f.detail}</span>
+                  <span className="card-name" style={{ fontSize: '0.72rem' }}>{f.name}</span>
+                  <span className="card-detail" style={{ fontSize: '0.6rem' }}>{f.detail}</span>
                 </button>
               ))}
             </div>
+          </section>
 
-            {/* Metal Mass slider directly underneath */}
-            <div style={{ marginTop: '1.5rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <div style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', color: '#8c6239', textTransform: 'uppercase' }}>
-                  METAL WEIGHT
-                </div>
-                <span style={{ fontSize: '0.9rem', fontWeight: '600', color: '#1a1a1a' }}>{metalWeight} grams</span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          {/* STEP 03: DESIRED METAL WEIGHT */}
+          <section className="form-step">
+            <div className="step-header">
+              <span className="step-num">03</span>
+              <span className="step-title">DESIRED METAL WEIGHT (g)</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', background: '#fff', padding: '1.2rem', border: '1px solid rgba(140, 98, 57, 0.15)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <input 
-                  type="range" 
-                  min="0.5" 
-                  max="15.0" 
-                  step="0.1" 
+                  type="text" 
                   value={metalWeight} 
-                  onChange={(e) => setMetalWeight(parseFloat(e.target.value))} 
-                  style={{ 
-                    width: '100%', 
-                    accentColor: '#8c6239', 
-                    cursor: 'pointer',
-                    height: '4px',
-                    background: 'rgba(0,0,0,0.05)',
-                    border: 'none',
-                    outline: 'none'
-                  }} 
+                  onChange={(e) => setMetalWeight(e.target.value)} 
+                  placeholder="e.g. 5.000"
+                  style={{ width: '150px', padding: '0.6rem', border: '1px solid rgba(0,0,0,0.15)', fontSize: '0.9rem', fontWeight: '700', color: '#1a1a1a' }}
                 />
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.55rem', color: '#888' }}>
-                  <span>MIN: 0.5g</span>
-                  <span>MAX: 15.0g</span>
-                </div>
+                <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#8c6239' }}>grams</span>
+              </div>
+              <input 
+                type="range" 
+                min="0.5" 
+                max="15.0" 
+                step="0.1" 
+                value={parseFloat(metalWeight) || 2.5} 
+                onChange={(e) => setMetalWeight(e.target.value)} 
+                style={{ 
+                  width: '100%', 
+                  accentColor: '#8c6239', 
+                  cursor: 'pointer',
+                  height: '4px',
+                  background: 'rgba(0,0,0,0.05)',
+                  border: 'none',
+                  outline: 'none'
+                }} 
+              />
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.55rem', color: '#888' }}>
+                <span>MIN: 0.5g</span>
+                <span>STANDARD: 4.5g - 8.0g</span>
+                <span>MAX: 15.0g</span>
               </div>
             </div>
           </section>
 
+          {/* STEP 04: DIAMOND & GEMSTONE SPECIFICATIONS */}
           <section className="form-step">
             <div className="step-header">
-              <span className="step-num">03</span>
-              <span className="step-title">ARCHITECTURAL GEOMETRY</span>
+              <span className="step-num">04</span>
+              <span className="step-title">DIAMOND & GEMSTONE SPECIFICATIONS</span>
+            </div>
+            
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.08em', color: '#8c6239', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
+                  DIAMOND TYPE
+                </label>
+                <select 
+                  value={quoteDiamondType} 
+                  onChange={(e) => setQuoteDiamondType(e.target.value)}
+                  style={{ width: '100%', padding: '0.75rem', border: '1px solid rgba(0,0,0,0.15)', background: '#fff', fontSize: '0.8rem', fontWeight: '600' }}
+                >
+                  <option value="Not sure">Not sure / Open to advice</option>
+                  <option value="Natural Diamond">Natural Diamond</option>
+                  <option value="Lab-Grown Diamond (CVD/HPHT)">Lab-Grown Diamond (CVD/HPHT)</option>
+                  <option value="Natural Colored Gemstone">Natural Colored Gemstone</option>
+                  <option value="Moissanite">Moissanite</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.08em', color: '#8c6239', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
+                  DESIRED DIAMOND WEIGHT (ct)
+                </label>
+                <input 
+                  type="text" 
+                  value={quoteDiamondWeight} 
+                  onChange={(e) => setQuoteDiamondWeight(e.target.value)} 
+                  placeholder="e.g. 1.000"
+                  style={{ width: '100%', padding: '0.75rem', border: '1px solid rgba(0,0,0,0.15)', background: '#fff', fontSize: '0.8rem' }}
+                />
+              </div>
+            </div>
+
+            <div style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', color: '#8c6239', marginBottom: '0.75rem', textTransform: 'uppercase' }}>
+              ARCHITECTURAL GEOMETRY / SILHOUETTE
             </div>
             <div className="selection-grid geometries">
               {geometries.map(g => (
@@ -526,11 +664,90 @@ const Bespoke = ({ profile }) => {
             </div>
           </section>
 
+          {/* STEP 05: TIMELINE & APPROXIMATE BUDGET */}
+          <section className="form-step">
+            <div className="step-header">
+              <span className="step-num">05</span>
+              <span className="step-title">TIMELINE & APPROXIMATE BUDGET</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.08em', color: '#8c6239', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
+                  APPROXIMATE BUDGET (₹)
+                </label>
+                <input 
+                  type="text" 
+                  value={quoteBudget} 
+                  onChange={(e) => setQuoteBudget(e.target.value)} 
+                  placeholder="e.g. 250000"
+                  style={{ width: '100%', padding: '0.75rem', border: '1px solid rgba(0,0,0,0.15)', background: '#fff', fontSize: '0.8rem' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.08em', color: '#8c6239', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
+                  DESIRED DELIVERY DATE
+                </label>
+                <input 
+                  type="date" 
+                  value={quoteDeliveryDate} 
+                  onChange={(e) => setQuoteDeliveryDate(e.target.value)} 
+                  style={{ width: '100%', padding: '0.75rem', border: '1px solid rgba(0,0,0,0.15)', background: '#fff', fontSize: '0.8rem' }}
+                />
+                <span style={{ fontSize: '0.55rem', color: '#888', display: 'block', marginTop: '0.2rem' }}>
+                  Tell us when you'd like the piece by — we'll commit to it in your quote.
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* STEP 06: CERTIFICATION */}
+          <section className="form-step">
+            <div className="step-header">
+              <span className="step-num">06</span>
+              <span className="step-title">CERTIFICATION & HALLMARKING (OPTIONAL)</span>
+            </div>
+            <div style={{ background: '#fff', padding: '1.2rem', border: '1px solid rgba(140, 98, 57, 0.15)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
+                <input 
+                  type="checkbox" 
+                  checked={isCertified} 
+                  onChange={(e) => setIsCertified(e.target.checked)} 
+                  style={{ accentColor: '#8c6239', width: '18px', height: '18px' }}
+                />
+                <div>
+                  <strong style={{ fontSize: '0.8rem', color: '#1a1a1a' }}>I want my piece to be certified</strong>
+                  <p style={{ margin: 0, fontSize: '0.68rem', color: '#666' }}>Adds a recognised diamond / jewellery certificate (IGI, GIA, SGL) to your piece</p>
+                </div>
+              </label>
+
+              {isCertified && (
+                <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap', paddingTop: '0.8rem', borderTop: '1px solid rgba(0,0,0,0.05)' }}>
+                  <span style={{ fontSize: '0.65rem', fontWeight: '700', color: '#8c6239', letterSpacing: '0.05em' }}>PREFERRED CERTIFIER:</span>
+                  {['IGI', 'SGL', 'Local Lab', 'GIA'].map((c) => (
+                    <label key={c} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer', fontSize: '0.75rem', fontWeight: '600' }}>
+                      <input 
+                        type="radio" 
+                        name="certifier" 
+                        value={c} 
+                        checked={certifier === c} 
+                        onChange={() => setCertifier(c)} 
+                        style={{ accentColor: '#8c6239' }}
+                      />
+                      <span>{c}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* PRICE VERIFICATION PANEL */}
           <div className="price-verification-panel" style={{ 
             background: '#fcfaf7', 
             border: '1px solid rgba(140, 98, 57, 0.2)', 
             padding: '2rem', 
-            margin: '3rem 0',
+            margin: '2rem 0',
             display: 'flex',
             flexDirection: 'column',
             gap: '1rem'
@@ -543,7 +760,7 @@ const Bespoke = ({ profile }) => {
                 Price upon Direct Inquiry
               </span>
               <span style={{ fontSize: '0.7rem', color: '#8c6239', letterSpacing: '0.05em', fontWeight: '600' }}>
-                <i className="ph ph-whatsapp-logo" style={{ color: '#25D366', marginRight: '0.3rem', fontSize: '1rem', verticalAlign: 'middle' }}></i> Direct WhatsApp Consultation
+                <i className="ph ph-whatsapp-logo" style={{ color: '#25D366', marginRight: '0.3rem', fontSize: '1.1rem', verticalAlign: 'middle' }}></i> Direct WhatsApp Consultation
               </span>
             </div>
             <div style={{ fontSize: '0.75rem', color: '#666', lineHeight: '1.6', borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '1rem' }}>
@@ -556,7 +773,7 @@ const Bespoke = ({ profile }) => {
               <span className="label">EXPECTED LEAD TIME</span>
               <span className="value">8 - 12 Weeks from Blueprint Approval</span>
             </div>
-            <div className="action-button-row" style={{ display: 'flex', width: '100%', maxWidth: '380px' }}>
+            <div className="action-button-row" style={{ display: 'flex', width: '100%', maxWidth: '420px' }}>
               {profile?.role === 'admin' ? (
                 <div className="admin-pdt-preview-badge" style={{ fontSize: '0.75rem', color: '#8c6239', fontWeight: '700', letterSpacing: '0.1em', width: '100%', border: '1px dashed rgba(140, 98, 57, 0.3)', padding: '1rem', textAlign: 'center' }}>
                   ADMIN PORTAL VIEW: CUSTOMIZATIONS READONLY
@@ -589,87 +806,51 @@ const Bespoke = ({ profile }) => {
     </div>
   );
 
-
-
+  // ==========================================
+  // RENDER: SUCCESS CONFIRMATION
+  // ==========================================
   const renderSuccess = () => (
-    <div className="bespoke-success-wrapper animate-fade" style={{ 
-      display: 'flex', 
-      flexDirection: 'column', 
-      alignItems: 'center', 
-      justifyContent: 'center', 
-      minHeight: '60vh', 
-      textAlign: 'center', 
-      padding: '2rem 1.5rem',
-      maxWidth: '600px',
-      margin: '0 auto',
-      position: 'relative',
-      zIndex: 1
-    }}>
-      <div style={{ 
-        width: '80px', 
-        height: '80px', 
-        borderRadius: '50%', 
-        border: '1px solid rgba(140, 98, 57, 0.3)', 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'center', 
-        marginBottom: '2rem',
-        background: '#faf9f6'
-      }}>
-        <i className="ph ph-circle-wavy-check" style={{ fontSize: '2.5rem', color: '#8c6239' }}></i>
+    <div className="bespoke-success-wrapper animate-fade">
+      <div className="success-icon-badge">
+        <i className="ph ph-check-circle"></i>
       </div>
       
-      <h3 style={{ 
-        fontFamily: 'var(--font-serif)', 
-        fontSize: '2rem', 
-        fontWeight: 'normal', 
-        color: '#1a1a1a', 
-        marginBottom: '1rem',
-        textTransform: 'uppercase',
-        letterSpacing: '0.05em'
-      }}>
-        Custom Commission Transmitted
+      <h3 className="success-heading">
+        Quote Request Transmitted
       </h3>
       
-      <p style={{ 
-        fontSize: '0.95rem', 
-        lineHeight: '1.8', 
-        color: '#555', 
-        marginBottom: '3rem',
-        letterSpacing: '0.02em'
-      }}>
-        Your bespoke blueprint and specifications have been opened in WhatsApp for direct review by the Roseann Atelier Master Jeweler. You can chat directly to confirm dimensions, gemstone sourcing, quotation, and crafting schedule.
+      <p className="success-body">
+        Your bespoke specifications have been opened in WhatsApp directly for the Roseann Atelier Master Jeweler. You can chat directly to confirm alloy weights, diamond certifications, exact pricing, and crafting timeline.
       </p>
       
-      <button 
-        type="button" 
-        className="btn-submit" 
-        onClick={handleResetCustomizer}
-        style={{ 
-          padding: '1.25rem 4rem', 
-          fontSize: '0.8rem', 
-          letterSpacing: '0.2em', 
-          fontWeight: '700',
-          background: '#1a1a1a',
-          color: '#fff',
-          border: 'none',
-          cursor: 'pointer',
-          transition: 'all 0.3s'
-        }}
-      >
-        CUSTOMISE AGAIN
-      </button>
+      <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+        <button 
+          type="button" 
+          className="btn-submit" 
+          onClick={handleResetQuoteForm}
+          style={{ padding: '1rem 2.5rem' }}
+        >
+          SUBMIT ANOTHER REQUEST
+        </button>
+        <Link 
+          to="/collections" 
+          className="btn-submit" 
+          style={{ padding: '1rem 2.5rem', background: 'transparent', color: '#1a1a1a', border: '1px solid #1a1a1a', display: 'inline-flex', alignItems: 'center' }}
+        >
+          EXPLORE COLLECTIONS
+        </Link>
+      </div>
     </div>
   );
 
   return (
     <div className="bespoke-page">
       <div className="bespoke-grid-bg"></div>
-      
-      {step === 'intake' ? (
-        renderIntake()
-      ) : (
+
+      {step === 'success' ? (
         renderSuccess()
+      ) : (
+        renderVisualStudio()
       )}
 
       {/* Appointment Scheduler Modal */}
@@ -738,7 +919,7 @@ const Bespoke = ({ profile }) => {
           min-height: 100vh;
           padding-top: 1.5rem;
           color: #1a1a1a;
-          background-color: #fff;
+          background-color: #faf9f6;
           overflow-x: hidden;
         }
 
@@ -749,41 +930,464 @@ const Bespoke = ({ profile }) => {
           width: 100%;
           height: 100%;
           background-image: 
-            linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px);
+            linear-gradient(rgba(0,0,0,0.02) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(0,0,0,0.02) 1px, transparent 1px);
           background-size: 40px 40px;
           pointer-events: none;
           z-index: 0;
         }
 
-        .bespoke-header {
-          text-align: center;
+        /* Top Tab Bar */
+        .bespoke-top-nav {
+          display: flex;
+          justify-content: center;
+          gap: 1rem;
+          margin: 1.5rem auto 2.5rem;
+          position: relative;
+          z-index: 2;
+          padding: 0 1rem;
+        }
+
+        .bespoke-nav-tab {
+          display: flex;
+          align-items: center;
+          gap: 0.6rem;
+          padding: 0.75rem 1.6rem;
+          border-radius: 4px;
+          font-size: 0.72rem;
+          font-weight: 700;
+          letter-spacing: 0.1em;
+          color: #666;
+          background: #fff;
+          border: 1px solid rgba(0,0,0,0.08);
+          box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+          transition: all 0.3s ease;
+        }
+
+        .bespoke-nav-tab.active {
+          background: #1a2a3a;
+          color: #fff;
+          border-color: #1a2a3a;
+          box-shadow: 0 4px 14px rgba(26, 42, 58, 0.2);
+        }
+
+        .bespoke-nav-tab i {
+          font-size: 1rem;
+        }
+
+        /* ==========================================
+           REQUEST A QUOTE STYLES (Screenshot Match)
+           ========================================== */
+        .quote-form-container {
+          max-width: 580px;
+          margin: 0 auto 5rem;
+          background: #ffffff;
+          border: 1px solid rgba(0,0,0,0.06);
+          border-radius: 8px;
+          padding: 2.5rem 2.2rem 3.5rem;
+          box-shadow: 0 10px 40px rgba(0,0,0,0.04);
           position: relative;
           z-index: 1;
-          margin-bottom: 6rem;
         }
 
-        .bespoke-title {
-          font-size: 5rem;
+        .quote-card-header {
+          margin-bottom: 2rem;
+          padding-bottom: 1.5rem;
+          border-bottom: 1px solid rgba(0,0,0,0.06);
+        }
+
+        .quote-badge {
+          display: inline-block;
+          font-size: 0.65rem;
+          letter-spacing: 0.2em;
+          font-weight: 700;
+          color: #8c6239;
+          text-transform: uppercase;
+          margin-bottom: 0.4rem;
+        }
+
+        .quote-heading {
           font-family: var(--font-serif);
+          font-size: 2.3rem;
+          color: #1a2a3a;
           font-weight: 400;
-          font-style: italic;
-          margin: 1rem 0;
+          margin: 0 0 0.5rem 0;
+          line-height: 1.2;
         }
 
-        .bespoke-intro {
+        .quote-heading .italic-accent {
+          font-style: italic;
+          color: #2b4c6f;
+        }
+
+        .quote-subtext {
+          font-size: 0.85rem;
+          color: #666;
+          line-height: 1.5;
+          margin: 0;
+        }
+
+        .quote-form {
+          display: flex;
+          flex-direction: column;
+          gap: 1.5rem;
+        }
+
+        .quote-field-group {
+          display: flex;
+          flex-direction: column;
+          gap: 0.45rem;
+        }
+
+        .quote-label {
+          font-size: 0.85rem;
+          font-weight: 700;
+          color: #2c2c2c;
+          letter-spacing: -0.01em;
+        }
+
+        .quote-input {
+          width: 100%;
+          padding: 0.85rem 1rem;
+          font-size: 0.95rem;
+          color: #1a1a1a;
+          background: #fafaf9;
+          border: 1px solid #dcdad5;
+          border-radius: 6px;
+          outline: none;
+          transition: all 0.2s ease;
+          box-sizing: border-box;
+        }
+
+        .quote-input:focus {
+          background: #fff;
+          border-color: #1a2a3a;
+          box-shadow: 0 0 0 2px rgba(26, 42, 58, 0.1);
+        }
+
+        .select-wrapper {
+          position: relative;
+          width: 100%;
+        }
+
+        .quote-select {
+          appearance: none;
+          -webkit-appearance: none;
+          cursor: pointer;
+          padding-right: 2.5rem;
+        }
+
+        .select-caret {
+          position: absolute;
+          right: 1rem;
+          top: 50%;
+          transform: translateY(-50%);
+          color: #666;
+          font-size: 0.9rem;
+          pointer-events: none;
+        }
+
+        .quote-helper-text {
+          font-size: 0.75rem;
+          color: #777;
+          line-height: 1.4;
+        }
+
+        .quote-file-dropzone {
+          display: flex;
+          align-items: center;
+          gap: 0.8rem;
+          padding: 0.85rem 1rem;
+          background: #fafaf9;
+          border: 1px dashed #c8c5be;
+          border-radius: 6px;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        .quote-file-dropzone:hover {
+          background: #f4f2ee;
+          border-color: #8c6239;
+        }
+
+        /* Optional Sections / Cards */
+        .quote-card-section {
+          border: 1px solid #e5e3dc;
+          border-radius: 8px;
+          background: #fff;
+          overflow: hidden;
+          margin-top: 0.5rem;
+        }
+
+        .quote-card-header-bar {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          padding: 0.75rem 1rem;
+          border-bottom: 1px solid #edebe5;
+          background: #faf9f6;
+        }
+
+        .quote-section-icon {
+          font-size: 1rem;
+          color: #1a2a3a;
+        }
+
+        .quote-section-title {
+          font-size: 0.78rem;
+          font-weight: 800;
+          letter-spacing: 0.08em;
+          color: #1a1a1a;
+          text-transform: uppercase;
+        }
+
+        .quote-section-badge {
+          font-size: 0.75rem;
+          color: #777;
+          font-weight: 400;
+        }
+
+        .quote-card-inner {
+          padding: 1.25rem 1.2rem;
+        }
+
+        /* Checkbox & Radio styling */
+        .checkbox-container {
+          display: flex;
+          align-items: flex-start;
+          gap: 0.9rem;
+          cursor: pointer;
+          user-select: none;
+        }
+
+        .checkbox-container input {
+          position: absolute;
+          opacity: 0;
+          cursor: pointer;
+        }
+
+        .checkmark {
+          width: 20px;
+          height: 20px;
+          background-color: #fff;
+          border: 2px solid #1a2a3a;
+          border-radius: 4px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          margin-top: 2px;
+          transition: all 0.2s ease;
+        }
+
+        .checkbox-container input:checked ~ .checkmark {
+          background-color: #1a2a3a;
+          border-color: #1a2a3a;
+        }
+
+        .checkbox-container input:checked ~ .checkmark::after {
+          content: '✓';
+          color: #fff;
+          font-size: 0.8rem;
+          font-weight: 800;
+        }
+
+        .checkbox-text strong {
+          display: block;
+          font-size: 0.92rem;
+          color: #1a1a1a;
+          font-weight: 700;
+          margin-bottom: 0.2rem;
+        }
+
+        .checkbox-text p {
+          font-size: 0.78rem;
+          color: #666;
+          margin: 0;
+          line-height: 1.4;
+        }
+
+        .certifier-selection {
+          margin-top: 1.25rem;
+          padding-top: 1rem;
+          border-top: 1px dashed #e5e3dc;
+        }
+
+        .certifier-label {
+          display: block;
+          font-size: 0.82rem;
+          font-weight: 700;
+          color: #2c2c2c;
+          margin-bottom: 0.75rem;
+        }
+
+        .radio-group {
+          display: flex;
+          gap: 1.5rem;
+          flex-wrap: wrap;
+        }
+
+        .radio-container {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          cursor: pointer;
+          font-size: 0.88rem;
+          font-weight: 600;
+          color: #333;
+        }
+
+        .radio-container input {
+          position: absolute;
+          opacity: 0;
+          cursor: pointer;
+        }
+
+        .radio-custom {
+          width: 18px;
+          height: 18px;
+          border: 2px solid #888;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: all 0.2s;
+        }
+
+        .radio-container input:checked ~ .radio-custom {
+          border-color: #1a2a3a;
+        }
+
+        .radio-container input:checked ~ .radio-custom::after {
+          content: '';
+          width: 10px;
+          height: 10px;
+          background: #1a2a3a;
+          border-radius: 50%;
+        }
+
+        .quote-textarea {
+          width: 100%;
+          min-height: 100px;
+          padding: 0.85rem 1rem;
+          font-size: 0.9rem;
+          color: #1a1a1a;
+          background: #fafaf9;
+          border: 1px solid #dcdad5;
+          border-radius: 6px;
+          outline: none;
+          resize: vertical;
+          font-family: inherit;
+          box-sizing: border-box;
+        }
+
+        .quote-textarea:focus {
+          background: #fff;
+          border-color: #1a2a3a;
+        }
+
+        /* Action Buttons */
+        .quote-action-buttons {
+          display: flex;
+          gap: 1rem;
+          margin-top: 1rem;
+        }
+
+        .btn-submit-quote {
+          flex: 2;
+          background: linear-gradient(135deg, #1a2a3a 0%, #2b4c6f 100%);
+          color: #ffffff;
+          padding: 1rem 1.5rem;
+          font-size: 0.82rem;
+          font-weight: 700;
+          letter-spacing: 0.08em;
+          border-radius: 6px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.6rem;
+          box-shadow: 0 4px 12px rgba(26, 42, 58, 0.25);
+          transition: all 0.2s ease;
+        }
+
+        .btn-submit-quote:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 6px 16px rgba(26, 42, 58, 0.35);
+        }
+
+        .btn-cancel-quote {
+          flex: 1;
+          background: #ffffff;
+          color: #444;
+          border: 1px solid #dcdad5;
+          padding: 1rem 1.5rem;
+          font-size: 0.82rem;
+          font-weight: 700;
+          letter-spacing: 0.08em;
+          border-radius: 6px;
+          transition: all 0.2s;
+        }
+
+        .btn-cancel-quote:hover {
+          background: #f4f2ee;
+          border-color: #c8c5be;
+        }
+
+        /* Success Card */
+        .bespoke-success-wrapper {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          min-height: 60vh;
+          text-align: center;
+          padding: 2rem 1.5rem;
           max-width: 600px;
           margin: 0 auto;
-          font-size: 1.1rem;
-          line-height: 1.6;
-          color: #666;
+          position: relative;
+          z-index: 1;
         }
 
+        .success-icon-badge {
+          width: 80px;
+          height: 80px;
+          border-radius: 50%;
+          border: 1px solid rgba(140, 98, 57, 0.3);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-bottom: 2rem;
+          background: #faf9f6;
+        }
+
+        .success-icon-badge i {
+          font-size: 2.5rem;
+          color: #25D366;
+        }
+
+        .success-heading {
+          font-family: var(--font-serif);
+          font-size: 2rem;
+          font-weight: normal;
+          color: #1a1a1a;
+          margin-bottom: 1rem;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+        }
+
+        .success-body {
+          font-size: 0.95rem;
+          line-height: 1.8;
+          color: #555;
+          margin-bottom: 2.5rem;
+        }
+
+        /* Visual Studio Layout & Elements */
         .bespoke-main {
           display: grid;
           grid-template-columns: 380px 1fr;
           gap: 6rem;
-          padding: 0 6rem;
+          padding: 0 6rem 5rem;
           position: relative;
           z-index: 1;
           align-items: start;
@@ -800,51 +1404,6 @@ const Bespoke = ({ profile }) => {
           font-weight: 700;
           display: block;
           margin-bottom: 1rem;
-        }
-
-        .upload-placeholder {
-          position: relative;
-          border: 1px solid rgba(0,0,0,0.05);
-          background: #fff;
-          padding: 1rem;
-          aspect-ratio: 1 / 1.1;
-        }
-
-        .upload-placeholder img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          opacity: 0.3;
-        }
-
-        .upload-overlay {
-          position: absolute;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 100%;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          gap: 1.5rem;
-          text-align: center;
-          padding: 2rem;
-        }
-
-        .upload-overlay i {
-          font-size: 2rem;
-          color: #8c6239;
-          border: 1px solid rgba(140, 98, 57, 0.3);
-          padding: 1rem;
-        }
-
-        .upload-overlay span {
-          font-size: 0.7rem;
-          letter-spacing: 0.1em;
-          font-weight: 700;
-          color: #999;
-          max-width: 150px;
         }
 
         .process-note {
@@ -884,7 +1443,7 @@ const Bespoke = ({ profile }) => {
           margin-bottom: 0;
         }
 
-        .step-title, .step-label {
+        .step-title {
           font-size: 0.75rem;
           letter-spacing: 0.2em;
           font-weight: 700;
@@ -943,45 +1502,6 @@ const Bespoke = ({ profile }) => {
           margin-bottom: 0.5rem;
         }
 
-        .textarea-wrapper {
-          position: relative;
-        }
-
-        textarea {
-          width: 100%;
-          min-height: 250px;
-          border: 1px solid rgba(0,0,0,0.08);
-          padding: 2rem;
-          font-family: inherit;
-          font-size: 0.9rem;
-          line-height: 1.8;
-          resize: none;
-          outline: none;
-          background: transparent;
-        }
-
-        .blueprint-decoration {
-          position: absolute;
-          bottom: -2rem;
-          right: 2rem;
-          width: 150px;
-          height: 150px;
-          border: 1px dashed rgba(140, 98, 57, 0.2);
-          border-radius: 50%;
-          pointer-events: none;
-        }
-
-        .blueprint-decoration::after {
-          content: '';
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          width: 60px;
-          height: 60px;
-          border: 1px solid rgba(140, 98, 57, 0.1);
-        }
-
         .form-footer {
           display: flex;
           justify-content: space-between;
@@ -1025,140 +1545,6 @@ const Bespoke = ({ profile }) => {
           transform: translateY(-2px);
         }
 
-        /* PROCESS STYLES */
-        .process-steps-nav {
-          display: flex;
-          justify-content: space-between;
-          padding: 0 6rem;
-          margin-bottom: 4rem;
-          border-bottom: 1px solid rgba(140, 98, 57, 0.2);
-        }
-
-        .step-item {
-          display: flex;
-          align-items: baseline;
-          gap: 1rem;
-          padding-bottom: 1.5rem;
-          opacity: 0.3;
-          position: relative;
-        }
-
-        .step-item.active {
-          opacity: 1;
-        }
-
-        .step-item.active::after {
-          content: '';
-          position: absolute;
-          bottom: -1px;
-          left: 0;
-          width: 100%;
-          height: 2px;
-          background: #8c6239;
-        }
-
-        .step-code {
-          margin-bottom: 0;
-          font-size: 0.8rem;
-        }
-
-        .process-main {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 4rem;
-          padding: 0 6rem;
-          position: relative;
-          z-index: 1;
-        }
-
-        .blueprint-view {
-          border: 1px solid rgba(0,0,0,0.05);
-          background: #fff;
-          padding: 2rem;
-          box-shadow: 0 20px 40px rgba(0,0,0,0.02);
-        }
-
-        .blueprint-content img {
-          width: 100%;
-          height: auto;
-        }
-
-        .process-controls {
-          display: flex;
-          flex-direction: column;
-          gap: 4rem;
-          padding-top: 2rem;
-        }
-
-        .control-group {
-          display: flex;
-          flex-direction: column;
-          gap: 1.5rem;
-        }
-
-        .template-btns {
-          display: flex;
-          gap: 1.5rem;
-        }
-
-        .template-btn {
-          padding: 1.5rem 3rem;
-          border: 1px solid rgba(0,0,0,0.1);
-          background: #fff;
-          font-size: 0.75rem;
-          letter-spacing: 0.15em;
-          font-weight: 600;
-          transition: all 0.3s;
-        }
-
-        .template-btn.active {
-          background: #8c6239;
-          color: #fff;
-          border-color: #8c6239;
-        }
-
-        .metal-swatches {
-          display: flex;
-          gap: 1.5rem;
-        }
-
-        .swatch {
-          width: 40px;
-          height: 40px;
-          border-radius: 50%;
-          border: 2px solid transparent;
-          transition: all 0.3s;
-        }
-
-        .swatch.rose { background: #e0b09d; }
-        .swatch.yellow { background: #e6c991; }
-        .swatch.white { background: #d9d9d9; }
-
-        .swatch.active {
-          border-color: #1a1a1a;
-          transform: scale(1.1);
-        }
-
-        .btn-phase-next {
-          background: #8c6239;
-          color: #fff;
-          padding: 1.5rem 3rem;
-          font-size: 0.85rem;
-          letter-spacing: 0.15em;
-          font-weight: 700;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 1.5rem;
-          transition: all 0.3s;
-          margin-top: 2rem;
-        }
-
-        .btn-phase-next:hover {
-          background: #734d2b;
-          transform: translateY(-2px);
-        }
-
         .checkout-overlay {
           position: fixed;
           top: 0;
@@ -1170,7 +1556,6 @@ const Bespoke = ({ profile }) => {
           align-items: center;
           justify-content: center;
           z-index: 200;
-          -webkit-backdrop-filter: blur(5px);
           backdrop-filter: blur(5px);
         }
 
@@ -1206,10 +1591,6 @@ const Bespoke = ({ profile }) => {
           background: none;
           border: none;
           cursor: pointer;
-        }
-
-        .close-btn:hover {
-          color: #1a1a1a;
         }
 
         .modal-body label {
@@ -1249,26 +1630,13 @@ const Bespoke = ({ profile }) => {
           transition: all 0.3s;
         }
 
-        .btn-confirm:hover {
-          background: #734d2b;
-        }
-
-        .btn-confirm:disabled, .btn-cancel:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
-
-
-
         @media (max-width: 1024px) {
-          .bespoke-main, .process-main {
+          .bespoke-main {
             grid-template-columns: 1fr;
+            padding: 0 2rem;
           }
           .bespoke-sidebar {
             display: none;
-          }
-          .bespoke-title {
-            font-size: 3.5rem;
           }
           .selection-grid {
             grid-template-columns: repeat(2, 1fr);
@@ -1276,11 +1644,18 @@ const Bespoke = ({ profile }) => {
           .selection-grid.geometries {
             grid-template-columns: repeat(3, 1fr);
           }
-          .process-steps-nav {
-            padding: 0 2rem;
+        }
+
+        @media (max-width: 600px) {
+          .quote-form-container {
+            margin: 0 1rem 4rem;
+            padding: 1.8rem 1.2rem;
           }
-          .process-main {
-            padding: 0 2rem;
+          .quote-heading {
+            font-size: 1.8rem;
+          }
+          .radio-group {
+            gap: 1rem;
           }
         }
       `}</style>

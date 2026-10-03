@@ -151,10 +151,38 @@ function AppContent() {
       }
       
       setProfile(data);
+
+      // Auto-link any pending custom orders & notifications created before this user signed up
+      const userEmail = data?.email || session?.user?.email;
+      if (userEmail) {
+        claimPendingGuestData(userId, userEmail);
+      }
     } catch (err) {
       console.error('Error loading or initializing user profile:', err.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const claimPendingGuestData = async (userId, userEmail) => {
+    if (!userId || !userEmail) return;
+    try {
+      const cleanEmail = userEmail.trim().toLowerCase();
+      // Link custom orders
+      await supabase
+        .from('custom_orders')
+        .update({ user_id: userId })
+        .ilike('customer_email', cleanEmail)
+        .is('user_id', null);
+
+      // Link notifications
+      await supabase
+        .from('notifications')
+        .update({ user_id: userId })
+        .ilike('customer_email', cleanEmail)
+        .is('user_id', null);
+    } catch (err) {
+      console.error('Error auto-linking guest records:', err);
     }
   };
 

@@ -233,11 +233,11 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
               <i className="ph ph-package"></i> Orders
             </Link>
             <Link 
-              to="/profile?tab=custom_orders" 
-              className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'custom_orders' ? 'active' : ''}
+              to="/profile?tab=order_management" 
+              className={location.pathname === '/profile' && (new URLSearchParams(location.search).get('tab') === 'order_management' || new URLSearchParams(location.search).get('tab') === 'custom_orders') ? 'active' : ''}
               onClick={() => setIsMobileSidebarOpen(false)}
             >
-              <i className="ph ph-calendar"></i> Custom Orders
+              <i className="ph ph-gear-six"></i> Custom Order Management
             </Link>
             <Link 
               to="/profile?tab=issues" 
@@ -252,13 +252,6 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
               onClick={() => setIsMobileSidebarOpen(false)}
             >
               <i className="ph ph-megaphone"></i> Broadcast
-            </Link>
-            <Link 
-              to="/profile?tab=pricing" 
-              className={location.pathname === '/profile' && new URLSearchParams(location.search).get('tab') === 'pricing' ? 'active' : ''}
-              onClick={() => setIsMobileSidebarOpen(false)}
-            >
-              <i className="ph ph-coins"></i> Pricing
             </Link>
           </nav>
   

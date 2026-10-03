@@ -119,6 +119,9 @@ export const createCartOrderMessage = ({
 
 /**
  * Generate a bespoke customizer WhatsApp message
+ * NOTE: WhatsApp wa.me links cannot attach files directly.
+ * Reference images are uploaded to Supabase storage and their public URLs
+ * are included as clickable links in the message text.
  */
 export const createBespokeOrderMessage = ({
   jewelryType,
@@ -128,29 +131,90 @@ export const createBespokeOrderMessage = ({
   metal,
   size,
   metalWeight,
-  narrative
+  diamondType,
+  diamondWeight,
+  budget,
+  deliveryDate,
+  isCertified,
+  certifier,
+  narrative,
+  referenceImages,
+  customerName,
+  customerPhone
 }) => {
   const lines = [
     'Hello Roseann Atelier,',
     '',
-    'I would like to commission a bespoke fine jewelry piece.',
+    customerName
+      ? `I (${customerName}) would like to commission a bespoke fine jewelry piece.`
+      : 'I would like to commission a bespoke fine jewelry piece.',
     '',
-    '*COMMISSION BLUEPRINT*',
+    '*COMMISSION BLUEPRINT & SPECIFICATIONS*',
     '----------------------------------------',
-    jewelryType ? `• Type: ${jewelryType}` : null,
-    geometry ? `• Geometry: ${geometry}` : null,
-    foundation ? `• Foundation: ${foundation}` : null,
-    template ? `• Style / Setting: ${template}` : null,
-    metal ? `• Primary Metal: ${metal}` : null,
-    size ? `• Desired Size: ${size}` : null,
-    metalWeight ? `• Estimated Weight: ${metalWeight}g` : null,
+    jewelryType ? `• Category: ${jewelryType}` : null,
+    foundation ? `• Metal / Purity: ${foundation}` : (metal ? `• Metal: ${metal}` : null),
+    geometry ? `• Geometry / Silhouette: ${geometry}` : null,
+    size ? `• Frame Size: ${size}` : null,
+    metalWeight ? `• Desired Metal Weight: ${metalWeight}g` : null,
+    diamondType && diamondType !== 'Not sure' ? `• Diamond / Gemstone Type: ${diamondType}` : null,
+    diamondWeight ? `• Desired Diamond Weight: ${diamondWeight}ct` : null,
+    budget ? `• Approximate Budget: ₹${Number(budget).toLocaleString('en-IN')}` : null,
+    deliveryDate ? `• Desired Delivery Date: ${deliveryDate}` : null,
+    isCertified ? `• Certification: ${certifier || 'IGI / GIA'}` : null,
+    template ? `• Setting Style: ${template}` : null,
+    customerPhone ? `• Contact: ${customerPhone}` : null,
     narrative ? `\n*Design Vision & Notes:*\n"${narrative}"\n` : null,
+    referenceImages && referenceImages.length > 0
+      ? `\n*Reference Images (tap to view):*\n${referenceImages.map((url, i) => `${i + 1}. ${url}`).join('\n')}\n`
+      : null,
     '----------------------------------------',
     '',
-    'Please advise on design feasibility, quotation based on current metal rates, and crafting schedule.'
+    'Could you please advise on design feasibility, quotation with current metal rates, and the crafting schedule?'
   ].filter(Boolean);
 
   return lines.join('\n');
 };
+
+
+/**
+ * Generate a Luxury "Request a Quote" WhatsApp message
+ */
+export const createQuoteRequestMessage = ({
+  metal,
+  diamondType,
+  metalWeight,
+  diamondWeight,
+  budget,
+  deliveryDate,
+  isCertified,
+  certifier,
+  notes,
+  referenceImages,
+  customerName
+}) => {
+  const lines = [
+    'Hello Roseann Atelier,',
+    '',
+    customerName ? `I (${customerName}) would like to request a bespoke jewelry quote.` : 'I would like to request a bespoke fine jewelry quote.',
+    '',
+    '*QUOTE SPECIFICATIONS*',
+    '----------------------------------------',
+    metal ? `• Metal: ${metal}` : '• Metal: Not sure / Open to advice',
+    diamondType ? `• Diamond Type: ${diamondType}` : '• Diamond Type: Not sure / Open to advice',
+    metalWeight ? `• Desired Metal Weight: ${metalWeight}g` : null,
+    diamondWeight ? `• Desired Diamond Weight: ${diamondWeight}ct` : null,
+    budget ? `• Approximate Budget: ₹${Number(budget).toLocaleString('en-IN')}` : null,
+    deliveryDate ? `• Desired Delivery Date: ${deliveryDate}` : null,
+    isCertified ? `• Certification: Yes (${certifier || 'Recognised Lab'})` : '• Certification: Not required / Standard hallmark',
+    notes ? `\n*Additional Notes / Requirements:*\n"${notes}"\n` : null,
+    referenceImages && referenceImages.length > 0 ? `\n*Reference Blueprint / Images:*\n${referenceImages.join('\n')}\n` : null,
+    '----------------------------------------',
+    '',
+    'Could you please review these specifications and provide a preliminary quotation and craftsmanship timeline?'
+  ].filter(Boolean);
+
+  return lines.join('\n');
+};
+
 
 

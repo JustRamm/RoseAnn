@@ -122,19 +122,31 @@ END $$;
 ALTER TABLE public.orders ADD CONSTRAINT orders_status_check 
 CHECK (status IN ('placed', 'confirmed', 'shipped', 'delivered', 'cancelled', 'pending'));
 
--- ------------------------------------------------------------------------------
--- 4. CLEANUP UNWANTED / OBSOLETE TABLES
--- ------------------------------------------------------------------------------
--- These tables are no longer used by the application:
--- - product_reviews (reviews/ratings system was removed)
--- - cart_items (cart is now 100% localStorage guest/user friendly)
--- - messages (empty dummy table superseded by contact_messages)
+-- ==============================================================================
+-- 4. CUSTOM ORDERS & NOTIFICATIONS (WhatsApp Commerce & Guest Auto-Linking)
+-- ==============================================================================
+ALTER TABLE public.custom_orders ADD COLUMN IF NOT EXISTS customer_email text;
+ALTER TABLE public.custom_orders ADD COLUMN IF NOT EXISTS customer_name text;
+ALTER TABLE public.custom_orders ADD COLUMN IF NOT EXISTS customer_phone text;
+ALTER TABLE public.custom_orders ADD COLUMN IF NOT EXISTS desired_delivery_date date;
+ALTER TABLE public.custom_orders ADD COLUMN IF NOT EXISTS receiving_date date;
+ALTER TABLE public.custom_orders ADD COLUMN IF NOT EXISTS product_details text;
+ALTER TABLE public.custom_orders ADD COLUMN IF NOT EXISTS internal_notes text;
+ALTER TABLE public.custom_orders ADD COLUMN IF NOT EXISTS production_status text DEFAULT 'pending';
+ALTER TABLE public.custom_orders ADD COLUMN IF NOT EXISTS production_images jsonb DEFAULT '[]'::jsonb;
+ALTER TABLE public.custom_orders ADD COLUMN IF NOT EXISTS quoted_price numeric;
 
+ALTER TABLE public.notifications ADD COLUMN IF NOT EXISTS customer_email text;
+
+-- ------------------------------------------------------------------------------
+-- 5. CLEANUP UNWANTED / OBSOLETE TABLES
+-- ------------------------------------------------------------------------------
 DROP TABLE IF EXISTS public.product_reviews CASCADE;
 DROP TABLE IF EXISTS public.cart_items CASCADE;
 DROP TABLE IF EXISTS public.messages CASCADE;
 
 -- ------------------------------------------------------------------------------
--- 5. REFRESH SCHEMA CACHE
+-- 6. REFRESH SCHEMA CACHE
 -- ------------------------------------------------------------------------------
 NOTIFY pgrst, 'reload config';
+
