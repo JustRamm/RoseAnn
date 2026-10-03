@@ -1864,38 +1864,48 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       cutoff = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
     }
     
+    const safeOrders = Array.isArray(orders) ? orders : [];
+    const safeBookings = Array.isArray(bookings) ? bookings : [];
+    const safeIssues = Array.isArray(issues) ? issues : [];
+
     const filteredOrders = cutoff 
-      ? orders.filter(o => new Date(o.created_at) >= cutoff)
-      : orders;
+      ? safeOrders.filter(o => o && o.created_at && new Date(o.created_at) >= cutoff)
+      : safeOrders;
       
     const filteredBookings = cutoff
-      ? bookings.filter(b => new Date(b.created_at || b.booking_date) >= cutoff)
-      : bookings;
+      ? safeBookings.filter(b => b && (b.created_at || b.booking_date) && new Date(b.created_at || b.booking_date) >= cutoff)
+      : safeBookings;
       
     const filteredIssues = cutoff
-      ? issues.filter(i => new Date(i.created_at) >= cutoff)
-      : issues;
+      ? safeIssues.filter(i => i && i.created_at && new Date(i.created_at) >= cutoff)
+      : safeIssues;
       
-    return { filteredOrders, filteredBookings, filteredIssues };
+    return { 
+      filteredOrders: Array.isArray(filteredOrders) ? filteredOrders : [], 
+      filteredBookings: Array.isArray(filteredBookings) ? filteredBookings : [], 
+      filteredIssues: Array.isArray(filteredIssues) ? filteredIssues : [] 
+    };
   };
 
   const { filteredOrders, filteredBookings, filteredIssues } = getFilteredData();
 
   // Combine standard e-commerce orders + custom WhatsApp orders for accurate atelier revenue
-  const standardOrdersSales = filteredOrders.reduce((sum, o) => sum + (o.status !== 'cancelled' ? parseFloat(o.total_amount || 0) : 0), 0);
-  const customOrdersSales = filteredBookings.reduce((sum, b) => sum + (b.production_status !== 'cancelled' && b.status !== 'cancelled' ? parseFloat(b.quoted_price || b.customization?.calculated_price || 0) : 0), 0);
+  const standardOrdersSales = (filteredOrders || []).reduce((sum, o) => sum + (o && o.status !== 'cancelled' ? parseFloat(o.total_amount || 0) : 0), 0);
+  const customOrdersSales = (filteredBookings || []).reduce((sum, b) => sum + (b && b.production_status !== 'cancelled' && b.status !== 'cancelled' ? parseFloat(b.quoted_price || b.customization?.calculated_price || 0) : 0), 0);
   const totalSales = standardOrdersSales + customOrdersSales;
 
-  const pendingBookings = filteredBookings.filter(b => !b.production_status || b.production_status === 'pending' || b.status === 'pending').length;
-  const openIssues = filteredIssues.filter(i => i.status !== 'resolved').length;
-  const activeProductsCount = adminProducts.length;
-  const totalOrdersCount = filteredOrders.length + filteredBookings.length;
+  const pendingBookings = (filteredBookings || []).filter(b => b && (!b.production_status || b.production_status === 'pending' || b.status === 'pending')).length;
+  const openIssues = (filteredIssues || []).filter(i => i && i.status !== 'resolved').length;
+  const activeProductsCount = (adminProducts || []).length;
+  const totalOrdersCount = (filteredOrders || []).length + (filteredBookings || []).length;
 
   // Dynamic sales tracking based on timeframe selection (computed from both regular & custom WhatsApp orders)
   const salesChartData = (() => {
     const now = new Date();
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    
+    const safeOrdersList = Array.isArray(orders) ? orders : [];
+    const safeBookingsList = Array.isArray(bookings) ? bookings : [];
+
     if (analyticsTimeframe === 'monthly') {
       // Group by 4 weekly periods for the last 30 days
       const weeks = [
@@ -1905,8 +1915,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         { label: 'Wk 4', start: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000), end: now, amount: 0 }
       ];
       
-      orders.forEach(o => {
-        if (o.status === 'cancelled') return;
+      safeOrdersList.forEach(o => {
+        if (!o || o.status === 'cancelled' || !o.created_at) return;
         const oDate = new Date(o.created_at);
         weeks.forEach(w => {
           if (oDate >= w.start && oDate <= w.end) {
@@ -1915,8 +1925,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         });
       });
 
-      bookings.forEach(b => {
-        if (b.production_status === 'cancelled' || b.status === 'cancelled') return;
+      safeBookingsList.forEach(b => {
+        if (!b || b.production_status === 'cancelled' || b.status === 'cancelled') return;
         const price = parseFloat(b.quoted_price || b.customization?.calculated_price || 0);
         if (!price) return;
         const bDate = new Date(b.created_at || b.booking_date);
@@ -1938,8 +1948,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         cutoff = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
       }
       
-      orders.forEach(o => {
-        if (o.status === 'cancelled') return;
+      safeOrdersList.forEach(o => {
+        if (!o || o.status === 'cancelled' || !o.created_at) return;
         const d = new Date(o.created_at);
         if (!cutoff || d >= cutoff) {
           const key = `${d.getFullYear()}-${d.getMonth()}`;
@@ -1950,8 +1960,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         }
       });
 
-      bookings.forEach(b => {
-        if (b.production_status === 'cancelled' || b.status === 'cancelled') return;
+      safeBookingsList.forEach(b => {
+        if (!b || b.production_status === 'cancelled' || b.status === 'cancelled') return;
         const price = parseFloat(b.quoted_price || b.customization?.calculated_price || 0);
         if (!price) return;
         const d = new Date(b.created_at || b.booking_date);
@@ -1984,7 +1994,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       ready: { label: 'Ready for QC / Dispatch', count: 0, value: 0, color: '#2e7d32', icon: '✨' },
       delivered: { label: 'Delivered to Client', count: 0, value: 0, color: '#1a1a1a', icon: '📦' }
     };
-    filteredBookings.forEach(b => {
+    (filteredBookings || []).forEach(b => {
+      if (!b) return;
       const meta = getBookingMeta(b);
       const stage = (meta.production_status || 'pending').toLowerCase();
       const val = meta.quoted_price || 0;
@@ -2003,15 +2014,17 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     const now = new Date();
     now.setHours(0, 0, 0, 0);
     const alerts = [];
+    const safeBookingsList = Array.isArray(bookings) ? bookings : [];
 
-    bookings.forEach(b => {
+    safeBookingsList.forEach(b => {
+      if (!b) return;
       const meta = getBookingMeta(b);
       if (meta.production_status === 'delivered' || meta.production_status === 'cancelled' || b.status === 'cancelled') return;
 
       const delivDate = meta.desired_delivery_date ? new Date(meta.desired_delivery_date) : null;
       const recvDate = meta.receiving_date ? new Date(meta.receiving_date) : null;
 
-      if (delivDate) {
+      if (delivDate && !isNaN(delivDate.getTime())) {
         delivDate.setHours(0, 0, 0, 0);
         const diffDays = Math.ceil((delivDate - now) / (1000 * 60 * 60 * 24));
         if (diffDays <= 14) {
@@ -2025,7 +2038,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             isUrgent: diffDays >= 0 && diffDays <= 7
           });
         }
-      } else if (recvDate) {
+      } else if (recvDate && !isNaN(recvDate.getTime())) {
         recvDate.setHours(0, 0, 0, 0);
         const diffDays = Math.ceil((recvDate - now) / (1000 * 60 * 60 * 24));
         if (diffDays <= 14) {
@@ -2046,8 +2059,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   })();
 
   // Average Order Value (AOV) Metrics
-  const validStoreOrders = filteredOrders.filter(o => o.status !== 'cancelled');
-  const validCustomOrders = filteredBookings.filter(b => b.production_status !== 'cancelled' && b.status !== 'cancelled');
+  const validStoreOrders = (filteredOrders || []).filter(o => o && o.status !== 'cancelled');
+  const validCustomOrders = (filteredBookings || []).filter(b => b && b.production_status !== 'cancelled' && b.status !== 'cancelled');
   const customAOV = validCustomOrders.length > 0 ? (customOrdersSales / validCustomOrders.length) : 0;
   const storeAOV = validStoreOrders.length > 0 ? (standardOrdersSales / validStoreOrders.length) : 0;
   const blendedAOV = (validStoreOrders.length + validCustomOrders.length) > 0 
