@@ -96,17 +96,17 @@ const Bespoke = ({ profile }) => {
 
   const handleJewelryTypeChange = (typeVal) => {
     setJewelryType(typeVal);
-    if (typeVal === 'RING') setSize('6');
-    else if (typeVal === 'PENDANT') setSize('18"');
-    else if (typeVal === 'BRACELET') setSize('7"');
+    if (typeVal === 'RING') setSize('12');
+    else if (typeVal === 'BANGLE') setSize('2.4 (2 4/16")');
     else if (typeVal === 'EARRING') setSize('Stud Post');
+    else setSize(''); // PENDANT and SOLITAIRE have no frame size
   };
 
   const getSizeOptions = () => {
-    if (jewelryType === 'RING') return ['5', '6', '7', '8', '9', '10'];
-    if (jewelryType === 'PENDANT') return ['16"', '18"', '20"', '22"'];
-    if (jewelryType === 'BRACELET') return ['6"', '6.5"', '7"', '7.5"', '8"'];
-    return ['Small Hoop', 'Medium Hoop', 'Large Hoop', 'Stud Post'];
+    if (jewelryType === 'RING') return ['10', '12', '14', '16', '18', '20'];
+    if (jewelryType === 'BANGLE') return ['2.2 (2 2/16")', '2.4 (2 4/16")', '2.6 (2 6/16")', '2.8 (2 8/16")', '2.10 (2 10/16")'];
+    if (jewelryType === 'EARRING') return ['Stud Post', 'Small Hoop', 'Medium Hoop', 'Drop / Dangler'];
+    return [];
   };
 
   const handleQuoteFilesChange = (e) => {
@@ -136,16 +136,110 @@ const Bespoke = ({ profile }) => {
   };
 
   const foundations = [
-    { name: 'ROSE GOLD', detail: '18K ROSE' },
-    { name: 'YELLOW GOLD', detail: '18K YELLOW' },
+    { name: '18K YELLOW GOLD', detail: '750 Pure Gold' },
+    { name: '18K WHITE GOLD', detail: '750 Luminous White' },
+    { name: '18K ROSE GOLD', detail: '750 Warm Alloy' },
+    { name: '14K YELLOW GOLD', detail: '585 Fine Gold' },
+    { name: '14K WHITE GOLD', detail: '585 Crisp Alloy' },
+    { name: '14K ROSE GOLD', detail: '585 Rose Alloy' },
+    { name: '9K YELLOW GOLD', detail: '375 Durable Gold' },
+    { name: '9K WHITE GOLD', detail: '375 Modern Alloy' },
+    { name: '9K ROSE GOLD', detail: '375 Subtle Rose' },
+    { name: 'PLATINUM 950', detail: '950 Pure Platinum' }
   ];
 
   const geometries = [
-    { name: 'OVAL', icon: 'ph-diamond' },
-    { name: 'BRILLIANT', icon: 'ph-pentagon' },
-    { name: 'EMERALD', icon: 'ph-square' },
-    { name: 'HEART', icon: 'ph-heart' },
-    { name: 'PEAR', icon: 'ph-triangle' }
+    { 
+      name: 'ROUND BRILLIANT', 
+      svg: (
+        <svg viewBox="0 0 40 40" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <circle cx="20" cy="20" r="17" />
+          <polygon points="20,6 30,10 34,20 30,30 20,34 10,30 6,20 10,10" />
+          <polygon points="20,11 26,14 28,20 26,26 20,28 14,26 12,20 14,14" />
+          <line x1="20" y1="6" x2="20" y2="11" />
+          <line x1="30" y1="10" x2="26" y2="14" />
+          <line x1="34" y1="20" x2="28" y2="20" />
+          <line x1="30" y1="30" x2="26" y2="26" />
+          <line x1="20" y1="34" x2="20" y2="28" />
+          <line x1="10" y1="30" x2="14" y2="26" />
+          <line x1="6" y1="20" x2="12" y2="20" />
+          <line x1="10" y1="10" x2="14" y2="14" />
+        </svg>
+      )
+    },
+    { 
+      name: 'OVAL', 
+      svg: (
+        <svg viewBox="0 0 40 40" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <ellipse cx="20" cy="20" rx="14" ry="18" />
+          <ellipse cx="20" cy="20" rx="7" ry="10" />
+          <line x1="20" y1="2" x2="20" y2="10" />
+          <line x1="20" y1="38" x2="20" y2="30" />
+          <line x1="6" y1="20" x2="13" y2="20" />
+          <line x1="34" y1="20" x2="27" y2="20" />
+          <line x1="9" y1="9" x2="14" y2="13" />
+          <line x1="31" y1="9" x2="26" y2="13" />
+          <line x1="9" y1="31" x2="14" y2="27" />
+          <line x1="31" y1="31" x2="26" y2="27" />
+        </svg>
+      )
+    },
+    { 
+      name: 'MARQUISE', 
+      svg: (
+        <svg viewBox="0 0 40 40" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M 20,3 Q 35,20 20,37 Q 5,20 20,3 Z" />
+          <path d="M 20,11 Q 28,20 20,29 Q 12,20 20,11 Z" />
+          <line x1="20" y1="3" x2="20" y2="11" />
+          <line x1="20" y1="37" x2="20" y2="29" />
+          <line x1="7" y1="20" x2="12" y2="20" />
+          <line x1="33" y1="20" x2="28" y2="20" />
+          <line x1="12" y1="10" x2="15" y2="14" />
+          <line x1="28" y1="10" x2="25" y2="14" />
+          <line x1="12" y1="30" x2="15" y2="26" />
+          <line x1="28" y1="30" x2="25" y2="26" />
+        </svg>
+      )
+    },
+    { 
+      name: 'EMERALD', 
+      svg: (
+        <svg viewBox="0 0 40 40" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <polygon points="12,5 28,5 34,11 34,29 28,35 12,35 6,29 6,11" />
+          <polygon points="15,10 25,10 29,14 29,26 25,30 15,30 11,26 11,14" />
+          <line x1="12" y1="5" x2="15" y2="10" />
+          <line x1="28" y1="5" x2="25" y2="10" />
+          <line x1="34" y1="11" x2="29" y2="14" />
+          <line x1="34" y1="29" x2="29" y2="26" />
+          <line x1="28" y1="35" x2="25" y2="30" />
+          <line x1="12" y1="35" x2="15" y2="30" />
+          <line x1="6" y1="29" x2="11" y2="26" />
+          <line x1="6" y1="11" x2="11" y2="14" />
+        </svg>
+      )
+    },
+    { 
+      name: 'PEAR', 
+      svg: (
+        <svg viewBox="0 0 40 40" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M 20,4 C 27,13 33,21 33,27 C 33,33.5 27,37 20,37 C 13,37 7,33.5 7,27 C 7,21 13,13 20,4 Z" />
+          <path d="M 20,12 C 24,18 28,23 28,27 C 28,31 24,33 20,33 C 16,33 12,31 12,27 C 12,23 16,18 20,12 Z" />
+          <line x1="20" y1="4" x2="20" y2="12" />
+          <line x1="20" y1="37" x2="20" y2="33" />
+          <line x1="7" y1="27" x2="12" y2="27" />
+          <line x1="33" y1="27" x2="28" y2="27" />
+        </svg>
+      )
+    },
+    { 
+      name: 'HEART', 
+      svg: (
+        <svg viewBox="0 0 40 40" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M 20,36 C 14,30 6,24 6,15 C 6,9 11,5 16,5 C 18,5 19.5,6 20,7 C 20.5,6 22,5 24,5 C 29,5 34,9 34,15 C 34,24 26,30 20,36 Z" />
+          <path d="M 20,28 C 16,23 11,19 11,14 C 11,10 14,8 17,8 C 18.5,8 19.5,9 20,10 C 20.5,9 21.5,8 23,8 C 26,8 29,10 29,14 C 29,19 24,23 20,28 Z" />
+        </svg>
+      )
+    }
   ];
 
   // ==========================================
@@ -494,15 +588,15 @@ const Bespoke = ({ profile }) => {
           <section className="form-step">
             <div className="step-header">
               <span className="step-num">01</span>
-              <span className="step-title">JEWELRY CATEGORY & FRAME SIZE</span>
+              <span className="step-title">JEWELRY CATEGORY & SIZING</span>
             </div>
             <div className="selection-grid foundations" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.8rem' }}>
               {[
                 { name: 'RINGS', val: 'RING' },
+                { name: 'BANGLES', val: 'BANGLE' },
                 { name: 'PENDANTS', val: 'PENDANT' },
-                { name: 'BRACELETS', val: 'BRACELET' },
-                { name: 'EARRINGS', val: 'EARRING' },
-                { name: 'SOLITAIRES', val: 'SOLITAIRE' }
+                { name: 'SOLITAIRES', val: 'SOLITAIRE' },
+                { name: 'EARRINGS', val: 'EARRING' }
               ].map(c => (
                 <button 
                   type="button"
@@ -516,24 +610,107 @@ const Bespoke = ({ profile }) => {
               ))}
             </div>
 
-            <div style={{ marginTop: '1.5rem' }}>
-              <div style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', color: '#8c6239', marginBottom: '0.75rem', textTransform: 'uppercase' }}>
-                SELECT FRAME SIZE
+            {/* SIZING SECTION: Tailored per category */}
+            {jewelryType === 'RING' && (
+              <div style={{ marginTop: '1.5rem' }}>
+                <div style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', color: '#8c6239', marginBottom: '0.75rem', textTransform: 'uppercase' }}>
+                  SPECIFY RING SIZE
+                </div>
+                <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <input 
+                    type="text" 
+                    value={size} 
+                    onChange={(e) => setSize(e.target.value)} 
+                    placeholder="Enter Ring Size (e.g. 12, 14, 16 or US 7)" 
+                    style={{ 
+                      flex: '1', 
+                      minWidth: '220px', 
+                      padding: '0.85rem 1rem', 
+                      border: '1px solid rgba(140, 98, 57, 0.3)', 
+                      borderRadius: '2px', 
+                      fontSize: '0.85rem', 
+                      background: '#fff' 
+                    }} 
+                  />
+                  <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                    {['10', '12', '14', '16', '18', '20'].map(num => (
+                      <button 
+                        type="button" 
+                        key={num} 
+                        onClick={() => setSize(num)} 
+                        style={{ 
+                          border: size === num ? '1px solid #8c6239' : '1px solid #ddd', 
+                          background: size === num ? '#8c6239' : '#fff', 
+                          color: size === num ? '#fff' : '#444', 
+                          padding: '0.4rem 0.8rem', 
+                          fontSize: '0.75rem', 
+                          fontWeight: '700', 
+                          cursor: 'pointer', 
+                          borderRadius: '2px' 
+                        }}
+                      >
+                        {num}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <span style={{ fontSize: '0.6rem', color: '#888', display: 'block', marginTop: '0.4rem' }}>
+                  Type your Indian/Asian standard number or international size.
+                </span>
               </div>
-              <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
-                {getSizeOptions().map(s => (
-                  <button 
-                    type="button"
-                    key={s}
-                    className={`selection-card ${size === s ? 'active' : ''}`}
-                    onClick={() => setSize(s)}
-                    style={{ minWidth: '70px', padding: '0.75rem 1rem', minHeight: '40px' }}
-                  >
-                    <span className="card-name" style={{ fontSize: '0.75rem' }}>{s}</span>
-                  </button>
-                ))}
+            )}
+
+            {jewelryType === 'BANGLE' && (
+              <div style={{ marginTop: '1.5rem' }}>
+                <div style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', color: '#8c6239', marginBottom: '0.75rem', textTransform: 'uppercase' }}>
+                  SELECT BANGLE SIZE (INNER DIAMETER)
+                </div>
+                <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
+                  {['2.2 (2 2/16")', '2.4 (2 4/16")', '2.6 (2 6/16")', '2.8 (2 8/16")', '2.10 (2 10/16")', 'Custom Bangle Size'].map(bSize => (
+                    <button 
+                      type="button"
+                      key={bSize}
+                      className={`selection-card ${size === bSize ? 'active' : ''}`}
+                      onClick={() => setSize(bSize)}
+                      style={{ minWidth: '85px', padding: '0.75rem 1rem', minHeight: '40px' }}
+                    >
+                      <span className="card-name" style={{ fontSize: '0.72rem' }}>{bSize}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
+
+            {jewelryType === 'EARRING' && (
+              <div style={{ marginTop: '1.5rem' }}>
+                <div style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', color: '#8c6239', marginBottom: '0.75rem', textTransform: 'uppercase' }}>
+                  SETTING & CLOSURE FORMAT
+                </div>
+                <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
+                  {['Stud Post (Screw Back)', 'Stud Post (Push Back)', 'Small Hoop', 'Medium Hoop', 'Drop / Dangler'].map(eStyle => (
+                    <button 
+                      type="button"
+                      key={eStyle}
+                      className={`selection-card ${size === eStyle ? 'active' : ''}`}
+                      onClick={() => setSize(eStyle)}
+                      style={{ minWidth: '90px', padding: '0.75rem 1rem', minHeight: '40px' }}
+                    >
+                      <span className="card-name" style={{ fontSize: '0.72rem' }}>{eStyle}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(jewelryType === 'PENDANT' || jewelryType === 'SOLITAIRE') && (
+              <div style={{ marginTop: '1.2rem', padding: '0.8rem 1.2rem', background: '#fdfbf7', border: '1px solid #ebd9c8', borderRadius: '3px' }}>
+                <span style={{ fontSize: '0.72rem', color: '#7a5a3a', fontWeight: '600' }}>
+                  {jewelryType === 'PENDANT' 
+                    ? 'Pendant architecture engineered to gemstone dimensions. Bail size and chain pairing will be finalized on WhatsApp.' 
+                    : 'Solitaire setting engineered specifically for your chosen diamond carat and geometry.'}
+                </span>
+              </div>
+            )}
           </section>
 
           {/* STEP 02: METAL FOUNDATION */}
@@ -543,14 +720,7 @@ const Bespoke = ({ profile }) => {
               <span className="step-title">STRUCTURAL METAL & PURITY</span>
             </div>
             <div className="selection-grid foundations" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.8rem' }}>
-              {[
-                { name: '18K YELLOW GOLD', detail: '750 Pure Gold' },
-                { name: '18K ROSE GOLD', detail: '750 Warm Alloy' },
-                { name: '14K YELLOW GOLD', detail: '585 Gold' },
-                { name: '14K ROSE GOLD', detail: '585 Rose Alloy' },
-                { name: '22K YELLOW GOLD', detail: '916 Traditional' },
-                { name: '925 STERLING SILVER', detail: 'Fine Silver' }
-              ].map(f => (
+              {foundations.map(f => (
                 <button 
                   type="button"
                   key={f.name}
@@ -647,18 +817,21 @@ const Bespoke = ({ profile }) => {
             </div>
 
             <div style={{ fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.1em', color: '#8c6239', marginBottom: '0.75rem', textTransform: 'uppercase' }}>
-              ARCHITECTURAL GEOMETRY / SILHOUETTE
+              DIAMOND SHAPE & GEOMETRY
             </div>
-            <div className="selection-grid geometries">
+            <div className="selection-grid geometries" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '0.8rem' }}>
               {geometries.map(g => (
                 <button 
                   type="button"
                   key={g.name}
                   className={`selection-card geo ${geometry === g.name ? 'active' : ''}`}
                   onClick={() => setGeometry(g.name)}
+                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', padding: '1rem 0.5rem' }}
                 >
-                  <i className={`ph ${g.icon}`}></i>
-                  <span className="card-name">{g.name}</span>
+                  <div style={{ color: geometry === g.name ? '#8c6239' : '#555', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {g.svg}
+                  </div>
+                  <span className="card-name" style={{ fontSize: '0.65rem', textAlign: 'center' }}>{g.name}</span>
                 </button>
               ))}
             </div>
@@ -764,14 +937,14 @@ const Bespoke = ({ profile }) => {
               </span>
             </div>
             <div style={{ fontSize: '0.75rem', color: '#666', lineHeight: '1.6', borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '1rem' }}>
-              Configured with: {metalWeight}g of {foundation} ({geometry} Geometry on a {jewelryType} Frame). Final quotation will be provided directly via WhatsApp based on exact bullion weight, certified diamond selections, and atelier crafting complexities.
+              Configured with: {metalWeight}g of {foundation} ({geometry} Shape on a {jewelryType} Frame). Final quotation will be provided directly via WhatsApp based on exact bullion weight, certified diamond selections, and atelier crafting complexities.
             </div>
           </div>
 
           <div className="form-footer">
             <div className="lead-time">
               <span className="label">EXPECTED LEAD TIME</span>
-              <span className="value">8 - 12 Weeks from Blueprint Approval</span>
+              <span className="value">3 - 4 Weeks after CAD Blueprint Approval</span>
             </div>
             <div className="action-button-row" style={{ display: 'flex', width: '100%', maxWidth: '420px' }}>
               {profile?.role === 'admin' ? (

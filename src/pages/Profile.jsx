@@ -2491,11 +2491,15 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           <select value={newPdtMaterial} onChange={(e) => setNewPdtMaterial(e.target.value)} required>
             <option value="">Select Metal Purity</option>
             <option value="18K Yellow Gold">18K Yellow Gold</option>
+            <option value="18K White Gold">18K White Gold</option>
             <option value="18K Rose Gold">18K Rose Gold</option>
             <option value="14K Yellow Gold">14K Yellow Gold</option>
+            <option value="14K White Gold">14K White Gold</option>
             <option value="14K Rose Gold">14K Rose Gold</option>
-            <option value="22K Yellow Gold">22K Yellow Gold</option>
-            <option value="925 Sterling Silver">925 Sterling Silver</option>
+            <option value="9K Yellow Gold">9K Yellow Gold</option>
+            <option value="9K White Gold">9K White Gold</option>
+            <option value="9K Rose Gold">9K Rose Gold</option>
+            <option value="Platinum 950">Platinum 950</option>
             <option value="Custom Alloy / Other">Custom Alloy / Other</option>
           </select>
         </div>
@@ -4622,11 +4626,15 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                 <select value={editPdtMaterial} onChange={(e) => setEditPdtMaterial(e.target.value)}>
                   <option value="">Select Metal Purity</option>
                   <option value="18K Yellow Gold">18K Yellow Gold</option>
+                  <option value="18K White Gold">18K White Gold</option>
                   <option value="18K Rose Gold">18K Rose Gold</option>
                   <option value="14K Yellow Gold">14K Yellow Gold</option>
+                  <option value="14K White Gold">14K White Gold</option>
                   <option value="14K Rose Gold">14K Rose Gold</option>
-                  <option value="22K Yellow Gold">22K Yellow Gold</option>
-                  <option value="925 Sterling Silver">925 Sterling Silver</option>
+                  <option value="9K Yellow Gold">9K Yellow Gold</option>
+                  <option value="9K White Gold">9K White Gold</option>
+                  <option value="9K Rose Gold">9K Rose Gold</option>
+                  <option value="Platinum 950">Platinum 950</option>
                   <option value="Custom Alloy / Other">Custom Alloy / Other</option>
                 </select>
               </div>
@@ -5215,11 +5223,15 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                     <label>METAL FOUNDATION & PURITY</label>
                     <select value={createFoundation} onChange={(e) => setCreateFoundation(e.target.value)}>
                       <option value="18K Yellow Gold">18K Yellow Gold</option>
+                      <option value="18K White Gold">18K White Gold</option>
                       <option value="18K Rose Gold">18K Rose Gold</option>
                       <option value="14K Yellow Gold">14K Yellow Gold</option>
+                      <option value="14K White Gold">14K White Gold</option>
                       <option value="14K Rose Gold">14K Rose Gold</option>
-                      <option value="22K Yellow Gold">22K Yellow Gold</option>
-                      <option value="925 Sterling Silver">925 Sterling Silver</option>
+                      <option value="9K Yellow Gold">9K Yellow Gold</option>
+                      <option value="9K White Gold">9K White Gold</option>
+                      <option value="9K Rose Gold">9K Rose Gold</option>
+                      <option value="Platinum 950">Platinum 950</option>
                       <option value="Custom Alloy / Other">Custom Alloy / Other</option>
                     </select>
                   </div>
