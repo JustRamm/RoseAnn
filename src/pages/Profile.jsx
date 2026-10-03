@@ -2462,11 +2462,6 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         </div>
 
         <div className="input-group">
-          <label>SPECS OVERLINE / SUMMARY</label>
-          <input type="text" placeholder="e.g. 18K GOLD • BIS 750 • IGI / GIA CERTIFIED" value={newPdtSpecs} onChange={(e) => setNewPdtSpecs(e.target.value)} />
-        </div>
-
-        <div className="input-group">
           <label>GROSS & NET METAL WEIGHT (G)</label>
           <input 
             type="text" 
@@ -4583,15 +4578,6 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                 />
               </div>
 
-              <div className="input-group">
-                <label>SPECS OVERLINE / SUMMARY</label>
-                <input 
-                  type="text" 
-                  value={editPdtSpecs} 
-                  onChange={(e) => setEditPdtSpecs(e.target.value)} 
-                  placeholder="e.g. 18K GOLD • BIS 750 • IGI / GIA CERTIFIED"
-                />
-              </div>
               <div className="input-group">
                 <label>METAL PURITY & ALLOY</label>
                 <select value={editPdtMaterial} onChange={(e) => setEditPdtMaterial(e.target.value)}>
