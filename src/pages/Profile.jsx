@@ -1158,6 +1158,47 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     }
   };
 
+  // Admin Actions: Permanently delete a custom order
+  const handleDeleteCustomOrder = async (booking) => {
+    if (!booking || !booking.id) return;
+    const clientName = booking.profile?.name || booking.customer_name || 'this client';
+    const orderRef = booking.id.substring(0, 8).toUpperCase();
+    
+    if (!window.confirm(`Are you sure you want to permanently delete Custom Order #${orderRef} for ${clientName}? This action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      // 1. Delete from custom_orders table
+      const { error: deleteOrderError } = await supabase
+        .from('custom_orders')
+        .delete()
+        .eq('id', booking.id);
+
+      if (deleteOrderError) throw deleteOrderError;
+
+      // 2. Optionally delete linked customization record if exists
+      if (booking.customization_id) {
+        await supabase
+          .from('customizations')
+          .delete()
+          .eq('id', booking.customization_id);
+      }
+
+      // 3. Update local state
+      setBookings(prev => prev.filter(b => b.id !== booking.id));
+      if (managingOrder && managingOrder.id === booking.id) {
+        closeOrderManagement();
+      }
+
+      playCancelSound();
+      alert(`Custom Order #${orderRef} has been permanently deleted.`);
+    } catch (err) {
+      console.error('Error deleting custom order:', err.message);
+      alert('Failed to delete custom order: ' + err.message);
+    }
+  };
+
   // Admin Actions: Open the Order Management modal for a custom order
   const openOrderManagement = (booking) => {
     const meta = getBookingMeta(booking);
@@ -3286,9 +3327,43 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                     </div>
                   )}
 
-                  {/* Manage Button Row */}
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid rgba(0,0,0,0.05)', paddingTop: '0.9rem' }}>
+                  {/* Action Buttons Row */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(0,0,0,0.06)', paddingTop: '0.9rem', flexWrap: 'wrap', gap: '0.8rem' }}>
                     <button
+                      type="button"
+                      onClick={() => handleDeleteCustomOrder(booking)}
+                      style={{
+                        background: 'transparent',
+                        color: '#a93226',
+                        border: '1px solid rgba(169,50,38,0.25)',
+                        padding: '0.65rem 1.2rem',
+                        fontSize: '0.7rem',
+                        fontWeight: '700',
+                        letterSpacing: '0.1em',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.45rem',
+                        transition: 'all 0.2s ease',
+                        borderRadius: '2px'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = '#a93226';
+                        e.currentTarget.style.color = '#fff';
+                        e.currentTarget.style.borderColor = '#a93226';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = 'transparent';
+                        e.currentTarget.style.color = '#a93226';
+                        e.currentTarget.style.borderColor = 'rgba(169,50,38,0.25)';
+                      }}
+                    >
+                      <i className="ph ph-trash" style={{ fontSize: '0.9rem' }}></i>
+                      DELETE ORDER
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => openOrderManagement(booking)}
                       style={{
                         background: '#1a1a1a',
@@ -3299,13 +3374,14 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                         fontWeight: '700',
                         letterSpacing: '0.1em',
                         cursor: 'pointer',
-                        display: 'flex',
+                        display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.5rem',
-                        transition: 'background 0.2s'
+                        transition: 'background 0.2s ease',
+                        borderRadius: '2px'
                       }}
-                      onMouseEnter={(e) => e.target.style.background = '#8c6239'}
-                      onMouseLeave={(e) => e.target.style.background = '#1a1a1a'}
+                      onMouseEnter={(e) => e.currentTarget.style.background = '#8c6239'}
+                      onMouseLeave={(e) => e.currentTarget.style.background = '#1a1a1a'}
                     >
                       <i className="ph ph-gear-six" style={{ fontSize: '0.95rem' }}></i>
                       MANAGE TIMELINES & PRODUCTION
@@ -5018,13 +5094,46 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
               </div>
             </div>
 
-            <footer className="modal-footer">
-              <button type="button" className="btn-cancel" onClick={closeOrderManagement}>
-                CANCEL
+            <footer className="modal-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <button 
+                type="button" 
+                onClick={() => handleDeleteCustomOrder(managingOrder)}
+                style={{
+                  background: 'transparent',
+                  color: '#a93226',
+                  border: '1px solid rgba(169,50,38,0.3)',
+                  padding: '0.65rem 1.2rem',
+                  fontSize: '0.7rem',
+                  fontWeight: '700',
+                  letterSpacing: '0.08em',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  borderRadius: '2px',
+                  transition: 'all 0.2s'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = '#a93226';
+                  e.currentTarget.style.color = '#fff';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = 'transparent';
+                  e.currentTarget.style.color = '#a93226';
+                }}
+              >
+                <i className="ph ph-trash" style={{ fontSize: '0.9rem' }}></i>
+                DELETE ORDER
               </button>
-              <button type="submit" className="btn-confirm" disabled={mgmtSaveLoading}>
-                {mgmtSaveLoading ? 'SAVING DETAILS...' : 'SAVE PRODUCTION DETAILS'}
-              </button>
+
+              <div style={{ display: 'flex', gap: '0.8rem' }}>
+                <button type="button" className="btn-cancel" onClick={closeOrderManagement}>
+                  CANCEL
+                </button>
+                <button type="submit" className="btn-confirm" disabled={mgmtSaveLoading}>
+                  {mgmtSaveLoading ? 'SAVING DETAILS...' : 'SAVE PRODUCTION DETAILS'}
+                </button>
+              </div>
             </footer>
           </form>
         </div>
