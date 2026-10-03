@@ -398,13 +398,17 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     setAvatarUploading(true);
     setSaveLoading(true);
     try {
-      const fileExt = file.name.split('.').pop();
+      const fileExt = (file.name && file.name.includes('.')) ? file.name.split('.').pop().toLowerCase() : 'jpg';
       const fileName = `${session.user.id}-${Date.now()}.${fileExt}`;
       const filePath = `${fileName}`;
+      const fileData = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : file;
 
       const { error: uploadError } = await supabase.storage
         .from('avatars')
-        .upload(filePath, file);
+        .upload(filePath, fileData, {
+          contentType: file.type || 'image/jpeg',
+          upsert: true
+        });
 
       if (uploadError) {
         throw uploadError;
@@ -1185,11 +1189,17 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       let uploadedUrls = [...mgmtExistingImages];
       if (mgmtImages.length > 0) {
         for (const file of mgmtImages) {
-          const fileExt = file.name.split('.').pop();
+          if (!file) continue;
+          const fileExt = (file.name && file.name.includes('.')) ? file.name.split('.').pop().toLowerCase() : 'jpg';
           const fileName = `prod_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+          const fileData = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : file;
           const { error: uploadError } = await supabase.storage
             .from('bespoke-references')
-            .upload(fileName, file);
+            .upload(fileName, fileData, {
+              contentType: file.type || 'image/jpeg',
+              cacheControl: '3600',
+              upsert: true
+            });
           if (!uploadError) {
             const { data } = supabase.storage
               .from('bespoke-references')
@@ -1355,11 +1365,17 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       let uploadedUrls = [];
       if (createFiles && createFiles.length > 0) {
         for (const file of createFiles) {
-          const fileExt = file.name.split('.').pop();
+          if (!file) continue;
+          const fileExt = (file.name && file.name.includes('.')) ? file.name.split('.').pop().toLowerCase() : 'jpg';
           const fileName = `custom_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+          const fileData = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : file;
           const { error: uploadError } = await supabase.storage
             .from('bespoke-references')
-            .upload(fileName, file);
+            .upload(fileName, fileData, {
+              contentType: file.type || 'image/jpeg',
+              cacheControl: '3600',
+              upsert: true
+            });
           if (!uploadError) {
             const { data } = supabase.storage
               .from('bespoke-references')
@@ -1542,13 +1558,23 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     try {
       if (newPdtFiles && newPdtFiles.length > 0) {
         for (const file of newPdtFiles) {
-          const fileExt = file.name.split('.').pop();
-          const fileName = `${Math.random()}.${fileExt}`;
+          if (!file) continue;
+          const fileExt = (file.name && file.name.includes('.')) 
+            ? file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') 
+            : 'jpg';
+          const fileName = `pdt_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt || 'jpg'}`;
           const filePath = `${fileName}`;
+
+          // Convert to ArrayBuffer to ensure mobile WebKit (iOS Safari/Chrome) never passes an empty detached stream
+          const fileData = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : file;
 
           const { error: uploadError } = await supabase.storage
             .from('product-images')
-            .upload(filePath, file);
+            .upload(filePath, fileData, {
+              contentType: file.type || 'image/jpeg',
+              cacheControl: '3600',
+              upsert: true
+            });
 
           if (uploadError) {
             throw uploadError;
@@ -1558,9 +1584,11 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           const { data } = supabase.storage
             .from('product-images')
             .getPublicUrl(filePath);
-          mediaUrls.push(data.publicUrl);
+          if (data?.publicUrl) {
+            mediaUrls.push(data.publicUrl);
+          }
         }
-        imageUrl = mediaUrls[0];
+        imageUrl = mediaUrls[0] || null;
       }
 
       // Create product in database
@@ -1775,20 +1803,31 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     try {
       if (editPdtFiles && editPdtFiles.length > 0) {
         for (const file of editPdtFiles) {
-          const fileExt = file.name.split('.').pop();
-          const fileName = `${Math.random()}.${fileExt}`;
+          if (!file) continue;
+          const fileExt = (file.name && file.name.includes('.')) 
+            ? file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') 
+            : 'jpg';
+          const fileName = `pdt_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt || 'jpg'}`;
           const filePath = `${fileName}`;
+
+          const fileData = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : file;
 
           const { error: uploadError } = await supabase.storage
             .from('product-images')
-            .upload(filePath, file);
+            .upload(filePath, fileData, {
+              contentType: file.type || 'image/jpeg',
+              cacheControl: '3600',
+              upsert: true
+            });
 
           if (uploadError) throw uploadError;
 
           const { data } = supabase.storage
             .from('product-images')
             .getPublicUrl(filePath);
-          newlyUploadedUrls.push(data.publicUrl);
+          if (data?.publicUrl) {
+            newlyUploadedUrls.push(data.publicUrl);
+          }
         }
       }
 
