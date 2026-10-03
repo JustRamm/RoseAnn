@@ -4,25 +4,25 @@
   "description": "Luxury fine jewelry atelier — architectural precision in fine jewelry.",
   "icons": [
     {
-      "src": "/roseann_pwa_icon.png",
+      "src": "/brand/roseann_pwa_icon.png",
       "type": "image/png",
       "sizes": "192x192",
       "purpose": "any"
     },
     {
-      "src": "/roseann_pwa_icon.png",
+      "src": "/brand/roseann_pwa_icon.png",
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "any"
     },
     {
-      "src": "/roseann_pwa_icon.png",
+      "src": "/brand/roseann_pwa_icon.png",
       "type": "image/png",
       "sizes": "192x192",
       "purpose": "maskable"
     },
     {
-      "src": "/roseann_pwa_icon.png",
+      "src": "/brand/roseann_pwa_icon.png",
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "maskable"

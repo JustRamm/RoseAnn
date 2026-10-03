@@ -169,7 +169,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
             <i className={`ph ${isMobileSidebarOpen ? 'ph-x' : 'ph-list'}`}></i>
           </button>
           <div className="admin-mobile-brand">
-            <Link to="/" className="logo">R<img src="/O.png" alt="O" className="logo-o-char" />SEANN</Link>
+            <Link to="/" className="logo">R<img src="/brand/O.png" alt="O" className="logo-o-char" />SEANN</Link>
             <span className="brand-badge">ATELIER CORE</span>
           </div>
           <div className="admin-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
@@ -206,7 +206,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
           </button>
           
           <div className="sidebar-brand">
-            <Link to="/" className="logo">R<img src="/O.png" alt="O" className="logo-o-char" />SEANN</Link>
+            <Link to="/" className="logo">R<img src="/brand/O.png" alt="O" className="logo-o-char" />SEANN</Link>
             <span className="brand-badge">ATELIER CORE</span>
           </div>
   
@@ -375,7 +375,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
 
   return (
     <header className="header" role="banner">
-      <Link to="/" className="logo" aria-label="Roseann Atelier — Fine Jewelry Home">R<img src="/O.png" alt="O" className="logo-o-char" />SEANN</Link>
+      <Link to="/" className="logo" aria-label="Roseann Atelier — Fine Jewelry Home">R<img src="/brand/O.png" alt="O" className="logo-o-char" />SEANN</Link>
       
       {/* Desktop Navigation Links */}
       <nav className="nav desktop-only" aria-label="Primary Navigation">
@@ -767,7 +767,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
                           }}
                         >
                           <div style={{ width: '50px', height: '50px', overflow: 'hidden', backgroundColor: '#222' }}>
-                            <img src={p.image || '/diamond_ring_sketch.png'} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                            <img src={p.image || '/home/fallback.png'} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/home/fallback.png'; }} />
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', flex: 1 }}>
                             <span style={{ fontSize: '0.9rem', fontWeight: '500', color: '#fff' }}>{highlightText(p.name, searchQuery)}</span>

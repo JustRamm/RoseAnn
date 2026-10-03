@@ -82,7 +82,7 @@ const InstallPrompt = () => {
       <div className="install-prompt-overlay" onClick={handleDismiss} />
       <div className="install-prompt" role="dialog" aria-label="Install Roseann app">
         <div className="install-prompt-icon">
-          <img src="/roseann_pwa_icon.png" alt="Roseann" />
+          <img src="/brand/roseann_pwa_icon.png" alt="Roseann" />
         </div>
         <div className="install-prompt-body">
           <p className="install-prompt-title">ADD TO HOME SCREEN</p>

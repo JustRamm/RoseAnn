@@ -171,7 +171,7 @@ const ProductDetail = ({ profile }) => {
       ogImage.setAttribute('property', 'og:image');
       document.head.appendChild(ogImage);
     }
-    ogImage.setAttribute('content', product.image || '/roseann_pwa_icon.png');
+    ogImage.setAttribute('content', product.image || '/brand/roseann_pwa_icon.png');
 
     let ogUrl = document.querySelector('meta[property="og:url"]');
     if (!ogUrl) {
@@ -204,7 +204,7 @@ const ProductDetail = ({ profile }) => {
       twitterImage.setAttribute('name', 'twitter:image');
       document.head.appendChild(twitterImage);
     }
-    twitterImage.setAttribute('content', product.image || '/roseann_pwa_icon.png');
+    twitterImage.setAttribute('content', product.image || '/brand/roseann_pwa_icon.png');
 
     return () => {
       document.title = "Roseann | Fine Architectural & Gothic Jewelry Atelier";
@@ -375,10 +375,10 @@ const ProductDetail = ({ profile }) => {
             {is360Active ? (
               <div style={{ width: '100%', height: '100%', position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fff' }}>
                 <img 
-                  src={((product.media || []).filter(url => !isVideoUrl(url)))[spinIndex] || product.image || '/diamond_ring_sketch.png'} 
+                  src={((product.media || []).filter(url => !isVideoUrl(url)))[spinIndex] || product.image || '/home/fallback.png'} 
                   alt={`${product.name} - Interactive 360 rotation`} 
                   style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                  onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} 
+                  onError={(e) => { e.target.src = '/home/fallback.png'; }} 
                 />
                 <div style={{ position: 'absolute', bottom: '15px', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem', zIndex: 10, background: 'rgba(255,255,255,0.85)', padding: '0.5rem 0', backdropFilter: 'blur(2px)' }}>
                   <span style={{ fontSize: '0.55rem', fontWeight: '800', color: '#8c6239', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
@@ -425,7 +425,7 @@ const ProductDetail = ({ profile }) => {
                 onMouseLeave={handleMouseLeave}
               >
                 <img 
-                  src={activeMediaUrl || product.image || '/diamond_ring_sketch.png'} 
+                  src={activeMediaUrl || product.image || '/home/fallback.png'} 
                   alt={`${product.name} - Gothic Architectural Jewelry Design Blueprint`} 
                   style={{ 
                     width: '100%', 
@@ -434,7 +434,7 @@ const ProductDetail = ({ profile }) => {
                     transition: 'transform 0.1s ease',
                     ...zoomStyle
                   }}
-                  onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} 
+                  onError={(e) => { e.target.src = '/home/fallback.png'; }} 
                 />
               </div>
             )}
@@ -497,7 +497,7 @@ const ProductDetail = ({ profile }) => {
                       <span style={{ fontSize: '0.45rem', fontWeight: '800' }}>PLAY</span>
                     </div>
                   ) : (
-                    <img src={url} alt={`${product.name} - Design Detail Thumbnail ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                    <img src={url} alt={`${product.name} - Design Detail Thumbnail ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/home/fallback.png'; }} />
                   )}
                 </div>
               ))}
@@ -665,10 +665,10 @@ const ProductDetail = ({ profile }) => {
               >
                 <div className="related-img-wrapper" style={{ aspectRatio: '1/1', overflow: 'hidden', backgroundColor: '#f9f9f9', border: '1px solid rgba(0,0,0,0.02)', position: 'relative' }}>
                   <img 
-                    src={p.image || '/diamond_ring_sketch.png'} 
+                    src={p.image || '/home/fallback.png'} 
                     alt={`${p.name} - Related Gothic Architectural Design Blueprint`} 
                     style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.8s ease' }}
-                    onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }}
+                    onError={(e) => { e.target.src = '/home/fallback.png'; }}
                     className="related-img"
                   />
                   {p.is_best_seller && (

@@ -2823,7 +2823,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                       {order.order_items?.map((item) => (
                         <div key={item.id} className="order-detail-item" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '1rem' }}>
                           <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
-                            <img src={item.product?.image || '/diamond_ring_sketch.png'} alt={`${item.product?.name || 'Order Item'} - Gothic Architectural Jewelry Design purchased blueprint`} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                            <img src={item.product?.image || '/home/fallback.png'} alt={`${item.product?.name || 'Order Item'} - Gothic Architectural Jewelry Design purchased blueprint`} onError={(e) => { e.target.src = '/home/fallback.png'; }} />
                             <div className="item-details" style={{ flex: 1 }}>
                               <h4>{item.product?.name}</h4>
                               <p>{item.product?.specs || 'Bespoke parameters'}</p>
@@ -2972,7 +2972,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                           <div style={{ marginTop: '0.6rem' }}>
                             <span style={{ fontSize: '0.55rem', fontWeight: '700', color: '#8c6239', display: 'block', marginBottom: '0.3rem', letterSpacing: '0.05em' }}>REFERENCE SCHEMA:</span>
                             <a href={booking.customization.reference_image} target="_blank" rel="noreferrer" style={{ width: '80px', height: '80px', border: '1px solid rgba(0,0,0,0.08)', display: 'block', background: '#fff' }}>
-                              <img src={booking.customization.reference_image} alt="Reference" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                              <img src={booking.customization.reference_image} alt="Reference" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/home/fallback.png'; }} />
                             </a>
                           </div>
                         )}
@@ -3379,7 +3379,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                               src={img}
                               alt={`Production ${i + 1}`}
                               style={{ width: '80px', height: '80px', objectFit: 'cover', border: '1px solid rgba(0,0,0,0.12)', borderRadius: '3px', boxShadow: '0 2px 5px rgba(0,0,0,0.05)' }}
-                              onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }}
+                              onError={(e) => { e.target.src = '/home/fallback.png'; }}
                             />
                             <span style={{ position: 'absolute', bottom: '3px', right: '3px', background: 'rgba(0,0,0,0.75)', color: '#fff', fontSize: '0.5rem', padding: '0.1rem 0.3rem', borderRadius: '2px', fontWeight: '700' }}>
                               REF #{i+1}
@@ -3806,7 +3806,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
                       <div style={{ width: '60px', height: '60px', overflow: 'hidden', border: '1px solid rgba(0,0,0,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#faf9f6', flexShrink: 0 }}>
-                        <img src={pdt.image || '/diamond_ring_sketch.png'} alt={pdt.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                        <img src={pdt.image || '/home/fallback.png'} alt={pdt.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/home/fallback.png'; }} />
                       </div>
                       <strong>{pdt.name}</strong>
                     </div>
@@ -4471,7 +4471,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                           <div style={{ marginTop: '1rem' }}>
                             <span style={{ fontSize: '0.55rem', fontWeight: '700', color: '#8c6239', display: 'block', marginBottom: '0.3rem', letterSpacing: '0.05em' }}>YOUR REFERENCE SCHEMA:</span>
                             <a href={booking.customization.reference_image} target="_blank" rel="noreferrer" style={{ width: '80px', height: '80px', border: '1px solid rgba(0,0,0,0.08)', display: 'block', background: '#fff' }}>
-                              <img src={booking.customization.reference_image} alt="Reference" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                              <img src={booking.customization.reference_image} alt="Reference" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/home/fallback.png'; }} />
                             </a>
                           </div>
                         )}
@@ -4594,7 +4594,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
               <div className="date">{new Date(profile?.created_at).toLocaleDateString()}</div>
             </div>
             <div className="member-preview">
-              <img src={profile?.avatar_url || "/diamond_ring_sketch.png"} alt="Membership Perk" onError={(e) => { e.target.src = "/diamond_ring_sketch.png"; }} />
+              <img src={profile?.avatar_url || "/home/fallback.png"} alt="Membership Perk" onError={(e) => { e.target.src = "/home/fallback.png"; }} />
             </div>
             <button className="btn-signout" onClick={async () => { await supabase.auth.signOut(); navigate('/'); }} style={{ borderTop: '1px solid rgba(255,255,255,0.1)', color: '#d9534f', fontSize: '0.65rem', padding: '1rem 0', width: '100%', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: '700', cursor: 'pointer', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
               <i className="ph ph-sign-out"></i> SIGN OUT OF ATELIER
@@ -4887,7 +4887,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                                   <div style={{ fontSize: '0.55rem', fontWeight: '700', marginTop: '0.2rem' }}>VIDEO</div>
                                 </div>
                               ) : (
-                                <img src={url} alt={`Existing ${index + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                                <img src={url} alt={`Existing ${index + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.target.src = '/home/fallback.png'; }} />
                               )}
                             </div>
                             <span style={{ fontSize: '0.55rem', color: '#999', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '100%' }}>Saved File {index + 1}</span>
@@ -5116,7 +5116,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                           >
                             ×
                           </button>
-                          <img src={url} alt={`Saved ${index + 1}`} style={{ width: '100%', height: '65px', objectFit: 'cover' }} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                          <img src={url} alt={`Saved ${index + 1}`} style={{ width: '100%', height: '65px', objectFit: 'cover' }} onError={(e) => { e.target.src = '/home/fallback.png'; }} />
                         </div>
                       ))}
                     </div>
@@ -5531,7 +5531,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
       {!isAdmin && activeTab !== 'notifications' && (
         <footer className="profile-footer">
-          <div className="footer-logo">R<img src="/O.png" alt="O" className="logo-o-char" />SEANN</div>
+          <div className="footer-logo">R<img src="/brand/O.png" alt="O" className="logo-o-char" />SEANN</div>
           <div className="footer-copy">© 2024 Roseann Architectural Jewelry. All Rights Reserved.</div>
         </footer>
       )}

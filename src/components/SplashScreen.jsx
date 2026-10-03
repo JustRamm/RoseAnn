@@ -45,7 +45,7 @@ const SplashScreen = ({ onFinish }) => {
         <div className="splash-logo-container">
           <div className="splash-logo" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <span>R</span>
-            <img src="/O.png" alt="O" className="logo-o-char" />
+            <img src="/brand/O.png" alt="O" className="logo-o-char" />
             <span>S</span>
             <span>E</span>
             <span>A</span>
@@ -74,7 +74,7 @@ const SplashScreen = ({ onFinish }) => {
       {/* Bottom Right Image */}
       <div className="drafting-image-container">
         <div className="drafting-image-wrapper">
-          <img src="/diamond_ring_sketch.png" alt="Drafting Phase" className="drafting-img" />
+          <img src="/home/fallback.png" alt="Drafting Phase" className="drafting-img" />
         </div>
         <div className="drafting-label">DRAFTING PHASE: CATHEDRAL SETTING</div>
       </div>

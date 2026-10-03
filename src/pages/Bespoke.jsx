@@ -562,7 +562,7 @@ const Bespoke = ({ profile }) => {
               "The beauty of the bespoke lies in the balance between the structural integrity and the emotional narrative."
             </p>
             <div className="note-image">
-              <img src="/bespoke_craftsman.png" alt="Process" />
+              <img src="/home/craftsman.png" alt="Process" />
             </div>
           </div>
 

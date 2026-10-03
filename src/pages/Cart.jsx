@@ -168,7 +168,7 @@ const Cart = ({ profile }) => {
         currency: 'INR',
         name: 'Roseann Atelier',
         description: 'Luxury Fine Jewelry Architectural Order',
-        image: '/roseann_pwa_icon.png',
+        image: '/brand/roseann_pwa_icon.png',
         handler: async function (response) {
           try {
             setCheckoutLoading(true);
@@ -367,7 +367,7 @@ const Cart = ({ profile }) => {
               >
                 <div className="item-image-box">
                   <span className="item-fig">FIG. {index + 1 < 10 ? `0${index + 1}` : index + 1} / ATELIER</span>
-                  <img src={item.product?.image || '/diamond_ring_sketch.png'} alt={`${item.product?.name || 'Selected Design'} - Gothic Architectural Jewelry Design Draft under review`} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                  <img src={item.product?.image || '/home/fallback.png'} alt={`${item.product?.name || 'Selected Design'} - Gothic Architectural Jewelry Design Draft under review`} onError={(e) => { e.target.src = '/home/fallback.png'; }} />
                 </div>
                 
                 <div className="item-details-box">
@@ -672,7 +672,7 @@ const Cart = ({ profile }) => {
       )}
 
       <footer className="cart-footer">
-        <div className="footer-logo">R<img src="/O.png" alt="O" className="logo-o-char" />SEANN</div>
+        <div className="footer-logo">R<img src="/brand/O.png" alt="O" className="logo-o-char" />SEANN</div>
         <nav className="footer-links">
           <Link to="/heritage">HERITAGE</Link>
           <Link to="/privacy-policy">PRIVACY</Link>

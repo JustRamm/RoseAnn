@@ -1,9 +1,9 @@
-const CACHE_NAME = 'roseann-cache-v2';
+const CACHE_NAME = 'roseann-cache-v3';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
-  '/favicon.svg',
-  '/roseann_pwa_icon.png'
+  '/brand/O.png',
+  '/brand/roseann_pwa_icon.png'
 ];
 
 // Install Event - Pre-cache basic shells

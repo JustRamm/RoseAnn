@@ -287,8 +287,8 @@ function AppContent() {
               const title = newNotif.title || "Roseann Atelier Update";
               const options = {
                 body: newNotif.message || "",
-                icon: '/roseann_pwa_icon.png',
-                badge: '/favicon.svg',
+                icon: '/brand/roseann_pwa_icon.png',
+                badge: '/brand/O.png',
                 vibrate: [100, 50, 100],
                 data: {
                   url: '/profile?tab=notifications'

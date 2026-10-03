@@ -126,7 +126,7 @@ const Wishlist = () => {
             {archiveItems.map(item => (
               <div key={item.id} className="archive-card">
                 <div className="card-image-wrapper">
-                  <img src={item.product?.image || '/diamond_ring_sketch.png'} alt={`${item.product?.name || 'Saved Design'} - Gothic Architectural Jewelry Design Curation`} onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} />
+                  <img src={item.product?.image || '/home/fallback.png'} alt={`${item.product?.name || 'Saved Design'} - Gothic Architectural Jewelry Design Curation`} onError={(e) => { e.target.src = '/home/fallback.png'; }} />
                   <button className="remove-btn" onClick={() => handleRemove(item.id)}><i className="ph ph-x"></i></button>
                 </div>
                 <div className="card-info">
@@ -171,7 +171,7 @@ const Wishlist = () => {
       )}
 
       <footer className="wishlist-footer">
-        <div className="footer-logo">R<img src="/O.png" alt="O" className="logo-o-char" />SEANN</div>
+        <div className="footer-logo">R<img src="/brand/O.png" alt="O" className="logo-o-char" />SEANN</div>
         <div className="footer-nav">
           <Link to="/terms-of-service">TERMS</Link>
           <Link to="/privacy-policy">PRIVACY</Link>

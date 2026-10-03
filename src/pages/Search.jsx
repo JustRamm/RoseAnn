@@ -246,9 +246,9 @@ const Search = ({ profile }) => {
                       style={{ cursor: 'pointer', position: 'relative' }}
                     >
                       <img 
-                        src={product.image || '/diamond_ring_sketch.png'} 
+                        src={product.image || '/home/fallback.png'} 
                         alt={product.name} 
-                        onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} 
+                        onError={(e) => { e.target.src = '/home/fallback.png'; }} 
                       />
                       
                       {/* Promotional Badges (Top-Left) */}
@@ -366,9 +366,9 @@ const Search = ({ profile }) => {
                           style={{ cursor: 'pointer', position: 'relative' }}
                         >
                           <img 
-                            src={product.image || '/diamond_ring_sketch.png'} 
+                            src={product.image || '/home/fallback.png'} 
                             alt={product.name} 
-                            onError={(e) => { e.target.src = '/diamond_ring_sketch.png'; }} 
+                            onError={(e) => { e.target.src = '/home/fallback.png'; }} 
                           />
                           
                           {/* Promotional Badges (Top-Left) */}
