@@ -55,7 +55,7 @@ const Home = () => {
       {/* Hero Section */}
       <section className="hero">
         <div className="hero-content">
-          <div className="overline">EST. MCMLXXXIV</div>
+          <div className="overline">EST. MMXXVI</div>
           <h1 className="hero-title">The<br/>Architecture of<br/>Adornment.</h1>
           <p className="hero-desc">
             Every Roseann piece begins as a technical study in symmetry, tension, and structural integrity. Where fine art meets mechanical precision.

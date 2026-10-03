@@ -62,7 +62,7 @@ const SplashScreen = ({ onFinish }) => {
 
       {/* Bottom Left Info */}
       <div className="info-box bottom-left">
-        <div>EST. 1924</div>
+        <div>EST. MMXXVI</div>
         <div>SCALE 1:1</div>
       </div>
 
