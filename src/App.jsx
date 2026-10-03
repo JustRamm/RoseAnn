@@ -9,6 +9,7 @@ import InstallPrompt from './components/InstallPrompt';
 import { NotificationProvider } from './components/NotificationProvider';
 import { PageSkeleton, ProductDetailSkeleton, CartSkeleton, ProfileSkeleton, ProductCardSkeleton } from './components/skeletons';
 import { getLocalCartCount } from './utils/cartStorage';
+import { playNotificationSound } from './utils/audio';
 import './App.css';
 
 // Lazy load pages for dynamic code splitting
@@ -281,17 +282,21 @@ function AppContent() {
           if (newNotif.user_id === userId || newNotif.user_id === null) {
             fetchCounts(userId);
             window.dispatchEvent(new Event('notifications-updated'));
+            playNotificationSound();
 
             // Show native mobile/desktop system notification
             if ('Notification' in window && Notification.permission === 'granted') {
               const title = newNotif.title || "Roseann Atelier Update";
+              const targetUrl = newNotif.link || (newNotif.type === 'product_upload' ? '/collections' : '/profile?tab=orders');
               const options = {
-                body: newNotif.message || "",
+                body: newNotif.message || "New craftsmanship update from our master jeweler.",
                 icon: '/brand/roseann_pwa_icon.png',
                 badge: '/brand/O.png',
-                vibrate: [100, 50, 100],
+                vibrate: [120, 60, 120],
+                tag: newNotif.id || `notif-${Date.now()}`,
+                renotify: true,
                 data: {
-                  url: '/profile?tab=notifications'
+                  url: targetUrl
                 }
               };
 

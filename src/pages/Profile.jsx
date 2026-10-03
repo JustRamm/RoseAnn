@@ -5025,6 +5025,96 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           <div className="preferences-card animate-fade">
             <h3>Curatorial Preferences</h3>
             <div className="pref-options-list">
+              {/* ATELIER PWA PUSH NOTIFICATION CONTROLLER */}
+              <div className="pref-option" style={{ background: '#faf9f6', padding: '1.2rem', border: '1px solid rgba(140, 98, 57, 0.2)', borderRadius: '2px', display: 'flex', flexDirection: 'column', gap: '0.6rem', marginBottom: '0.5rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.65rem', fontWeight: '800', letterSpacing: '0.1em', color: '#8c6239', textTransform: 'uppercase' }}>
+                    <i className="ph ph-bell-ringing" style={{ marginRight: '0.3rem' }}></i> ATELIER PUSH NOTIFICATIONS
+                  </span>
+                  <span style={{
+                    fontSize: '0.55rem',
+                    fontWeight: '800',
+                    padding: '0.15rem 0.5rem',
+                    borderRadius: '2px',
+                    background: (typeof window !== 'undefined' && window.Notification && Notification.permission === 'granted') ? '#e8f5e9' : '#fff3e0',
+                    color: (typeof window !== 'undefined' && window.Notification && Notification.permission === 'granted') ? '#2e7d32' : '#e65100'
+                  }}>
+                    {(typeof window !== 'undefined' && window.Notification && Notification.permission === 'granted') ? 'ACTIVE ON DEVICE' : 'PERMISSION REQUIRED'}
+                  </span>
+                </div>
+                <p style={{ fontSize: '0.75rem', color: '#555', margin: 0, lineHeight: '1.4' }}>
+                  Receive instant system alerts when your bespoke jewelry progresses to Casting, Quality Check, or Dispatched for Handover, plus private catalog restocks.
+                </p>
+                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.3rem', flexWrap: 'wrap' }}>
+                  {(typeof window !== 'undefined' && window.Notification && Notification.permission !== 'granted') && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if ('Notification' in window) {
+                          const res = await Notification.requestPermission();
+                          if (res === 'granted') {
+                            playNotificationSound();
+                            alert('Atelier Push Notifications successfully enabled for this device.');
+                            window.location.reload();
+                          }
+                        }
+                      }}
+                      style={{
+                        background: '#1a1a1a',
+                        color: '#fff',
+                        border: 'none',
+                        padding: '0.45rem 0.9rem',
+                        fontSize: '0.62rem',
+                        fontWeight: '700',
+                        letterSpacing: '0.08em',
+                        cursor: 'pointer',
+                        borderRadius: '2px'
+                      }}
+                    >
+                      ENABLE DEVICE PUSH ALERTS
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playNotificationSound();
+                      if ('Notification' in window && Notification.permission === 'granted') {
+                        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+                          navigator.serviceWorker.ready.then(reg => {
+                            reg.showNotification('Roseann Atelier Milestone Update', {
+                              body: 'Your bespoke piece has entered Stage II: Gold Casting & High Polish.',
+                              icon: '/brand/roseann_pwa_icon.png',
+                              badge: '/brand/O.png',
+                              data: { url: '/profile?tab=orders' }
+                            });
+                          });
+                        } else {
+                          new Notification('Roseann Atelier Milestone Update', {
+                            body: 'Your bespoke piece has entered Stage II: Gold Casting & High Polish.',
+                            icon: '/brand/roseann_pwa_icon.png'
+                          });
+                        }
+                      } else {
+                        alert('Atelier audio chime played. Click Enable Device Push Alerts to enable system banners.');
+                      }
+                    }}
+                    style={{
+                      background: '#fff',
+                      color: '#8c6239',
+                      border: '1px solid #8c6239',
+                      padding: '0.45rem 0.9rem',
+                      fontSize: '0.62rem',
+                      fontWeight: '700',
+                      letterSpacing: '0.08em',
+                      cursor: 'pointer',
+                      borderRadius: '2px'
+                    }}
+                  >
+                    TEST ALERT CHIME & BANNER
+                  </button>
+                </div>
+              </div>
+
               <div className="pref-option">
                 <input 
                   type="checkbox" 

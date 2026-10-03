@@ -1,4 +1,4 @@
-const CACHE_NAME = 'roseann-cache-v3';
+const CACHE_NAME = 'roseann-cache-v4';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -77,6 +77,39 @@ self.addEventListener('fetch', (e) => {
 
       return cachedResponse || fetchPromise;
     })
+  );
+});
+
+// Push Event - Receive background push notifications for order milestones and new releases
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'Roseann Luxury Atelier',
+    message: 'New craftsmanship milestone update from the workshop.',
+    icon: '/brand/roseann_pwa_icon.png',
+    badge: '/brand/O.png',
+    link: '/profile?tab=orders'
+  };
+
+  if (event.data) {
+    try {
+      payload = { ...payload, ...event.data.json() };
+    } catch {
+      payload.message = event.data.text();
+    }
+  }
+
+  const options = {
+    body: payload.message || payload.body,
+    icon: payload.icon || '/brand/roseann_pwa_icon.png',
+    badge: payload.badge || '/brand/O.png',
+    vibrate: [120, 60, 120],
+    data: {
+      url: payload.link || payload.url || '/profile?tab=orders'
+    }
+  };
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, options)
   );
 });
 
