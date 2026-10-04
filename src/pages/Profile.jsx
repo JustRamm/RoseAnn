@@ -2264,7 +2264,15 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     : 0;
 
   // Real popular categories (computed from products)
-  const categoryColors = { 'RINGS': '#8c6239', 'EARRINGS': '#aa825d', 'PENDANTS': '#d3b293', 'BRACELETS': '#edd6c0' };
+  const categoryColors = { 
+    'RINGS': '#8c6239', 
+    'EARRINGS': '#aa825d', 
+    'PENDANTS': '#d3b293', 
+    'BRACELETS': '#edd6c0',
+    'NECKLACES': '#a8896c',
+    'SOLITAIRES': '#c4ab8e',
+    'BESPOKE ARCHIVE': '#7a5430'
+  };
   const popularCategories = (() => {
     const catCount = {};
     adminProducts.forEach(p => {

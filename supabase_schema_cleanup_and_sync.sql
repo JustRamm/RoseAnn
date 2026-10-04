@@ -107,6 +107,11 @@ ALTER TABLE public.products ADD COLUMN IF NOT EXISTS is_best_seller boolean DEFA
 -- Remove legacy stock_quantity column if present
 ALTER TABLE public.products DROP COLUMN IF EXISTS stock_quantity;
 
+-- Update products category check constraint to allow all jewelry categories
+ALTER TABLE public.products DROP CONSTRAINT IF EXISTS products_category_check;
+ALTER TABLE public.products ADD CONSTRAINT products_category_check 
+CHECK (category IN ('RINGS', 'EARRINGS', 'PENDANTS', 'BRACELETS', 'NECKLACES', 'SOLITAIRES', 'BESPOKE ARCHIVE', 'OTHER'));
+
 -- Ensure orders table has tracking_number and updated status constraint
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS tracking_number text;
 

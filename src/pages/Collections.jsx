@@ -68,7 +68,7 @@ const Collections = ({ profile }) => {
     }
   }, []);
 
-  const categories = ['ALL', 'EARRINGS', 'RINGS', 'BRACELETS', 'PENDANTS'];
+  const categories = ['ALL', 'RINGS', 'EARRINGS', 'PENDANTS', 'BRACELETS', 'NECKLACES', 'SOLITAIRES', 'BESPOKE ARCHIVE'];
 
   // Filter and sort products dynamically
   const filteredProducts = products
