@@ -76,7 +76,7 @@ const SplashScreen = ({ onFinish }) => {
         <div className="drafting-image-wrapper">
           <img src="/home/fallback.png" alt="Drafting Phase" className="drafting-img" />
         </div>
-        <div className="drafting-label">DRAFTING PHASE: CATHEDRAL SETTING</div>
+        <div className="drafting-label">DRAFTING PHASE: CATHEDRAL PENDANT</div>
       </div>
 
       <style>{`
