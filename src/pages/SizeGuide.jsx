@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import Footer from '../components/Footer';
-import RingSizerModal from '../components/RingSizerModal';
+import RingSizerModal, { RING_SIZES_DATA } from '../components/RingSizerModal';
 
 const SizeGuide = () => {
   const [showRingSizer, setShowRingSizer] = useState(false);
@@ -8,15 +8,6 @@ const SizeGuide = () => {
   useEffect(() => {
     document.title = "Jewelry Size Guide & Structural Measurements | Roseann";
   }, []);
-
-  const ringSizes = [
-    { us: "5", diameter: "15.7 mm", circumference: "49.3 mm", description: "Petite Fit" },
-    { us: "6", diameter: "16.5 mm", circumference: "51.8 mm", description: "Standard Small" },
-    { us: "7", diameter: "17.3 mm", circumference: "54.4 mm", description: "Standard Medium" },
-    { us: "8", diameter: "18.1 mm", circumference: "56.9 mm", description: "Standard Large" },
-    { us: "9", diameter: "18.9 mm", circumference: "59.5 mm", description: "Wide Fit" },
-    { us: "10", diameter: "19.8 mm", circumference: "62.1 mm", description: "Robust Fit" }
-  ];
 
   const pendantSizes = [
     { chain: "16 inch (40 cm)", fit: "Choker / Collar level", description: "Rests high on the neck, framing the collarbone." },
@@ -63,13 +54,13 @@ const SizeGuide = () => {
         >
           <div>
             <span style={{ fontSize: '0.62rem', fontWeight: '800', letterSpacing: '0.15em', color: '#c5a059', textTransform: 'uppercase' }}>
-              VISUAL ON-SCREEN MEASUREMENT
+              VISUAL ON-SCREEN MEASUREMENT & CALIBRATION
             </span>
             <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.6rem', fontWeight: '400', margin: '0.3rem 0', color: '#fff' }}>
               Interactive Ring Sizer & Guide
             </h3>
             <p style={{ fontSize: '0.8rem', color: '#ccc', margin: 0, maxWidth: '520px', lineHeight: '1.5' }}>
-              Place your existing ring directly on the screen to match its inner diameter, browse the international conversion matrix, or follow our finger measurement guide.
+              Calibrate with any credit card for 1:1 millimeter physical accuracy. Place an existing ring directly on the screen to match its inner diameter, or use our instant circumference converter.
             </p>
           </div>
           <button
@@ -102,26 +93,28 @@ const SizeGuide = () => {
         {/* Ring Section */}
         <section className="size-section">
           <div className="section-meta">
-            <h2>01 / Ring Diameter Matrix</h2>
-            <p>Compare your current ring size, or measure the inner diameter of an existing ring to find your corresponding US size.</p>
+            <h2>01 / Ring Diameter & Conversion Matrix</h2>
+            <p>Compare standard Indian ring sizes against international US and UK measurements, or measure your ring's inside diameter in millimeters.</p>
           </div>
           <div className="table-wrapper">
             <table className="size-table">
               <thead>
                 <tr>
-                  <th>US Size</th>
+                  <th>Indian Size</th>
+                  <th>US / CAN</th>
+                  <th>UK / AUS</th>
                   <th>Inner Diameter</th>
                   <th>Inner Circumference</th>
-                  <th>Standard Fit Class</th>
                 </tr>
               </thead>
               <tbody>
-                {ringSizes.map(size => (
-                  <tr key={size.us}>
-                    <td className="highlight-cell">Size {size.us}</td>
-                    <td>{size.diameter}</td>
-                    <td>{size.circumference}</td>
-                    <td className="sub-text">{size.description}</td>
+                {RING_SIZES_DATA.map(size => (
+                  <tr key={size.inSize}>
+                    <td className="highlight-cell">Size {size.inSize}</td>
+                    <td>{size.usSize}</td>
+                    <td>{size.ukSize}</td>
+                    <td>{size.diameter} mm</td>
+                    <td>{size.circumference} mm</td>
                   </tr>
                 ))}
               </tbody>

@@ -110,7 +110,7 @@ ALTER TABLE public.products DROP COLUMN IF EXISTS stock_quantity;
 -- Update products category check constraint to allow all jewelry categories
 ALTER TABLE public.products DROP CONSTRAINT IF EXISTS products_category_check;
 ALTER TABLE public.products ADD CONSTRAINT products_category_check 
-CHECK (category IN ('RINGS', 'EARRINGS', 'PENDANTS', 'BRACELETS', 'NECKLACES', 'SOLITAIRES', 'BESPOKE ARCHIVE', 'OTHER'));
+CHECK (category IN ('RINGS', 'EARRINGS', 'PENDANTS', 'BRACELETS', 'SOLITAIRES', 'OTHER'));
 
 -- Ensure orders table has tracking_number and updated status constraint
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS tracking_number text;
@@ -151,7 +151,94 @@ DROP TABLE IF EXISTS public.cart_items CASCADE;
 DROP TABLE IF EXISTS public.messages CASCADE;
 
 -- ------------------------------------------------------------------------------
--- 6. REFRESH SCHEMA CACHE
+-- 6. STORAGE BUCKETS SETUP & SECURITY POLICIES (Videos & Product Images)
+-- ------------------------------------------------------------------------------
+
+-- Ensure 'product-videos' bucket exists for high-definition luxury videos (Max 100MB)
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+    'product-videos',
+    'product-videos',
+    true,
+    104857600, -- 100MB
+    ARRAY['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime', 'video/x-msvideo', 'video/x-m4v']
+)
+ON CONFLICT (id) DO UPDATE SET
+    public = true,
+    file_size_limit = 104857600,
+    allowed_mime_types = ARRAY['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime', 'video/x-msvideo', 'video/x-m4v'];
+
+-- Ensure 'product-images' bucket exists
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('product-images', 'product-images', true)
+ON CONFLICT (id) DO UPDATE SET public = true;
+
+-- Storage RLS policies for product-videos
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies WHERE tablename = 'objects' AND policyname = 'Public Access product-videos'
+    ) THEN
+        CREATE POLICY "Public Access product-videos" ON storage.objects
+        FOR SELECT USING (bucket_id = 'product-videos');
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies WHERE tablename = 'objects' AND policyname = 'Allow authenticated upload product-videos'
+    ) THEN
+        CREATE POLICY "Allow authenticated upload product-videos" ON storage.objects
+        FOR INSERT TO authenticated WITH CHECK (bucket_id = 'product-videos');
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies WHERE tablename = 'objects' AND policyname = 'Allow authenticated update product-videos'
+    ) THEN
+        CREATE POLICY "Allow authenticated update product-videos" ON storage.objects
+        FOR UPDATE TO authenticated USING (bucket_id = 'product-videos');
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies WHERE tablename = 'objects' AND policyname = 'Allow authenticated delete product-videos'
+    ) THEN
+        CREATE POLICY "Allow authenticated delete product-videos" ON storage.objects
+        FOR DELETE TO authenticated USING (bucket_id = 'product-videos');
+    END IF;
+END $$;
+
+-- Storage RLS policies for product-images
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies WHERE tablename = 'objects' AND policyname = 'Public Access product-images'
+    ) THEN
+        CREATE POLICY "Public Access product-images" ON storage.objects
+        FOR SELECT USING (bucket_id = 'product-images');
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies WHERE tablename = 'objects' AND policyname = 'Allow authenticated upload product-images'
+    ) THEN
+        CREATE POLICY "Allow authenticated upload product-images" ON storage.objects
+        FOR INSERT TO authenticated WITH CHECK (bucket_id = 'product-images');
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies WHERE tablename = 'objects' AND policyname = 'Allow authenticated update product-images'
+    ) THEN
+        CREATE POLICY "Allow authenticated update product-images" ON storage.objects
+        FOR UPDATE TO authenticated USING (bucket_id = 'product-images');
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies WHERE tablename = 'objects' AND policyname = 'Allow authenticated delete product-images'
+    ) THEN
+        CREATE POLICY "Allow authenticated delete product-images" ON storage.objects
+        FOR DELETE TO authenticated USING (bucket_id = 'product-images');
+    END IF;
+END $$;
+
+-- ------------------------------------------------------------------------------
+-- 7. REFRESH SCHEMA CACHE
 -- ------------------------------------------------------------------------------
 NOTIFY pgrst, 'reload config';
 

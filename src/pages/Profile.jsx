@@ -34,6 +34,13 @@ const isVideoUrl = (url) => {
   return /\.(mp4|webm|ogg|mov|avi|m4v)$/i.test(cleanUrl);
 };
 
+const isVideoFile = (file) => {
+  if (!file) return false;
+  if (file.type && file.type.startsWith('video/')) return true;
+  const name = file.name || '';
+  return /\.(mp4|webm|ogg|mov|avi|m4v)$/i.test(name);
+};
+
 export const getBookingMeta = (b) => {
   if (!b) return {};
   let meta = {};
@@ -104,7 +111,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [editPdtIsBestSeller, setEditPdtIsBestSeller] = useState(false);
   const [editPdtCategory, setEditPdtCategory] = useState('RINGS');
   const [editPdtDesc, setEditPdtDesc] = useState('');
-  const [editPdtFiles, setEditPdtFiles] = useState([]); // array of File objects (max 6 total with existing)
+  const [editPdtFiles, setEditPdtFiles] = useState([]); // array of File objects (photos)
+  const [editPdtVideos, setEditPdtVideos] = useState([]); // array of File objects (videos)
   const [existingMedia, setExistingMedia] = useState([]); // array of URLs already uploaded
   const [editPdtWeight, setEditPdtWeight] = useState('');
   const [editPdtDimensions, setEditPdtDimensions] = useState('');
@@ -154,7 +162,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
   const [newPdtIsNewArrival, setNewPdtIsNewArrival] = useState(false);
   const [newPdtIsBestSeller, setNewPdtIsBestSeller] = useState(false);
   const [newPdtCategory, setNewPdtCategory] = useState('RINGS');
-  const [newPdtFiles, setNewPdtFiles] = useState([]); // array of File objects (max 6 total)
+  const [newPdtFiles, setNewPdtFiles] = useState([]); // array of File objects (photos)
+  const [newPdtVideos, setNewPdtVideos] = useState([]); // array of File objects (videos)
   const [newPdtWeight, setNewPdtWeight] = useState('');
   const [newPdtDimensions, setNewPdtDimensions] = useState('');
   const [newPdtStoneDetails, setNewPdtStoneDetails] = useState('');
@@ -1702,51 +1711,97 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     e.preventDefault();
     if (!newPdtName || !newPdtPrice || !newPdtDesc) return;
 
-    if (newPdtFiles.length > 6) {
-      alert("A maximum of 6 media files (photos or videos) can be attached.");
+    if (newPdtFiles.length + newPdtVideos.length > 8) {
+      alert("A maximum of 8 media files (photos + videos) can be attached.");
       return;
     }
 
     setUploadLoading(true);
 
-    let imageUrl = null; // no fallback image saved to backend
+    let imageUrl = null; // primary cover image
     let mediaUrls = [];
 
     try {
+      // 1. Upload still photography to Supabase bucket 'product-images'
       if (newPdtFiles && newPdtFiles.length > 0) {
         for (const file of newPdtFiles) {
           if (!file) continue;
+          const isVid = isVideoFile(file);
+          const targetBucket = isVid ? 'product-videos' : 'product-images';
+          const defaultExt = isVid ? 'mp4' : 'jpg';
           const fileExt = (file.name && file.name.includes('.')) 
             ? file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') 
-            : 'jpg';
-          const fileName = `pdt_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt || 'jpg'}`;
+            : defaultExt;
+          const fileName = `pdt_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt || defaultExt}`;
           const filePath = `${fileName}`;
 
           // Convert to ArrayBuffer to ensure mobile WebKit (iOS Safari/Chrome) never passes an empty detached stream
           const fileData = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : file;
 
           const { error: uploadError } = await supabase.storage
-            .from('product-images')
+            .from(targetBucket)
             .upload(filePath, fileData, {
-              contentType: file.type || 'image/jpeg',
+              contentType: file.type || (isVid ? 'video/mp4' : 'image/jpeg'),
               cacheControl: '3600',
               upsert: true
             });
 
           if (uploadError) {
+            if (uploadError.message?.toLowerCase().includes('bucket not found') || uploadError.error === 'Bucket not found') {
+              throw new Error(`The '${targetBucket}' storage bucket was not found in your Supabase project. Please create the public bucket '${targetBucket}' in Supabase Storage or run the schema script.`);
+            }
             throw uploadError;
           }
           
           // Get public URL
           const { data } = supabase.storage
-            .from('product-images')
+            .from(targetBucket)
             .getPublicUrl(filePath);
           if (data?.publicUrl) {
             mediaUrls.push(data.publicUrl);
           }
         }
-        imageUrl = mediaUrls[0] || null;
       }
+
+      // 2. Upload showcase videos to dedicated Supabase bucket 'product-videos'
+      if (newPdtVideos && newPdtVideos.length > 0) {
+        for (const file of newPdtVideos) {
+          if (!file) continue;
+          const fileExt = (file.name && file.name.includes('.')) 
+            ? file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') 
+            : 'mp4';
+          const fileName = `vid_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt || 'mp4'}`;
+          const filePath = `${fileName}`;
+
+          const fileData = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : file;
+
+          const { error: uploadError } = await supabase.storage
+            .from('product-videos')
+            .upload(filePath, fileData, {
+              contentType: file.type || 'video/mp4',
+              cacheControl: '3600',
+              upsert: true
+            });
+
+          if (uploadError) {
+            if (uploadError.message?.toLowerCase().includes('bucket not found') || uploadError.error === 'Bucket not found') {
+              throw new Error("The 'product-videos' storage bucket was not found in your Supabase project. Please create the public bucket 'product-videos' in Supabase Storage or run the schema script in Supabase SQL editor.");
+            }
+            throw uploadError;
+          }
+
+          // Get public URL from product-videos
+          const { data } = supabase.storage
+            .from('product-videos')
+            .getPublicUrl(filePath);
+          if (data?.publicUrl) {
+            mediaUrls.push(data.publicUrl);
+          }
+        }
+      }
+
+      // Prioritize first still image as catalog cover photo, or fallback to first video
+      imageUrl = mediaUrls.find(url => !isVideoUrl(url)) || mediaUrls[0] || null;
 
       // Create product in database
       const { data, error } = await supabase
@@ -1800,6 +1855,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       setNewPdtStoneDetails('');
       setNewPdtCareInstructions('');
       setNewPdtFiles([]);
+      setNewPdtVideos([]);
       loadData(true);
       navigate('/profile?tab=products');
     } catch (err) {
@@ -1932,6 +1988,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     setEditPdtCategory(product.category || 'RINGS');
     setEditPdtDesc(product.description || '');
     setEditPdtFiles([]);
+    setEditPdtVideos([]);
     setExistingMedia(product.media || (product.image ? [product.image] : []));
     setEditPdtMaterial(product.material || '');
     setEditPdtTags(product.tags ? product.tags.join(', ') : '');
@@ -1948,8 +2005,8 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     e.preventDefault();
     if (!editingProduct) return;
 
-    if (existingMedia.length + editPdtFiles.length > 6) {
-      alert("A maximum of 6 media files (photos or videos) can be attached in total.");
+    if (existingMedia.length + editPdtFiles.length + editPdtVideos.length > 8) {
+      alert("A maximum of 8 media files (photos + videos) can be attached in total.");
       return;
     }
 
@@ -1958,29 +2015,74 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     let newlyUploadedUrls = [];
 
     try {
+      // 1. Process new still photos (bucket: product-images)
       if (editPdtFiles && editPdtFiles.length > 0) {
         for (const file of editPdtFiles) {
           if (!file) continue;
+          const isVid = isVideoFile(file);
+          const targetBucket = isVid ? 'product-videos' : 'product-images';
+          const defaultExt = isVid ? 'mp4' : 'jpg';
           const fileExt = (file.name && file.name.includes('.')) 
             ? file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') 
-            : 'jpg';
-          const fileName = `pdt_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt || 'jpg'}`;
+            : defaultExt;
+          const fileName = `pdt_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt || defaultExt}`;
           const filePath = `${fileName}`;
 
           const fileData = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : file;
 
           const { error: uploadError } = await supabase.storage
-            .from('product-images')
+            .from(targetBucket)
             .upload(filePath, fileData, {
-              contentType: file.type || 'image/jpeg',
+              contentType: file.type || (isVid ? 'video/mp4' : 'image/jpeg'),
               cacheControl: '3600',
               upsert: true
             });
 
-          if (uploadError) throw uploadError;
+          if (uploadError) {
+            if (uploadError.message?.toLowerCase().includes('bucket not found') || uploadError.error === 'Bucket not found') {
+              throw new Error(`The '${targetBucket}' storage bucket was not found in your Supabase project. Please create the public bucket '${targetBucket}'.`);
+            }
+            throw uploadError;
+          }
 
           const { data } = supabase.storage
-            .from('product-images')
+            .from(targetBucket)
+            .getPublicUrl(filePath);
+          if (data?.publicUrl) {
+            newlyUploadedUrls.push(data.publicUrl);
+          }
+        }
+      }
+
+      // 2. Process new showcase videos (bucket: product-videos)
+      if (editPdtVideos && editPdtVideos.length > 0) {
+        for (const file of editPdtVideos) {
+          if (!file) continue;
+          const fileExt = (file.name && file.name.includes('.')) 
+            ? file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') 
+            : 'mp4';
+          const fileName = `vid_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt || 'mp4'}`;
+          const filePath = `${fileName}`;
+
+          const fileData = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : file;
+
+          const { error: uploadError } = await supabase.storage
+            .from('product-videos')
+            .upload(filePath, fileData, {
+              contentType: file.type || 'video/mp4',
+              cacheControl: '3600',
+              upsert: true
+            });
+
+          if (uploadError) {
+            if (uploadError.message?.toLowerCase().includes('bucket not found') || uploadError.error === 'Bucket not found') {
+              throw new Error("The 'product-videos' storage bucket was not found in your Supabase project. Please create the public bucket 'product-videos' in Supabase Storage or run the schema script.");
+            }
+            throw uploadError;
+          }
+
+          const { data } = supabase.storage
+            .from('product-videos')
             .getPublicUrl(filePath);
           if (data?.publicUrl) {
             newlyUploadedUrls.push(data.publicUrl);
@@ -1989,7 +2091,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       }
 
       const finalMedia = [...existingMedia, ...newlyUploadedUrls];
-      const imageUrl = finalMedia[0] || null;
+      const imageUrl = finalMedia.find(url => !isVideoUrl(url)) || finalMedia[0] || null;
 
       const { error } = await supabase
         .from('products')
@@ -2017,6 +2119,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       alert(`Successfully updated "${editPdtName}"!`);
       setEditingProduct(null);
       setEditPdtFiles([]);
+      setEditPdtVideos([]);
       setExistingMedia([]);
       loadData(true);
     } catch (err) {
@@ -2269,9 +2372,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     'EARRINGS': '#aa825d', 
     'PENDANTS': '#d3b293', 
     'BRACELETS': '#edd6c0',
-    'NECKLACES': '#a8896c',
-    'SOLITAIRES': '#c4ab8e',
-    'BESPOKE ARCHIVE': '#7a5430'
+    'SOLITAIRES': '#c4ab8e'
   };
   const popularCategories = (() => {
     const catCount = {};
@@ -2967,9 +3068,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
             <option value="EARRINGS">EARRINGS</option>
             <option value="PENDANTS">PENDANTS</option>
             <option value="BRACELETS">BRACELETS</option>
-            <option value="NECKLACES">NECKLACES</option>
             <option value="SOLITAIRES">SOLITAIRES</option>
-            <option value="BESPOKE ARCHIVE">BESPOKE ARCHIVE</option>
           </select>
         </div>
 
@@ -3057,47 +3156,58 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           <textarea placeholder="Describe the structural and architectural inspiration, gemstone craftsmanship, and styling notes..." value={newPdtDesc} onChange={(e) => setNewPdtDesc(e.target.value)} required />
         </div>
 
-        <div className="input-group full-width file-upload">
-          <label>ATTACH SCHEMATIC PHOTOS & VIDEOS (MAX 6)</label>
+        {/* PHOTO ATTACHMENT SECTION (product-images bucket) */}
+        <div className="input-group full-width file-upload" style={{ background: '#faf9f6', padding: '1.25rem', border: '1px solid rgba(0,0,0,0.06)', borderRadius: '4px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+            <label style={{ margin: 0, fontWeight: '700', fontSize: '0.75rem', letterSpacing: '0.06em', color: '#1a1a1a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <i className="ph ph-image" style={{ fontSize: '1rem', color: '#8c6239' }}></i>
+              PRODUCT PHOTOGRAPHY (MAX 6 PHOTOS)
+            </label>
+            <span style={{ fontSize: '0.6rem', color: '#8c6239', fontWeight: '700', letterSpacing: '0.04em' }}>
+              BUCKET: product-images
+            </span>
+          </div>
+          <p className="help-text" style={{ margin: '0 0 0.8rem 0' }}>Attach up to 6 high-resolution still photographs. The first photo serves as the primary catalog cover.</p>
           <input 
             type="file" 
-            accept="image/*,video/*" 
+            accept="image/*" 
             multiple 
             onChange={(e) => {
               const files = Array.from(e.target.files);
-              if (newPdtFiles.length + files.length > 6) {
-                alert("A maximum of 6 files in total is allowed.");
+              const validPhotos = files.filter(f => !isVideoFile(f));
+              const videos = files.filter(f => isVideoFile(f));
+              if (videos.length > 0) {
+                alert("Video files detected. Please use the dedicated 'PRODUCT SHOWCASE VIDEO' section below for videos.");
+              }
+              if (newPdtFiles.length + validPhotos.length > 6) {
+                alert("A maximum of 6 still photos can be attached.");
                 return;
               }
-              setNewPdtFiles(prev => [...prev, ...files]);
+              setNewPdtFiles(prev => [...prev, ...validPhotos]);
             }} 
           />
-          <p className="help-text">Select up to 6 high-resolution image or video files. The first file will be the primary catalog cover.</p>
           
           {newPdtFiles.length > 0 && (
-            <div className="selected-files-preview-list" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '1rem', marginTop: '1.5rem' }}>
+            <div className="selected-files-preview-list" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '1rem', marginTop: '1.2rem' }}>
               {newPdtFiles.map((file, index) => {
-                const isVideo = file.type.startsWith('video/');
-                const previewUrl = isVideo ? null : URL.createObjectURL(file);
+                const previewUrl = URL.createObjectURL(file);
                 return (
-                  <div key={index} className="file-preview-card" style={{ border: '1px solid rgba(0,0,0,0.08)', padding: '0.8rem', background: '#faf9f6', display: 'flex', flexDirection: 'column', gap: '0.5rem', position: 'relative' }}>
+                  <div key={index} className="file-preview-card" style={{ border: index === 0 ? '2px solid #8c6239' : '1px solid rgba(0,0,0,0.08)', padding: '0.8rem', background: '#fff', display: 'flex', flexDirection: 'column', gap: '0.5rem', position: 'relative', borderRadius: '3px' }}>
+                    {index === 0 && (
+                      <span style={{ position: 'absolute', top: '4px', left: '4px', background: '#8c6239', color: '#fff', fontSize: '0.5rem', fontWeight: '800', padding: '0.15rem 0.4rem', borderRadius: '2px', letterSpacing: '0.05em', zIndex: 2 }}>
+                        COVER
+                      </span>
+                    )}
                     <button 
                       type="button" 
                       onClick={() => setNewPdtFiles(prev => prev.filter((_, i) => i !== index))}
-                      style={{ position: 'absolute', top: '4px', right: '4px', background: 'rgba(217, 83, 79, 0.1)', color: '#d9534f', border: 'none', borderRadius: '50%', width: '20px', height: '20px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: '700' }}
-                      title="Remove file"
+                      style={{ position: 'absolute', top: '4px', right: '4px', background: 'rgba(217, 83, 79, 0.1)', color: '#d9534f', border: 'none', borderRadius: '50%', width: '20px', height: '20px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: '700', zIndex: 2 }}
+                      title="Remove photo"
                     >
                       ×
                     </button>
-                    <div style={{ height: '70px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', overflow: 'hidden' }}>
-                      {isVideo ? (
-                        <div style={{ color: '#8c6239', textAlign: 'center' }}>
-                          <i className="ph ph-video-camera" style={{ fontSize: '1.8rem' }}></i>
-                          <div style={{ fontSize: '0.55rem', fontWeight: '700', marginTop: '0.2rem' }}>VIDEO</div>
-                        </div>
-                      ) : (
-                        <img src={previewUrl} alt={file.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      )}
+                    <div style={{ height: '70px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f5f5f5', overflow: 'hidden' }}>
+                      <img src={previewUrl} alt={file.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     </div>
                     <span style={{ fontSize: '0.6rem', color: '#666', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '100%' }}>{file.name}</span>
                     <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'center', marginTop: '0.2rem' }}>
@@ -3114,7 +3224,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                             });
                           }}
                           style={{ border: '1px solid #8c6239', background: '#fff', color: '#8c6239', fontSize: '0.6rem', padding: '0.1rem 0.3rem', cursor: 'pointer' }}
-                          title="Move left"
+                          title="Move left (set as cover)"
                         >
                           ←
                         </button>
@@ -3141,6 +3251,128 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   </div>
                 );
               })}
+            </div>
+          )}
+        </div>
+
+        {/* SHOWCASE VIDEO SECTION (product-videos bucket) */}
+        <div className="input-group full-width file-upload" style={{ background: '#faf9f6', padding: '1.25rem', border: '1px solid rgba(140, 98, 57, 0.2)', borderRadius: '4px', marginTop: '0.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <label style={{ margin: 0, fontWeight: '700', fontSize: '0.75rem', letterSpacing: '0.06em', color: '#8c6239', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <i className="ph ph-video-camera" style={{ fontSize: '1.1rem' }}></i>
+              PRODUCT SHOWCASE VIDEO (OPTIONAL MP4 / WEBM / MOV)
+            </label>
+            <span style={{ fontSize: '0.6rem', background: '#8c6239', color: '#fff', padding: '0.2rem 0.5rem', borderRadius: '2px', fontWeight: '700', letterSpacing: '0.04em' }}>
+              VAULT: product-videos
+            </span>
+          </div>
+          <p className="help-text" style={{ margin: '0 0 1rem 0' }}>
+            Upload cinematic rotation or light-luster video (max 100MB). Videos are automatically stored in the dedicated <code>product-videos</code> storage bucket and integrated into client 360° and video showcase players.
+          </p>
+
+          {newPdtVideos.length === 0 ? (
+            /* Interactive Luxury Video Placeholder */
+            <label 
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '2.5rem 1.5rem',
+                border: '2px dashed rgba(140, 98, 57, 0.35)',
+                borderRadius: '4px',
+                background: '#fff',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                textAlign: 'center'
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#8c6239'; e.currentTarget.style.background = 'rgba(140, 98, 57, 0.02)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'rgba(140, 98, 57, 0.35)'; e.currentTarget.style.background = '#fff'; }}
+            >
+              <input 
+                type="file" 
+                accept="video/mp4,video/webm,video/ogg,video/quicktime,video/*" 
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const files = Array.from(e.target.files);
+                  const validVideos = files.filter(f => isVideoFile(f));
+                  if (validVideos.length === 0) {
+                    alert("Please select a valid video file (MP4, WebM, MOV).");
+                    return;
+                  }
+                  setNewPdtVideos(validVideos.slice(0, 2));
+                }}
+              />
+              <div style={{ width: '54px', height: '54px', borderRadius: '50%', background: 'rgba(140, 98, 57, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '0.8rem', color: '#8c6239' }}>
+                <i className="ph ph-video-camera" style={{ fontSize: '1.8rem' }}></i>
+              </div>
+              <span style={{ fontSize: '0.8rem', fontWeight: '700', letterSpacing: '0.06em', color: '#1a1a1a', textTransform: 'uppercase' }}>
+                + CLICK TO ATTACH SHOWCASE VIDEO
+              </span>
+              <span style={{ fontSize: '0.7rem', color: '#777', marginTop: '0.35rem' }}>
+                High-definition motion clip • Uploads to <code>product-videos</code> bucket
+              </span>
+            </label>
+          ) : (
+            /* Video Attached: Interactive Player Preview Card */
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1rem' }}>
+                {newPdtVideos.map((file, index) => {
+                  const videoUrl = URL.createObjectURL(file);
+                  const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+                  return (
+                    <div key={index} style={{ border: '1px solid rgba(140, 98, 57, 0.3)', padding: '1rem', background: '#fff', borderRadius: '4px', position: 'relative', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: '0.6rem', fontWeight: '800', color: '#8c6239', letterSpacing: '0.05em' }}>
+                          SHOWCASE VIDEO {index + 1}
+                        </span>
+                        <button 
+                          type="button" 
+                          onClick={() => setNewPdtVideos(prev => prev.filter((_, i) => i !== index))}
+                          style={{ background: 'rgba(217, 83, 79, 0.1)', color: '#d9534f', border: 'none', borderRadius: '50%', width: '22px', height: '22px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', fontWeight: '700' }}
+                          title="Remove video"
+                        >
+                          ×
+                        </button>
+                      </div>
+
+                      {/* Video player preview */}
+                      <div style={{ width: '100%', maxHeight: '180px', background: '#000', borderRadius: '2px', overflow: 'hidden' }}>
+                        <video 
+                          src={videoUrl} 
+                          controls 
+                          muted 
+                          style={{ width: '100%', maxHeight: '180px', objectFit: 'contain' }}
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.65rem', color: '#666' }}>
+                        <span style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '170px' }}>{file.name}</span>
+                        <span style={{ fontWeight: '600', color: '#8c6239' }}>{sizeMb} MB</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {newPdtVideos.length < 2 && (
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.7rem', color: '#8c6239', fontWeight: '700', cursor: 'pointer', alignSelf: 'flex-start' }}>
+                  <input 
+                    type="file" 
+                    accept="video/mp4,video/webm,video/ogg,video/quicktime,video/*" 
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files);
+                      const validVideos = files.filter(f => isVideoFile(f));
+                      if (validVideos.length > 0) {
+                        setNewPdtVideos(prev => [...prev, ...validVideos.slice(0, 1)]);
+                      }
+                    }}
+                  />
+                  <i className="ph ph-plus-circle" style={{ fontSize: '1rem' }}></i>
+                  Add Secondary Video Angle
+                </label>
+              )}
             </div>
           )}
         </div>
@@ -5249,7 +5481,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           <form className="checkout-modal" onSubmit={handleProductUpdate}>
             <header className="modal-header">
               <h3>Edit Design Blueprint</h3>
-              <button type="button" className="close-btn" onClick={() => setEditingProduct(null)}>
+              <button type="button" className="close-btn" onClick={() => { setEditingProduct(null); setEditPdtFiles([]); setEditPdtVideos([]); }}>
                 <i className="ph ph-x"></i>
               </button>
             </header>
@@ -5321,9 +5553,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   <option value="EARRINGS">EARRINGS</option>
                   <option value="PENDANTS">PENDANTS</option>
                   <option value="BRACELETS">BRACELETS</option>
-                  <option value="NECKLACES">NECKLACES</option>
                   <option value="SOLITAIRES">SOLITAIRES</option>
-                  <option value="BESPOKE ARCHIVE">BESPOKE ARCHIVE</option>
                 </select>
               </div>
 
@@ -5454,59 +5684,131 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                   </div>
                 )}
 
-                {/* Upload new media */}
-                <span style={{ fontSize: '0.65rem', letterSpacing: '0.05em', color: '#8c6239', fontWeight: '700', display: 'block', marginBottom: '0.8rem' }}>UPLOAD NEW MEDIA</span>
-                <input 
-                  type="file" 
-                  accept="image/*,video/*" 
-                  multiple 
-                  onChange={(e) => {
-                    const files = Array.from(e.target.files);
-                    if (existingMedia.length + editPdtFiles.length + files.length > 6) {
-                      alert("A maximum of 6 files in total is allowed.");
-                      return;
-                    }
-                    setEditPdtFiles(prev => [...prev, ...files]);
-                  }} 
-                />
-                <p className="help-text">Attach new files (photos or videos) to the catalog blueprint.</p>
-                
-                {editPdtFiles.length > 0 && (
-                  <div className="selected-files-preview-list" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '1rem', marginTop: '1.5rem' }}>
-                    {editPdtFiles.map((file, index) => {
-                      const isVideo = file.type.startsWith('video/');
-                      const previewUrl = isVideo ? null : URL.createObjectURL(file);
-                      return (
-                        <div key={index} className="file-preview-card" style={{ border: '1px solid rgba(0,0,0,0.08)', padding: '0.8rem', background: '#faf9f6', display: 'flex', flexDirection: 'column', gap: '0.5rem', position: 'relative' }}>
-                          <button 
-                            type="button" 
-                            onClick={() => setEditPdtFiles(prev => prev.filter((_, i) => i !== index))}
-                            style={{ position: 'absolute', top: '4px', right: '4px', background: 'rgba(217, 83, 79, 0.1)', color: '#d9534f', border: 'none', borderRadius: '50%', width: '20px', height: '20px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: '700' }}
-                            title="Remove file"
-                          >
-                            ×
-                          </button>
-                          <div style={{ height: '70px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', overflow: 'hidden' }}>
-                            {isVideo ? (
-                              <div style={{ color: '#8c6239', textAlign: 'center' }}>
-                                <i className="ph ph-video-camera" style={{ fontSize: '1.8rem' }}></i>
-                                <div style={{ fontSize: '0.55rem', fontWeight: '700', marginTop: '0.2rem' }}>VIDEO</div>
-                              </div>
-                            ) : (
-                              <img src={previewUrl} alt={file.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                            )}
-                          </div>
-                          <span style={{ fontSize: '0.6rem', color: '#666', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '100%' }}>{file.name}</span>
-                        </div>
-                      );
-                    })}
+                {/* Upload new photography */}
+                <div style={{ marginTop: '1.2rem', padding: '1rem', background: '#faf9f6', border: '1px solid rgba(0,0,0,0.06)', borderRadius: '4px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                    <span style={{ fontSize: '0.65rem', letterSpacing: '0.05em', color: '#1a1a1a', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <i className="ph ph-image" style={{ fontSize: '1rem', color: '#8c6239' }}></i>
+                      ATTACH NEW PHOTOGRAPHY (product-images bucket)
+                    </span>
                   </div>
-                )}
+                  <input 
+                    type="file" 
+                    accept="image/*" 
+                    multiple 
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files);
+                      const validPhotos = files.filter(f => !isVideoFile(f));
+                      if (existingMedia.length + editPdtFiles.length + validPhotos.length > 8) {
+                        alert("A maximum of 8 media files in total is allowed.");
+                        return;
+                      }
+                      setEditPdtFiles(prev => [...prev, ...validPhotos]);
+                    }} 
+                  />
+                  <p className="help-text" style={{ margin: '0.4rem 0 0 0' }}>Attach new high-resolution still photographs.</p>
+                  
+                  {editPdtFiles.length > 0 && (
+                    <div className="selected-files-preview-list" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '0.8rem', marginTop: '1rem' }}>
+                      {editPdtFiles.map((file, index) => {
+                        const previewUrl = URL.createObjectURL(file);
+                        return (
+                          <div key={index} className="file-preview-card" style={{ border: '1px solid rgba(0,0,0,0.08)', padding: '0.6rem', background: '#fff', display: 'flex', flexDirection: 'column', gap: '0.4rem', position: 'relative' }}>
+                            <button 
+                              type="button" 
+                              onClick={() => setEditPdtFiles(prev => prev.filter((_, i) => i !== index))}
+                              style={{ position: 'absolute', top: '4px', right: '4px', background: 'rgba(217, 83, 79, 0.1)', color: '#d9534f', border: 'none', borderRadius: '50%', width: '18px', height: '18px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: '700' }}
+                              title="Remove file"
+                            >
+                              ×
+                            </button>
+                            <div style={{ height: '60px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f5f5f5', overflow: 'hidden' }}>
+                              <img src={previewUrl} alt={file.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            </div>
+                            <span style={{ fontSize: '0.55rem', color: '#666', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '100%' }}>{file.name}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Upload new showcase video */}
+                <div style={{ marginTop: '1rem', padding: '1rem', background: '#faf9f6', border: '1px solid rgba(140, 98, 57, 0.2)', borderRadius: '4px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                    <span style={{ fontSize: '0.65rem', letterSpacing: '0.05em', color: '#8c6239', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <i className="ph ph-video-camera" style={{ fontSize: '1.1rem' }}></i>
+                      ATTACH SHOWCASE VIDEO (product-videos bucket)
+                    </span>
+                    <span style={{ fontSize: '0.55rem', background: '#8c6239', color: '#fff', padding: '0.15rem 0.4rem', borderRadius: '2px', fontWeight: '700' }}>
+                      product-videos
+                    </span>
+                  </div>
+                  <p className="help-text" style={{ margin: '0 0 0.8rem 0' }}>Attach new video clip (MP4, WebM, MOV - Max 100MB). Stored in dedicated video bucket.</p>
+
+                  {editPdtVideos.length === 0 ? (
+                    <label 
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '1.8rem 1rem',
+                        border: '2px dashed rgba(140, 98, 57, 0.35)',
+                        borderRadius: '4px',
+                        background: '#fff',
+                        cursor: 'pointer',
+                        textAlign: 'center'
+                      }}
+                    >
+                      <input 
+                        type="file" 
+                        accept="video/mp4,video/webm,video/ogg,video/quicktime,video/*" 
+                        style={{ display: 'none' }}
+                        onChange={(e) => {
+                          const files = Array.from(e.target.files);
+                          const validVideos = files.filter(f => isVideoFile(f));
+                          if (validVideos.length === 0) {
+                            alert("Please select a valid video file.");
+                            return;
+                          }
+                          setEditPdtVideos(validVideos.slice(0, 2));
+                        }}
+                      />
+                      <i className="ph ph-video-camera" style={{ fontSize: '1.6rem', color: '#8c6239', marginBottom: '0.5rem' }}></i>
+                      <span style={{ fontSize: '0.75rem', fontWeight: '700', color: '#1a1a1a' }}>+ SELECT SHOWCASE VIDEO</span>
+                      <span style={{ fontSize: '0.65rem', color: '#888', marginTop: '0.2rem' }}>MP4 / WebM / MOV up to 100MB</span>
+                    </label>
+                  ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '0.8rem' }}>
+                      {editPdtVideos.map((file, index) => {
+                        const videoUrl = URL.createObjectURL(file);
+                        return (
+                          <div key={index} style={{ border: '1px solid rgba(140, 98, 57, 0.3)', padding: '0.8rem', background: '#fff', borderRadius: '4px', position: 'relative', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <span style={{ fontSize: '0.55rem', fontWeight: '800', color: '#8c6239' }}>NEW VIDEO {index + 1}</span>
+                              <button 
+                                type="button" 
+                                onClick={() => setEditPdtVideos(prev => prev.filter((_, i) => i !== index))}
+                                style={{ background: 'rgba(217, 83, 79, 0.1)', color: '#d9534f', border: 'none', borderRadius: '50%', width: '18px', height: '18px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: '700' }}
+                                title="Remove video"
+                              >
+                                ×
+                              </button>
+                            </div>
+                            <video src={videoUrl} controls muted style={{ width: '100%', maxHeight: '140px', background: '#000', objectFit: 'contain' }} />
+                            <span style={{ fontSize: '0.55rem', color: '#666', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{file.name}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
             <footer className="modal-footer">
-              <button type="button" className="btn-cancel" onClick={() => setEditingProduct(null)}>
+              <button type="button" className="btn-cancel" onClick={() => { setEditingProduct(null); setEditPdtFiles([]); setEditPdtVideos([]); }}>
                 CANCEL
               </button>
               <button type="submit" className="btn-confirm" disabled={uploadLoading}>
@@ -6046,9 +6348,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
                       <option value="EARRINGS">EARRINGS</option>
                       <option value="PENDANTS">PENDANTS</option>
                       <option value="BRACELETS">BRACELETS</option>
-                      <option value="NECKLACES">NECKLACES</option>
                       <option value="SOLITAIRES">SOLITAIRES</option>
-                      <option value="BESPOKE ARCHIVE">BESPOKE ARCHIVE</option>
                     </select>
                   </div>
 

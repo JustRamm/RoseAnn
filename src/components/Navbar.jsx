@@ -56,6 +56,17 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
   }, [isSearchOpen]);
 
   useEffect(() => {
+    // Initial fetch of products for search indexing
+    supabase.from('products')
+      .select('*')
+      .not('seller_id', 'is', null)
+      .order('created_at', { ascending: false })
+      .then(({ data }) => {
+        if (data) setAllProducts(data);
+      });
+  }, []);
+
+  useEffect(() => {
     if (isSearchOpen) {
       supabase.from('products')
         .select('*')
@@ -72,6 +83,116 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
       }
     }
   }, [isSearchOpen, searchQuery]);
+
+  // Real Dynamic Popular Search Terms based on actual catalog inventory & user demand
+  const popularSuggestions = useMemo(() => {
+    const scores = new Map();
+
+    const recordScore = (term, weight) => {
+      if (!term || typeof term !== 'string') return;
+      const clean = term.trim();
+      const lower = clean.toLowerCase();
+
+      // Explicitly reject banned terms (necklace, bespoke archive, archive) & tiny fragments
+      if (
+        lower.includes('necklace') || 
+        lower.includes('bespoke archive') || 
+        lower === 'archive' || 
+        lower === 'bespoke' ||
+        clean.length < 3
+      ) {
+        return;
+      }
+
+      // Title Case formatting while preserving jewelry notations (18K, 14K, 9K, PT)
+      const formatted = clean
+        .split(' ')
+        .map(w => {
+          const upper = w.toUpperCase();
+          if (['18K', '14K', '9K', 'VVS', 'VVS1', 'SI', 'CAD', 'PT', '950'].includes(upper)) {
+            return upper;
+          }
+          return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+        })
+        .join(' ');
+
+      scores.set(formatted, (scores.get(formatted) || 0) + weight);
+    };
+
+    // 1. Compute dynamic weights from real products in inventory
+    if (allProducts && allProducts.length > 0) {
+      allProducts.forEach(p => {
+        // Real Categories with active designs
+        if (p.category) {
+          const cat = p.category.toUpperCase();
+          if (cat !== 'NECKLACES' && cat !== 'BESPOKE ARCHIVE') {
+            const pretty = cat.charAt(0) + cat.slice(1).toLowerCase();
+            recordScore(pretty, 6);
+          }
+        }
+
+        // Materials present in active catalog
+        if (p.material) {
+          const matLower = p.material.toLowerCase();
+          if (matLower.includes('18k')) recordScore('18K Gold', 5);
+          else if (matLower.includes('14k')) recordScore('14K Gold', 4);
+          else if (matLower.includes('gold')) recordScore('Gold', 3);
+
+          if (matLower.includes('platinum')) recordScore('Platinum', 5);
+          if (matLower.includes('white gold')) recordScore('White Gold', 4);
+          if (matLower.includes('rose gold')) recordScore('Rose Gold', 4);
+        }
+
+        // Product tags attached by seller
+        if (Array.isArray(p.tags)) {
+          p.tags.forEach(t => recordScore(t, 4));
+        }
+
+        // Prominent keywords appearing in product design names
+        if (p.name) {
+          const designKeywords = ['Solitaire', 'Cathedral', 'Eternity', 'Arch', 'Pavé', 'Band', 'Halo', 'Diamond', 'Emerald', 'Sapphire'];
+          designKeywords.forEach(kw => {
+            if (p.name.toLowerCase().includes(kw.toLowerCase())) {
+              recordScore(kw, 4);
+            }
+          });
+        }
+      });
+    }
+
+    // 2. Incorporate real user search telemetry
+    try {
+      const searchFreq = JSON.parse(localStorage.getItem('ra_search_frequency') || '{}');
+      Object.entries(searchFreq).forEach(([term, count]) => {
+        recordScore(term, (count || 1) * 3);
+      });
+
+      const recent = JSON.parse(localStorage.getItem('ra_recent_searches') || '[]');
+      recent.forEach((term, idx) => {
+        recordScore(term, Math.max(1, 5 - idx));
+      });
+    } catch {
+      // Safe fallback
+    }
+
+    // 3. Fallback terms (strictly NO necklaces & NO bespoke archive)
+    const baseTerms = ['Solitaire', 'Rings', 'Earrings', 'Pendants', 'Bracelets', '18K Gold', 'Diamond', 'Platinum'];
+    baseTerms.forEach(b => {
+      if (!scores.has(b)) {
+        scores.set(b, 1);
+      }
+    });
+
+    // 4. Sort by score descending and pick top 8
+    return Array.from(scores.entries())
+      .filter(([term]) => {
+        const lower = term.toLowerCase();
+        return !lower.includes('necklace') && !lower.includes('bespoke archive') && lower !== 'archive' && lower !== 'bespoke';
+      })
+      .sort((a, b) => b[1] - a[1])
+      .map(([term]) => term)
+      .slice(0, 8);
+  }, [allProducts]);
 
   const instantResults = useMemo(() => {
     if (searchQuery.trim().length < 2) {
@@ -101,6 +222,11 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
       const updated = [term, ...saved.filter(s => s !== term)].slice(0, 6);
       localStorage.setItem('ra_recent_searches', JSON.stringify(updated));
       setRecentSearches(updated);
+
+      // Track search query frequency for dynamic popular term scoring
+      const searchFreq = JSON.parse(localStorage.getItem('ra_search_frequency') || '{}');
+      searchFreq[term] = (searchFreq[term] || 0) + 1;
+      localStorage.setItem('ra_search_frequency', JSON.stringify(searchFreq));
     } catch {
       // Empty catch
     }
@@ -687,7 +813,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
                       POPULAR TERM SUGGESTIONS
                     </h4>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
-                      {['18K Gold', 'Solitaire', 'Earrings', 'Diamond Rings', 'Bespoke', 'Pendants', 'Platinum', 'Bracelets'].map((term, index) => (
+                      {popularSuggestions.map((term, index) => (
                         <button
                           key={index}
                           onClick={() => { setSearchQuery(term); }}

@@ -9,4 +9,11 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+export const STORAGE_BUCKETS = {
+  PRODUCT_IMAGES: 'product-images',
+  PRODUCT_VIDEOS: 'product-videos',
+  AVATARS: 'avatars',
+  BESPOKE_REFERENCES: 'bespoke-references',
+};
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);

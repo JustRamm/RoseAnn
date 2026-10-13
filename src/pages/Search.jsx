@@ -157,6 +157,11 @@ const Search = ({ profile }) => {
       const saved = JSON.parse(localStorage.getItem('ra_recent_searches') || '[]');
       const updated = [query.trim(), ...saved.filter(s => s !== query.trim())].slice(0, 6);
       localStorage.setItem('ra_recent_searches', JSON.stringify(updated));
+
+      // Record query frequency for popular terms logic
+      const searchFreq = JSON.parse(localStorage.getItem('ra_search_frequency') || '{}');
+      searchFreq[query.trim()] = (searchFreq[query.trim()] || 0) + 1;
+      localStorage.setItem('ra_search_frequency', JSON.stringify(searchFreq));
     } catch {
       // Empty catch
     }

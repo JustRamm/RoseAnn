@@ -7,6 +7,12 @@ import { ProductCardSkeleton } from '../components/Skeleton';
 import { playNotificationSound } from '../utils/audio';
 import { addToLocalCart } from '../utils/cartStorage';
 
+const isVideoUrl = (url) => {
+  if (!url) return false;
+  const cleanUrl = url.split('?')[0];
+  return /\.(mp4|webm|ogg|mov|avi|m4v)$/i.test(cleanUrl);
+};
+
 const Collections = ({ profile }) => {
   const navigate = useNavigate();
   const [activeCategory, setActiveCategory] = useState('ALL');
@@ -68,7 +74,7 @@ const Collections = ({ profile }) => {
     }
   }, []);
 
-  const categories = ['ALL', 'RINGS', 'EARRINGS', 'PENDANTS', 'BRACELETS', 'NECKLACES', 'SOLITAIRES', 'BESPOKE ARCHIVE'];
+  const categories = ['ALL', 'RINGS', 'EARRINGS', 'PENDANTS', 'BRACELETS', 'SOLITAIRES'];
 
   // Filter and sort products dynamically
   const filteredProducts = products
@@ -416,6 +422,13 @@ const Collections = ({ profile }) => {
                     )}
                   </div>
 
+                  {/* Showcase Video Badge (Top-Right) */}
+                  {Array.isArray(product.media) && product.media.some(url => isVideoUrl(url)) && (
+                    <div style={{ position: 'absolute', top: '0.6rem', right: '0.6rem', background: 'rgba(26, 26, 26, 0.82)', color: '#fff', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.08em', padding: '0.25rem 0.55rem', borderRadius: '3px', display: 'flex', alignItems: 'center', gap: '0.35rem', zIndex: 10, backdropFilter: 'blur(4px)', boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }}>
+                      <i className="ph ph-video-camera" style={{ fontSize: '0.8rem', color: '#c59d5f' }}></i>
+                      <span>VIDEO</span>
+                    </div>
+                  )}
 
                 </div>
                 <div className="product-info">
