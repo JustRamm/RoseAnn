@@ -36,17 +36,6 @@ const Heritage = () => {
               Conceived by <strong>Irine Rose</strong> as an independent, women-led atelier to liberate fine jewelry from 
               commercial repetition and sculpt timeless heirlooms of personal character.
             </p>
-            <div className="hero-credentials">
-              <div className="cred-item">
-                <span className="cred-lbl">ATELIER DIRECTIVE</span>
-                <span className="cred-val">Women-Led & Family-Founded</span>
-              </div>
-              <div className="cred-divider"></div>
-              <div className="cred-item">
-                <span className="cred-lbl">STRUCTURAL DISCIPLINES</span>
-                <span className="cred-val">18K Solid Gold • 950 Platinum</span>
-              </div>
-            </div>
           </div>
 
           {/* Right / Photo Side (1 Photo with Regular Proportions) */}
@@ -61,7 +50,6 @@ const Heritage = () => {
               <div className="hero-photo-badge">
                 <span className="badge-role">FOUNDER & CREATIVE DIRECTOR</span>
                 <span className="badge-title">Irine Rose</span>
-                <span className="badge-sub">Atelier Studio • Haute Joaillerie</span>
               </div>
             </div>
             <div className="hero-photo-caption">
@@ -72,7 +60,7 @@ const Heritage = () => {
         </div>
       </section>
 
-      {/* Section 2: Horizontally Expansive Letter Section (Minimizes Scrolling) */}
+      {/* Section 2: Single Continuous Flowing Letter (Full Width, No Columns) */}
       <section className="missive-horizontal-section">
         <div className="missive-container">
           
@@ -101,99 +89,75 @@ const Heritage = () => {
               </div>
             </div>
 
-            {/* Letterhead */}
-            <header className="stationery-letterhead">
-              <div className="letterhead-crest">
-                <span className="crest-line"></span>
-                <span className="crest-title">ROSEANN ATELIER</span>
-                <span className="crest-line"></span>
-              </div>
-              <div className="letterhead-meta">
-                <span>HAUTE JOAILLERIE & ARCHITECTURAL SCULPTURE</span>
-                <span className="meta-bullet">•</span>
-                <span>ATELIER ARCHIVE NO. 01</span>
-                <span className="meta-bullet">•</span>
-                <span>OCTOBER MMXXVI</span>
-              </div>
-            </header>
-
             {/* Salutation */}
             <div className="letter-salutation">
               To the One Who Seeks Meaning in Adornment,
             </div>
 
-            {/* Horizontally Balanced 2-Column Letter Body (Reduces Vertical Scrolling) */}
-            <div className="letter-columns-grid">
-              
-              {/* Left Column of Narrative */}
-              <div className="letter-column">
-                <p className="body-lead">
-                  Some remember childhood by the songs on the radio or dog-eared books on their shelves. 
-                  I remember mine by the reassuring weight of gold and the quiet, sacred glimmer of showroom trays.
-                </p>
+            {/* Continuous Single-Page Narrative Flowing from Left to Right */}
+            <div className="letter-continuous-body">
+              <p className="body-lead">
+                Some remember childhood by the songs on the radio or dog-eared books on their shelves. 
+                I remember mine by the reassuring weight of gold and the quiet, sacred glimmer of showroom trays.
+              </p>
 
-                <p>
-                  Whenever my parents went to shop for jewelry, I was there—holding their hands, my eyes wide under 
-                  the warm glow of chandeliers. To a young girl, those vitrines were treasure troves of wonder. 
-                  I was captivated by the ancient alchemy of precious metals, the glint of diamonds, and how a single 
-                  faceted gemstone could arrest the light.
-                </p>
+              <p>
+                Whenever my parents went to shop for jewelry, I was there—holding their hands, my eyes wide under 
+                the warm glow of chandeliers. To a young girl, those vitrines were treasure troves of wonder. 
+                I was captivated by the ancient alchemy of precious metals, the glint of diamonds, and how a single 
+                faceted gemstone could arrest the light.
+              </p>
 
-                <p>
-                  Yet, as I grew older, wonder gave way to monotony. 
-                  Walking into those same showrooms as a grown woman, all I could see was repetition: tray after velvet tray 
-                  filled with the exact same silhouettes—commercial, predictable, and devoid of soul. 
-                  Fine jewelry had been reduced to a mere bullion trade, stripping away personal identity.
-                </p>
+              <p>
+                Yet, as I grew older, wonder gave way to monotony. 
+                Walking into those same showrooms as a grown woman, all I could see was repetition: tray after velvet tray 
+                filled with the exact same silhouettes—commercial, predictable, and devoid of soul. 
+                Fine jewelry had been reduced to a mere bullion trade, stripping away personal identity.
+              </p>
 
-                {/* Archival Pullquote (No copy button) */}
-                <div className="stationery-pullquote">
-                  “Jewelry is not merely a cold piece of stone set in metal. Jewelry is sculpture. 
-                  It is an intimate language of elegance, character, and poise—the armor a woman wears when she meets the world.”
-                </div>
+              {/* Archival Pullquote */}
+              <div className="stationery-pullquote">
+                “Jewelry is not merely a cold piece of stone set in metal. Jewelry is sculpture. 
+                It is an intimate language of elegance, character, and poise—the armor a woman wears when she meets the world.”
               </div>
 
-              {/* Right Column of Narrative & Signoff */}
-              <div className="letter-column">
-                <p>
-                  When I searched for pieces sculpted with gothic depth and architectural courage, I found only 
-                  two extremes: identical mass-market trinkets, or astronomical Parisian prices that gatekept bespoke 
-                  craftsmanship from the world.
-                </p>
+              <p>
+                When I searched for pieces sculpted with gothic depth and architectural courage, I found only 
+                two extremes: identical mass-market trinkets, or astronomical Parisian prices that gatekept bespoke 
+                craftsmanship from the world.
+              </p>
 
-                <p className="emphasis-statement">
-                  <strong>Roseann was born from that very necessity.</strong>
-                </p>
+              <p className="emphasis-statement">
+                <strong>Roseann was born from that very necessity.</strong>
+              </p>
 
-                <p>
-                  With the foundational belief and loving encouragement of my family, I established this independent, 
-                  women-led atelier. Here, the soaring geometry of gothic architecture meets master goldsmithing—bespoke, 
-                  authentic, and created without compromise.
-                </p>
+              <p>
+                With the foundational belief and loving encouragement of my family, I established this independent, 
+                women-led atelier. Here, the soaring geometry of gothic architecture meets master goldsmithing—bespoke, 
+                authentic, and created without compromise.
+              </p>
 
-                {/* Signoff & Animated Golden Signature */}
-                <div className="stationery-signoff">
-                  <div className="signoff-closing">Yours in craft and devotion,</div>
-                  <div className="signature-glow-container">
-                    <div className="signature-script">Irine Rose</div>
-                  </div>
-                  <div className="founder-credentials">
-                    <strong className="cred-name">Irine Rose</strong>
-                    <span className="cred-role">Founder & Creative Director</span>
-                    <span className="cred-house">Roseann Atelier</span>
-                  </div>
+              {/* Signoff & Animated Golden Signature */}
+              <div className="stationery-signoff">
+                <div className="signoff-closing">Yours in craft and devotion,</div>
+                <div className="signature-glow-container">
+                  <div className="signature-script">Irine Rose</div>
+                </div>
+                <div className="founder-credentials">
+                  <strong className="cred-name">Irine Rose</strong>
+                  <span className="cred-role">Founder & Creative Director</span>
+                  <span className="cred-house">Roseann Atelier</span>
+                </div>
 
-                  {/* Poetic Postscript */}
-                  <div className="stationery-postscript">
-                    <span className="ps-label">P.S.</span>
-                    <p className="ps-text">
-                      Every heirloom begins not with gold, but with a conversation. 
-                      Tell me what moves you, and we will sculpt it into metal.
-                    </p>
-                  </div>
+                {/* Poetic Postscript */}
+                <div className="stationery-postscript">
+                  <span className="ps-label">P.S.</span>
+                  <p className="ps-text">
+                    Every heirloom begins not with gold, but with a conversation. 
+                    Tell me what moves you, and we will sculpt it into metal.
+                  </p>
                 </div>
               </div>
-
             </div>
 
           </article>
@@ -259,12 +223,12 @@ const Heritage = () => {
           position: relative;
           z-index: 1;
           width: 100%;
-          padding: 4.5rem clamp(1.2rem, 4vw, 4.5rem) 3.5rem clamp(1.2rem, 4vw, 4.5rem);
+          padding: 5rem clamp(1.2rem, 4vw, 4.5rem) 3.5rem clamp(1.2rem, 4vw, 4.5rem);
           box-sizing: border-box;
         }
 
         .above-container {
-          max-width: 1440px;
+          max-width: 1300px;
           margin: 0 auto;
           display: grid;
           grid-template-columns: 1.15fr 1fr;
@@ -320,47 +284,12 @@ const Heritage = () => {
           font-size: 1.12rem;
           line-height: 1.8;
           color: #555;
-          margin-bottom: 2.2rem;
+          margin: 0;
         }
 
         .hero-desc strong {
           color: #1a1a1a;
           font-weight: 600;
-        }
-
-        .hero-credentials {
-          display: flex;
-          align-items: center;
-          gap: 1.8rem;
-          padding-top: 1.5rem;
-          border-top: 1px solid rgba(140, 98, 57, 0.2);
-          width: 100%;
-        }
-
-        .cred-item {
-          display: flex;
-          flex-direction: column;
-          gap: 0.25rem;
-        }
-
-        .cred-lbl {
-          font-size: 0.62rem;
-          font-weight: 800;
-          letter-spacing: 0.2em;
-          color: #8c6239;
-        }
-
-        .cred-val {
-          font-size: 0.88rem;
-          font-weight: 600;
-          color: #222;
-          letter-spacing: 0.04em;
-        }
-
-        .cred-divider {
-          width: 1px;
-          height: 32px;
-          background: rgba(140, 98, 57, 0.2);
         }
 
         /* Right / 1 Photo Col (Regular Proportions) */
@@ -435,12 +364,6 @@ const Heritage = () => {
           line-height: 1.15;
         }
 
-        .badge-sub {
-          font-size: 0.75rem;
-          color: #aaa;
-          letter-spacing: 0.08em;
-        }
-
         .hero-photo-caption {
           margin-top: 0.8rem;
           font-size: 0.72rem;
@@ -450,7 +373,7 @@ const Heritage = () => {
           text-align: center;
         }
 
-        /* Section 2: Horizontally Expansive Letter (Minimizes Scrolling) */
+        /* Section 2: Continuous Single-Page Letter Section */
         .missive-horizontal-section {
           position: relative;
           z-index: 1;
@@ -460,7 +383,7 @@ const Heritage = () => {
         }
 
         .missive-container {
-          max-width: 1440px;
+          max-width: 1200px;
           margin: 0 auto;
           width: 100%;
         }
@@ -472,7 +395,7 @@ const Heritage = () => {
           box-shadow: 
             0 25px 65px rgba(0, 0, 0, 0.05),
             0 2px 12px rgba(140, 98, 57, 0.08);
-          padding: clamp(3rem, 4.5vw, 4.8rem) clamp(2rem, 4.5vw, 4.5rem);
+          padding: clamp(3.5rem, 5vw, 5.5rem) clamp(2.2rem, 5vw, 5.5rem);
           position: relative;
           box-sizing: border-box;
         }
@@ -480,7 +403,7 @@ const Heritage = () => {
         /* Inset Gold Fillet Border (Fine Stationery Trademark) */
         .stationery-inner-border {
           position: absolute;
-          inset: 12px;
+          inset: 14px;
           border: 1px solid rgba(140, 98, 57, 0.18);
           pointer-events: none;
           border-radius: 2px;
@@ -569,125 +492,74 @@ const Heritage = () => {
           transform: translateX(50%) translateY(4px);
         }
 
-        /* Stationery Letterhead */
-        .stationery-letterhead {
-          text-align: center;
-          margin-bottom: 2.5rem;
-          padding-bottom: 1.5rem;
-          border-bottom: 1px solid rgba(140, 98, 57, 0.16);
-          position: relative;
-        }
-
-        .letterhead-crest {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 1.2rem;
-          margin-bottom: 0.6rem;
-        }
-
-        .crest-line {
-          height: 1px;
-          width: 50px;
-          background: linear-gradient(90deg, transparent, rgba(140, 98, 57, 0.4), transparent);
-        }
-
-        .crest-title {
-          font-family: var(--font-serif);
-          font-size: 1.35rem;
-          letter-spacing: 0.24em;
-          color: #8c6239;
-          font-weight: 600;
-        }
-
-        .letterhead-meta {
-          font-size: 0.68rem;
-          font-weight: 700;
-          letter-spacing: 0.2em;
-          color: #888;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 0.6rem;
-          flex-wrap: wrap;
-        }
-
-        .meta-bullet {
-          color: #c5a059;
-        }
-
         /* Salutation */
         .letter-salutation {
           font-family: var(--font-serif);
           font-style: italic;
-          font-size: 1.35rem;
+          font-size: 1.45rem;
           color: #222;
-          margin-bottom: 1.8rem;
+          margin-bottom: 2.2rem;
           letter-spacing: 0.02em;
         }
 
-        /* Horizontally Balanced 2-Column Grid */
-        .letter-columns-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: clamp(2.5rem, 4vw, 4.8rem);
-          align-items: start;
+        /* Continuous Single-Page Narrative Flowing Naturally */
+        .letter-continuous-body {
+          width: 100%;
         }
 
-        .letter-column {
-          display: flex;
-          flex-direction: column;
-        }
-
-        .letter-column p {
+        .letter-continuous-body p {
           font-family: var(--font-sans);
-          font-size: 1.04rem;
-          line-height: 1.85;
+          font-size: 1.06rem;
+          line-height: 1.9;
           color: #383838;
-          margin-bottom: 1.4rem;
+          margin-bottom: 1.5rem;
+          width: 100%;
         }
 
         .body-lead {
           font-family: var(--font-serif) !important;
-          font-size: 1.25rem !important;
-          line-height: 1.75 !important;
+          font-size: 1.3rem !important;
+          line-height: 1.8 !important;
           color: #1a1a1a !important;
           font-style: italic;
-          margin-bottom: 1.5rem !important;
+          margin-bottom: 1.8rem !important;
         }
 
         .emphasis-statement {
           font-size: 1.15rem !important;
           color: #1a1a1a !important;
-          margin: 1.6rem 0 !important;
+          margin: 1.8rem 0 !important;
         }
 
         /* Pullquote (Pure Quote, No Copy Button) */
         .stationery-pullquote {
-          margin: 1.8rem 0;
-          padding: 1.8rem 2rem;
+          margin: 2.4rem 0;
+          padding: 2rem 2.5rem;
           background: #f7f4ee;
           border-left: 3px solid #8c6239;
           border-radius: 0 4px 4px 0;
           font-family: var(--font-serif);
           font-style: italic;
-          font-size: 1.25rem;
-          line-height: 1.65;
+          font-size: 1.32rem;
+          line-height: 1.7;
           color: #1a1a1a;
           box-shadow: inset 0 1px 3px rgba(0,0,0,0.02);
+          width: 100%;
+          box-sizing: border-box;
         }
 
         /* Signoff & Signature */
         .stationery-signoff {
-          margin-top: 1.5rem;
-          padding-top: 1.8rem;
+          margin-top: 2.8rem;
+          padding-top: 2rem;
           border-top: 1px solid rgba(140, 98, 57, 0.16);
+          width: 100%;
         }
 
         .signoff-closing {
           font-family: var(--font-serif);
           font-style: italic;
-          font-size: 1.1rem;
+          font-size: 1.15rem;
           color: #555;
         }
 
@@ -700,7 +572,7 @@ const Heritage = () => {
         .signature-script {
           font-family: var(--font-serif);
           font-style: italic;
-          font-size: 3.4rem;
+          font-size: 3.5rem;
           line-height: 1;
           letter-spacing: 0.02em;
           background: linear-gradient(120deg, #8c6239 0%, #c5a059 40%, #8c6239 80%);
@@ -720,7 +592,7 @@ const Heritage = () => {
           display: flex;
           flex-direction: column;
           gap: 0.15rem;
-          margin-bottom: 1.6rem;
+          margin-bottom: 2rem;
         }
 
         .cred-name {
@@ -746,8 +618,8 @@ const Heritage = () => {
 
         /* Postscript */
         .stationery-postscript {
-          margin-top: 1.4rem;
-          padding-top: 1.2rem;
+          margin-top: 1.6rem;
+          padding-top: 1.4rem;
           border-top: 1px dashed rgba(140, 98, 57, 0.2);
           display: flex;
           align-items: flex-start;
@@ -766,8 +638,8 @@ const Heritage = () => {
         .ps-text {
           font-family: var(--font-serif);
           font-style: italic;
-          font-size: 0.98rem;
-          line-height: 1.6;
+          font-size: 1rem;
+          line-height: 1.65;
           color: #555;
           margin: 0;
         }
@@ -868,13 +740,6 @@ const Heritage = () => {
             align-items: center;
             text-align: center;
           }
-          .hero-credentials {
-            justify-content: center;
-          }
-          .letter-columns-grid {
-            grid-template-columns: 1fr;
-            gap: 2rem;
-          }
         }
 
         @media (max-width: 640px) {
@@ -883,13 +748,6 @@ const Heritage = () => {
           }
           .hero-title {
             font-size: 2.8rem;
-          }
-          .hero-credentials {
-            flex-direction: column;
-            gap: 0.8rem;
-          }
-          .cred-divider {
-            display: none;
           }
           .hero-photo-frame {
             aspect-ratio: 16 / 12;
@@ -914,6 +772,9 @@ const Heritage = () => {
           .wax-seal-emblem {
             width: 26px;
             height: 26px;
+          }
+          .letter-salutation {
+            font-size: 1.25rem;
           }
           .signature-script {
             font-size: 2.8rem;
