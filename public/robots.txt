@@ -3,6 +3,7 @@ Allow: /
 Allow: /collections
 Allow: /bespoke
 Allow: /heritage
+Allow: /size-guide
 Allow: /product/
 Allow: /contact
 Allow: /shipping-policy
@@ -13,5 +14,21 @@ Disallow: /profile
 Disallow: /cart
 Disallow: /wishlist
 Disallow: /auth
+
+# AI & LLM Search Engine Bots (AEO & GEO Optimization)
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
 
 Sitemap: https://roseann-atelier.com/sitemap.xml

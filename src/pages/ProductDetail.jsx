@@ -167,10 +167,52 @@ const ProductDetail = ({ profile }) => {
     }
     twitterImage.setAttribute('content', product.image || '/brand/roseann_pwa_icon.png');
 
+    // Dynamic JSON-LD Product Schema for Google Rich Snippets & AI Engines (Perplexity, ChatGPT Search, Gemini)
+    let schemaScript = document.getElementById('product-schema-jsonld');
+    if (!schemaScript) {
+      schemaScript = document.createElement('script');
+      schemaScript.id = 'product-schema-jsonld';
+      schemaScript.type = 'application/ld+json';
+      document.head.appendChild(schemaScript);
+    }
+    const productSchema = {
+      "@context": "https://schema.org/",
+      "@type": "Product",
+      "name": product.name,
+      "image": [product.image || 'https://roseann-atelier.com/brand/roseann_pwa_icon.png'],
+      "description": product.description || `Exquisite handcrafted fine jewelry piece ${product.name} by Roseann Atelier.`,
+      "sku": product.id,
+      "mpn": product.id,
+      "brand": {
+        "@type": "Brand",
+        "name": "Roseann Atelier"
+      },
+      "category": product.category ? `Jewelry > ${product.category}` : "Jewelry > Fine Rings",
+      "material": product.material || "18K Gold, Platinum & Lab Diamonds",
+      "offers": {
+        "@type": "Offer",
+        "url": window.location.href,
+        "priceCurrency": "INR",
+        "price": product.price || 0,
+        "priceValidUntil": "2027-12-31",
+        "itemCondition": "https://schema.org/NewCondition",
+        "availability": "https://schema.org/InStock",
+        "seller": {
+          "@type": "Organization",
+          "name": "Roseann Atelier"
+        }
+      }
+    };
+    schemaScript.textContent = JSON.stringify(productSchema);
+
     return () => {
       document.title = "Roseann | Fine Architectural & Gothic Jewelry Atelier";
       if (descMeta && originalDesc) {
         descMeta.setAttribute("content", originalDesc);
+      }
+      const existingScript = document.getElementById('product-schema-jsonld');
+      if (existingScript) {
+        existingScript.remove();
       }
     };
   }, [product]);
