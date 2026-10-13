@@ -422,13 +422,7 @@ const Collections = ({ profile }) => {
                     )}
                   </div>
 
-                  {/* Showcase Video Badge (Top-Right) */}
-                  {Array.isArray(product.media) && product.media.some(url => isVideoUrl(url)) && (
-                    <div style={{ position: 'absolute', top: '0.6rem', right: '0.6rem', background: 'rgba(26, 26, 26, 0.82)', color: '#fff', fontSize: '0.55rem', fontWeight: '700', letterSpacing: '0.08em', padding: '0.25rem 0.55rem', borderRadius: '3px', display: 'flex', alignItems: 'center', gap: '0.35rem', zIndex: 10, backdropFilter: 'blur(4px)', boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }}>
-                      <i className="ph ph-video-camera" style={{ fontSize: '0.8rem', color: '#c59d5f' }}></i>
-                      <span>VIDEO</span>
-                    </div>
-                  )}
+
 
                 </div>
                 <div className="product-info">
