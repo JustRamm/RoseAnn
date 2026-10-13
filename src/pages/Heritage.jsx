@@ -18,54 +18,48 @@ const Heritage = () => {
     <div className="heritage-page animate-fade">
       <div className="bespoke-grid-bg"></div>
 
-      {/* Section 1: Hero */}
+      {/* Section 1: Hero Header */}
       <section className="heritage-hero">
         <div className="hero-content">
           <div className="archive-badge">ATELIER ARCHIVE • FOUNDER & GENESIS • EST. MMXXVI</div>
-          <h1 className="hero-title">The Architecture<br />of Adornment</h1>
+          <h1 className="hero-title">The Architecture of Adornment</h1>
           <p className="hero-desc">
             Where the soaring geometry of gothic cathedrals meets the intimate soul of wearable art. 
-            Founded by <strong>Irine Rose</strong> to liberate fine jewelry from commercial repetition and 
-            forge timeless heirlooms of personal character.
+            Conceived by <strong>Irine Rose</strong> as an independent, women-led atelier to liberate fine jewelry from 
+            commercial repetition and sculpt timeless heirlooms of personal character.
           </p>
-
-          <div className="engineering-pillars">
-            <div className="pillar-card">
-              <span className="pillar-num">01</span>
-              <div className="pillar-meta">
-                <span className="pillar-label">FOUNDING VISION</span>
-                <span className="pillar-val">IRINE ROSE • WOMEN-LED</span>
-              </div>
-            </div>
-            <div className="pillar-card">
-              <span className="pillar-num">02</span>
-              <div className="pillar-meta">
-                <span className="pillar-label">STRUCTURAL METALLURGY</span>
-                <span className="pillar-val">750 GOLD • 950 PLATINUM</span>
-              </div>
-            </div>
-            <div className="pillar-card">
-              <span className="pillar-num">03</span>
-              <div className="pillar-meta">
-                <span className="pillar-label">DESIGN CREED</span>
-                <span className="pillar-val">WEARABLE SCULPTURE</span>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
-      {/* Section 2: A Letter from Irine Rose (The Missive) */}
-      <section className="missive-section">
-        <div className="missive-container">
+      {/* Section 2: Expansive Editorial Spread (Portrait + Irine's Missive) */}
+      <section className="editorial-section">
+        <div className="editorial-spread">
           
-          <div className="missive-card">
-            {/* Atelier Seal Stamp */}
-            <div className="missive-seal-wrapper">
-              <div className="missive-seal">
-                <span className="seal-monogram">R</span>
-                <span className="seal-text">ROSEANN ATELIER • IRINE ROSE</span>
+          {/* Left Column: Portrait of Irine */}
+          <div className="portrait-container">
+            <div className="portrait-frame">
+              <img 
+                src="/home/craftsman.png" 
+                alt="Irine Rose at the Roseann Atelier studio" 
+                className="portrait-img" 
+              />
+              <div className="portrait-gradient"></div>
+              <div className="portrait-badge">
+                <span className="badge-role">FOUNDER & CREATIVE DIRECTOR</span>
+                <span className="badge-title">Irine Rose</span>
+                <span className="badge-sub">Atelier Studio • Haute Joaillerie</span>
               </div>
+            </div>
+            <div className="portrait-caption">
+              <span>Roseann Atelier • Master Goldsmithing & Structural Fine Jewelry</span>
+            </div>
+          </div>
+
+          {/* Right Column: A Letter from Irine Rose */}
+          <div className="missive-card">
+            {/* Atelier Rose Rosette Seal Stamp using brand/O.png */}
+            <div className="missive-seal-badge" title="Roseann Atelier Seal">
+              <img src="/brand/O.png" alt="Roseann Rose Monogram" className="seal-emblem-img" />
             </div>
 
             <div className="missive-header">
@@ -76,43 +70,33 @@ const Heritage = () => {
 
             <div className="missive-body">
               <p className="missive-lead">
-                Some people remember childhood by the songs on the radio or the dog-eared books on their shelves. 
-                I remember mine by the reassuring weight of gold and the quiet, sacred glimmer of velvet trays.
+                Some remember childhood by the songs on the radio or dog-eared books on their shelves. 
+                I remember mine by the reassuring weight of gold and the quiet, sacred glimmer of showroom trays.
               </p>
 
               <p>
                 Whenever my parents went to shop for jewelry, I was there—holding their hands, my eyes wide under 
-                the warm glow of showroom chandeliers. To my young eyes, those vitrines were treasure troves of wonder. 
-                I was mesmerized by the ancient alchemy of precious metals, the glint of diamonds, and the way a single 
+                the warm glow of chandeliers. To a young girl, those vitrines were treasure troves of wonder. 
+                I was captivated by the ancient alchemy of precious metals, the glint of diamonds, and the way a single 
                 faceted gemstone could arrest the light.
               </p>
 
               <p>
-                Yet, as the years passed, childhood wonder gave way to a quiet, lingering disappointment.
-              </p>
-
-              <p>
-                Walking into those same showrooms as a grown woman, all I could see was repetition. 
-                Tray after velvet tray filled with the exact same silhouettes—mass-cast, safe, and devoid of soul. 
-                Every display seemed designed for everyone and no one at all. It felt as though fine jewelry had been 
-                reduced to a commoditized bullion trade, stripping away the very magic that made it sacred in the first place.
+                Yet, as I grew older, wonder gave way to monotony. 
+                Walking into those same showrooms as a grown woman, all I could see was repetition: tray after velvet tray 
+                filled with the exact same silhouettes—commercial, predictable, and devoid of soul. 
+                Fine jewelry had been reduced to a mere bullion trade, stripping away personal identity.
               </p>
 
               <div className="missive-pullquote">
-                “I refused to accept that jewelry is merely a cold piece of stone set in metal. 
-                Jewelry is sculpture. It is an intimate language of self-expression, a quiet proclamation 
-                of elegance, character, and poise. It is the armor a woman wears when she meets the world.”
+                “Jewelry is not merely a cold piece of stone set in metal. Jewelry is sculpture. 
+                It is an intimate language of elegance, character, and poise—the armor a woman wears when she meets the world.”
               </div>
 
               <p>
-                When I searched for pieces that felt truly architectural—jewelry sculpted with gothic depth, 
-                structural courage, and bespoke individuality—I found only two extremes: either identical mass-market 
-                trinkets, or heritage Parisian ateliers with price tags so astronomical they felt completely out of reach.
-              </p>
-
-              <p>
-                I asked myself a question that would not let me sleep: 
-                <strong> Why should bespoke artistry and individuality be a privilege gatekept for the few?</strong>
+                When I searched for pieces sculpted with gothic depth and architectural courage, I found only 
+                two extremes: identical mass-market trinkets, or astronomical Parisian prices that gatekept bespoke 
+                craftsmanship from the world.
               </p>
 
               <p>
@@ -120,15 +104,9 @@ const Heritage = () => {
               </p>
 
               <p>
-                With the foundational belief and loving encouragement of my family—who stood firmly behind me when 
-                I chose to challenge an age-old, predictable trade—I established this atelier. A women-led house 
-                where the soaring, light-defying geometry of gothic architecture meets the uncompromising precision 
-                of master goldsmithing.
-              </p>
-
-              <p>
-                Here, we do not mass-produce. We sculpt heirlooms. We forge character into precious metal. 
-                And most importantly, we create pieces that reflect you—authentically, beautifully, and without compromise.
+                With the foundational belief and loving encouragement of my family, I established this independent, 
+                women-led atelier. Here, the soaring geometry of gothic architecture meets master goldsmithing—bespoke, 
+                authentic, and created without compromise.
               </p>
             </div>
 
@@ -145,116 +123,31 @@ const Heritage = () => {
         </div>
       </section>
 
-      {/* Section 3: The Atelier Canons (Pillars) */}
-      <section className="canons-section">
-        <div className="canons-container">
-          <div className="overline">PHILOSOPHY & FOUNDATIONS</div>
-          <h2 className="section-title">The Four Atelier Canons</h2>
-          <p className="canons-subtitle">
-            The immutable principles that guide every hand sketch, wax mold, and finished creation within the atelier.
-          </p>
-
-          <div className="canons-grid">
-            <div className="canon-card">
-              <div className="canon-label">CANON I</div>
-              <h3>A Woman-Led Vision</h3>
-              <p>
-                Fine jewelry reimagined through an intimate, lived perspective. Conceived by a woman who understands 
-                that adornment is not an ornament of status, but an intimate reflection of self-worth and poise.
-              </p>
-            </div>
-
-            <div className="canon-card">
-              <div className="canon-label">CANON II</div>
-              <h3>The Generational Bedrock</h3>
-              <p>
-                Forged on the foundational belief and unwavering encouragement of family. Roseann stands as an independent 
-                enterprise built on familial devotion and the courage to challenge convention.
-              </p>
-            </div>
-
-            <div className="canon-card">
-              <div className="canon-label">CANON III</div>
-              <h3>Zero Compromise Anatomy</h3>
-              <p>
-                Every prong, arch, and shank is engineered with parametric architectural tolerances (± 0.001 mm). 
-                Cast exclusively in solid 18K gold (750) and 950 platinum with certified, ethically sourced gemstones.
-              </p>
-            </div>
-
-            <div className="canon-card">
-              <div className="canon-label">CANON IV</div>
-              <h3>Accessible Haute Joaillerie</h3>
-              <p>
-                Eliminating the opaque 10x showroom markups and traditional retailer monopolies. We bring authentic 
-                bespoke customization and architectural high-jewelry within fair, transparent reach.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 4: From Sketch to Heirloom (The Craftsmanship Showcase) */}
-      <section className="craftsmanship-section">
-        <div className="craft-container">
-          <div className="overline" style={{ textAlign: 'center' }}>ARCHITECTURAL GENESIS</div>
-          <h2 className="section-title" style={{ textAlign: 'center', maxWidth: '700px', margin: '0 auto 1.5rem auto' }}>
-            From Sketch to Heirloom
-          </h2>
-          <p style={{ textAlign: 'center', color: '#666', fontSize: '1rem', maxWidth: '600px', margin: '0 auto 4rem auto', lineHeight: '1.6' }}>
-            The calculated journey of bringing Irine Rose's architectural vision into physical, everlasting form.
-          </p>
-
-          <div className="process-timeline">
-            <div className="process-step">
-              <div className="step-num-badge">01</div>
-              <h4>Irine's Hand Sketches</h4>
-              <p>Initial studies in charcoal and graphite exploring gothic arches, cathedral flying buttresses, and balance.</p>
-            </div>
-            <div className="process-step">
-              <div className="step-num-badge">02</div>
-              <h4>Parametric Engineering</h4>
-              <p>Translating curves into digital blueprints to calculate structural tension, optical light bounce, and stone security.</p>
-            </div>
-            <div className="process-step">
-              <div className="step-num-badge">03</div>
-              <h4>Lost-Wax Metallurgy</h4>
-              <p>Precision investment casting in 18K solid gold or 950 platinum, hand-filed by master goldsmiths to a satin mirror sheen.</p>
-            </div>
-            <div className="process-step">
-              <div className="step-num-badge">04</div>
-              <h4>Microscope Stone Setting</h4>
-              <p>Each certified diamond is placed by hand under high-magnification optics to ensure lifelong structural permanence.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 5: Irine's Bespoke Invitation */}
+      {/* Section 3: Irine's Bespoke Invitation */}
       <section className="invitation-section">
         <div className="invitation-container">
-          <div className="invitation-card">
-            <div className="overline" style={{ color: '#c5a059' }}>PRIVATE ATELIER COMMISSIONS</div>
-            <h2 className="invitation-title">“Tell Me Your Story, and We Will Sculpt It into Metal.”</h2>
-            <p className="invitation-desc">
-              Whether you seek a bespoke engagement solitaire, a commemorative architectural signet, or a gothic heirloom 
-              that reflects your singular spirit, Irine Rose and our master goldsmiths welcome your private consultation.
-            </p>
+          <div className="overline" style={{ color: '#c5a059', letterSpacing: '0.22em' }}>
+            PRIVATE ATELIER COMMISSIONS
+          </div>
+          <h2 className="invitation-title">“Tell Me Your Story, and We Will Sculpt It into Metal.”</h2>
+          <p className="invitation-desc">
+            Whether you seek a bespoke engagement solitaire, an architectural signet, or a gothic heirloom 
+            that reflects your singular spirit, Irine Rose and our master goldsmiths welcome your private consultation.
+          </p>
 
-            <div className="invitation-actions">
-              <Link to="/bespoke" className="btn-atelier">
-                EXPLORE BESPOKE COMMISSIONS
-              </Link>
-              <a 
-                href="https://wa.me/919947337800?text=Hello%20Irine%2C%20I%20would%20like%20to%20consult%20with%20you%20on%20a%20custom%20bespoke%20creation%20at%20Roseann%20Atelier." 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="btn-whatsapp-concierge"
-              >
-                <i className="ph ph-whatsapp-logo" style={{ fontSize: '1.2rem' }}></i>
-                CONSULT WITH IRINE ON WHATSAPP
-              </a>
-            </div>
+          <div className="invitation-actions">
+            <Link to="/bespoke" className="btn-atelier">
+              EXPLORE BESPOKE COMMISSIONS
+            </Link>
+            <a 
+              href="https://wa.me/919947337800?text=Hello%20Irine%2C%20I%20would%20like%20to%20consult%20with%20you%20on%20a%20custom%20bespoke%20creation%20at%20Roseann%20Atelier." 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="btn-whatsapp-concierge"
+            >
+              <i className="ph ph-whatsapp-logo" style={{ fontSize: '1.2rem' }}></i>
+              CONSULT WITH IRINE ON WHATSAPP
+            </a>
           </div>
         </div>
       </section>
@@ -263,205 +156,231 @@ const Heritage = () => {
 
       <style>{`
         .heritage-page {
-          position: relative;
-          min-height: 100vh;
-          padding-top: 3rem;
+          background-color: #faf9f6;
           color: #1a1a1a;
-          background-color: #fff;
+          position: relative;
           overflow-x: hidden;
         }
 
         .bespoke-grid-bg {
-          position: absolute;
+          position: fixed;
           top: 0;
           left: 0;
-          width: 100%;
-          height: 100%;
+          width: 100vw;
+          height: 100vh;
           background-image: 
-            linear-gradient(rgba(0,0,0,0.025) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0,0,0,0.025) 1px, transparent 1px);
-          background-size: 40px 40px;
+            linear-gradient(rgba(140, 98, 57, 0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(140, 98, 57, 0.03) 1px, transparent 1px);
+          background-size: 60px 60px;
           pointer-events: none;
           z-index: 0;
         }
 
-        section {
-          padding: 6rem 3rem;
-          position: relative;
-          z-index: 1;
-        }
-
-        .overline {
-          font-size: 0.68rem;
-          letter-spacing: 0.22em;
-          color: #8c6239;
-          font-weight: 800;
-          text-transform: uppercase;
-          margin-bottom: 1.2rem;
-        }
-
-        .section-title {
-          font-size: 3.2rem;
-          font-family: var(--font-serif);
-          font-weight: 400;
-          margin-bottom: 2rem;
-          line-height: 1.15;
-          letter-spacing: -0.02em;
-          color: #1a1a1a;
-        }
-
         /* Hero */
         .heritage-hero {
-          max-width: 1100px;
+          position: relative;
+          z-index: 1;
+          padding: 4.5rem 2rem 2.5rem 2rem;
+          max-width: 1200px;
           margin: 0 auto;
-          padding-top: 4rem;
-          padding-bottom: 5rem;
+          text-align: center;
         }
 
         .archive-badge {
+          display: inline-block;
           font-size: 0.7rem;
+          font-weight: 800;
           letter-spacing: 0.22em;
           color: #8c6239;
-          font-weight: 800;
           margin-bottom: 1.5rem;
-          display: inline-block;
-          border-bottom: 1px solid rgba(140, 98, 57, 0.35);
-          padding-bottom: 0.35rem;
+          border-bottom: 1px solid rgba(140, 98, 57, 0.3);
+          padding-bottom: 0.4rem;
         }
 
         .hero-title {
-          font-size: 5rem;
           font-family: var(--font-serif);
-          font-weight: 400;
-          line-height: 0.98;
-          letter-spacing: -0.03em;
-          margin-bottom: 2rem;
-          color: #111;
-        }
-
-        .hero-desc {
-          font-size: 1.25rem;
-          line-height: 1.75;
-          color: #555;
-          max-width: 740px;
-          margin-bottom: 3.5rem;
-        }
-
-        .engineering-pillars {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 1.5rem;
-          border-top: 1px solid #eaeaea;
-          padding-top: 2.5rem;
-        }
-
-        .pillar-card {
-          display: flex;
-          align-items: flex-start;
-          gap: 1.25rem;
-          background: #fafafa;
-          border: 1px solid #ededed;
-          padding: 1.5rem 1.75rem;
-          border-radius: 3px;
-        }
-
-        .pillar-num {
-          font-family: var(--font-serif);
-          font-size: 1.6rem;
-          color: #8c6239;
-          line-height: 1;
-        }
-
-        .pillar-meta {
-          display: flex;
-          flex-direction: column;
-          gap: 0.35rem;
-        }
-
-        .pillar-label {
-          font-size: 0.62rem;
-          letter-spacing: 0.15em;
-          font-weight: 800;
-          color: #888;
-        }
-
-        .pillar-val {
-          font-size: 0.82rem;
-          font-weight: 700;
-          letter-spacing: 0.08em;
+          font-size: 4rem;
+          font-weight: 300;
+          letter-spacing: -0.02em;
+          line-height: 1.1;
+          margin-bottom: 1.5rem;
           color: #1a1a1a;
         }
 
-        /* Section 2: Missive */
-        .missive-section {
-          background: #faf8f5;
-          border-top: 1px solid rgba(140, 98, 57, 0.15);
-          border-bottom: 1px solid rgba(140, 98, 57, 0.15);
-          padding: 7rem 2rem;
-        }
-
-        .missive-container {
-          max-width: 860px;
+        .hero-desc {
+          font-size: 1.15rem;
+          line-height: 1.8;
+          color: #555;
+          max-width: 820px;
           margin: 0 auto;
         }
 
-        .missive-card {
-          background: #ffffff;
-          border: 1px solid rgba(140, 98, 57, 0.25);
-          padding: 4.5rem 4.5rem 3.5rem 4.5rem;
-          border-radius: 4px;
-          box-shadow: 0 25px 70px rgba(140, 98, 57, 0.08);
+        .hero-desc strong {
+          color: #1a1a1a;
+          font-weight: 600;
+        }
+
+        /* Editorial Spread (Expansive Full-Width Layout) */
+        .editorial-section {
           position: relative;
+          z-index: 1;
+          width: 100%;
+          padding: 2rem 3rem 6rem 3rem;
+          box-sizing: border-box;
         }
 
-        .missive-seal-wrapper {
+        .editorial-spread {
+          max-width: 1560px;
+          margin: 0 auto;
+          display: grid;
+          grid-template-columns: 1fr 1.25fr;
+          gap: 3.5rem;
+          align-items: stretch;
+        }
+
+        /* Left Column: Portrait */
+        .portrait-container {
+          display: flex;
+          flex-direction: column;
+          height: 100%;
+        }
+
+        .portrait-frame {
+          position: relative;
+          border-radius: 4px;
+          overflow: hidden;
+          box-shadow: 0 25px 60px rgba(0, 0, 0, 0.08);
+          border: 1px solid rgba(140, 98, 57, 0.22);
+          flex: 1;
+          min-height: 640px;
+          background: #111;
+        }
+
+        .portrait-img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+          filter: brightness(0.95) contrast(1.02);
+          transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .portrait-frame:hover .portrait-img {
+          transform: scale(1.02);
+        }
+
+        .portrait-gradient {
           position: absolute;
-          top: -28px;
-          right: 48px;
+          inset: 0;
+          background: linear-gradient(
+            to top, 
+            rgba(10, 10, 10, 0.92) 0%, 
+            rgba(10, 10, 10, 0.3) 35%, 
+            transparent 65%
+          );
+          pointer-events: none;
         }
 
-        .missive-seal {
-          width: 60px;
-          height: 60px;
+        .portrait-badge {
+          position: absolute;
+          bottom: 2.2rem;
+          left: 2.2rem;
+          right: 2.2rem;
+          background: rgba(18, 18, 18, 0.88);
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+          border: 1px solid rgba(255, 255, 255, 0.15);
+          padding: 1.4rem 1.8rem;
+          border-radius: 3px;
+          display: flex;
+          flex-direction: column;
+          gap: 0.35rem;
+          box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+        }
+
+        .badge-role {
+          font-size: 0.68rem;
+          font-weight: 800;
+          color: #c5a059;
+          letter-spacing: 0.22em;
+          text-transform: uppercase;
+        }
+
+        .badge-title {
+          font-family: var(--font-serif);
+          font-size: 1.6rem;
+          color: #ffffff;
+          letter-spacing: 0.02em;
+          line-height: 1.2;
+        }
+
+        .badge-sub {
+          font-size: 0.78rem;
+          color: #aaa;
+          letter-spacing: 0.08em;
+        }
+
+        .portrait-caption {
+          margin-top: 1rem;
+          font-size: 0.75rem;
+          letter-spacing: 0.15em;
+          text-transform: uppercase;
+          color: #777;
+          text-align: center;
+        }
+
+        /* Right Column: Missive Card */
+        .missive-card {
+          background: #fdfcf9;
+          border: 1px solid rgba(140, 98, 57, 0.22);
+          border-radius: 4px;
+          padding: 4.5rem 4rem 3.5rem 4rem;
+          box-shadow: 0 20px 55px rgba(0, 0, 0, 0.04);
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+
+        /* Atelier Seal Badge with O.png */
+        .missive-seal-badge {
+          position: absolute;
+          top: -26px;
+          right: 36px;
+          width: 64px;
+          height: 64px;
           border-radius: 50%;
-          background: linear-gradient(135deg, #a67746 0%, #8c6239 100%);
+          background: #ffffff;
+          border: 1.5px solid #8c6239;
+          box-shadow: 0 10px 30px rgba(140, 98, 57, 0.25);
           display: flex;
           align-items: center;
-          justifyContent: center;
-          color: #fff;
-          box-shadow: 0 8px 20px rgba(140, 98, 57, 0.35);
-          border: 2px solid #fff;
-          position: relative;
+          justify-content: center;
+          padding: 9px;
+          box-sizing: border-box;
+          z-index: 2;
         }
 
-        .seal-monogram {
-          font-family: var(--font-serif);
-          font-size: 1.8rem;
-          font-style: italic;
-          line-height: 1;
-        }
-
-        .seal-text {
-          position: absolute;
-          font-size: 0.35rem;
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
-          opacity: 0;
+        .seal-emblem-img {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          filter: drop-shadow(0 2px 4px rgba(140, 98, 57, 0.35));
         }
 
         .missive-header {
           border-bottom: 1px solid rgba(140, 98, 57, 0.2);
-          padding-bottom: 2rem;
-          margin-bottom: 2.5rem;
+          padding-bottom: 1.8rem;
+          margin-bottom: 2rem;
         }
 
         .missive-tag {
-          font-size: 0.62rem;
-          letter-spacing: 0.2em;
-          font-weight: 800;
-          color: #8c6239;
           display: block;
-          margin-bottom: 0.8rem;
+          font-size: 0.68rem;
+          font-weight: 800;
+          letter-spacing: 0.22em;
+          color: #8c6239;
+          margin-bottom: 0.6rem;
         }
 
         .missive-title {
@@ -469,210 +388,101 @@ const Heritage = () => {
           font-size: 2.8rem;
           font-weight: 400;
           color: #1a1a1a;
-          margin: 0 0 0.4rem 0;
-          letter-spacing: -0.01em;
+          margin: 0 0 0.5rem 0;
+          line-height: 1.15;
         }
 
         .missive-role {
-          font-size: 0.82rem;
-          color: #8c6239;
-          font-weight: 600;
-          letter-spacing: 0.05em;
+          font-size: 0.85rem;
+          letter-spacing: 0.12em;
+          color: #777;
+          text-transform: uppercase;
         }
 
         .missive-body {
-          font-size: 1.08rem;
-          line-height: 1.95;
-          color: #333;
+          font-family: var(--font-sans);
+          font-size: 1.02rem;
+          line-height: 1.82;
+          color: #3a3a3a;
         }
 
         .missive-body p {
-          margin-bottom: 1.8rem;
+          margin-bottom: 1.4rem;
         }
 
         .missive-lead {
-          font-size: 1.22rem;
-          line-height: 1.85;
-          color: #1a1a1a;
-          font-weight: 400;
           font-family: var(--font-serif);
+          font-size: 1.25rem;
+          line-height: 1.7;
+          color: #1a1a1a;
           font-style: italic;
+          margin-bottom: 1.5rem !important;
         }
 
         .missive-pullquote {
-          font-family: var(--font-serif);
-          font-size: 1.45rem;
-          line-height: 1.6;
-          color: #8c6239;
-          padding: 2.2rem 2.5rem;
-          background: #faf8f5;
+          margin: 2.2rem 0;
+          padding: 1.8rem 2.2rem;
+          background: #f7f4ee;
           border-left: 3px solid #8c6239;
-          margin: 2.8rem 0;
+          font-family: var(--font-serif);
+          font-size: 1.28rem;
+          line-height: 1.65;
+          color: #1a1a1a;
           font-style: italic;
+          border-radius: 0 3px 3px 0;
         }
 
         .missive-signoff {
-          margin-top: 3.5rem;
-          border-top: 1px solid rgba(0,0,0,0.06);
-          padding-top: 2.5rem;
+          margin-top: 2.5rem;
+          padding-top: 1.8rem;
+          border-top: 1px solid rgba(140, 98, 57, 0.15);
         }
 
         .signoff-note {
           font-family: var(--font-serif);
           font-style: italic;
-          font-size: 1.15rem;
+          font-size: 1.05rem;
           color: #666;
-          margin-bottom: 0.8rem;
         }
 
         .founder-signature-text {
           font-family: var(--font-serif);
-          font-size: 3rem;
           font-style: italic;
+          font-size: 3.2rem;
           color: #8c6239;
-          line-height: 1;
-          margin-bottom: 0.8rem;
+          margin: 0.8rem 0 0.4rem 0;
           letter-spacing: 0.02em;
-        }
-
-        .founder-signature-meta {
-          display: flex;
-          flex-direction: column;
-          gap: 0.2rem;
-          font-size: 0.78rem;
-          color: #555;
+          line-height: 1;
         }
 
         .founder-signature-meta strong {
+          display: block;
+          font-size: 0.92rem;
           color: #1a1a1a;
-          font-size: 0.88rem;
           letter-spacing: 0.05em;
         }
 
-        /* Section 3: Canons */
-        .canons-section {
-          background: #ffffff;
+        .founder-signature-meta span {
+          font-size: 0.78rem;
+          color: #777;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
         }
 
-        .canons-container {
-          max-width: 1100px;
-          margin: 0 auto;
-        }
-
-        .canons-subtitle {
-          font-size: 1.1rem;
-          color: #666;
-          max-width: 650px;
-          margin-bottom: 3.5rem;
-          line-height: 1.6;
-        }
-
-        .canons-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 2rem;
-        }
-
-        .canon-card {
-          background: #faf9f6;
-          border: 1px solid rgba(140, 98, 57, 0.18);
-          padding: 2.5rem;
-          border-radius: 3px;
-          transition: transform 0.2s, box-shadow 0.2s;
-        }
-
-        .canon-card:hover {
-          transform: translateY(-3px);
-          box-shadow: 0 15px 35px rgba(0,0,0,0.05);
-        }
-
-        .canon-label {
-          font-size: 0.65rem;
-          font-weight: 800;
-          letter-spacing: 0.2em;
-          color: #8c6239;
-          margin-bottom: 1rem;
-        }
-
-        .canon-card h3 {
-          font-family: var(--font-serif);
-          font-size: 1.5rem;
-          font-weight: 400;
-          margin-bottom: 1rem;
-          color: #1a1a1a;
-        }
-
-        .canon-card p {
-          font-size: 0.95rem;
-          line-height: 1.7;
-          color: #555;
-          margin: 0;
-        }
-
-        /* Section 4: Craftsmanship */
-        .craftsmanship-section {
-          background: #fafafa;
-          border-top: 1px solid #eaeaea;
-          border-bottom: 1px solid #eaeaea;
-        }
-
-        .craft-container {
-          max-width: 1100px;
-          margin: 0 auto;
-        }
-
-        .process-timeline {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 1.5rem;
-        }
-
-        .process-step {
-          background: #ffffff;
-          border: 1px solid #ededed;
-          padding: 2rem 1.6rem;
-          border-radius: 3px;
-          position: relative;
-        }
-
-        .step-num-badge {
-          width: 32px;
-          height: 32px;
-          border-radius: 50%;
-          background: #8c6239;
-          color: #fff;
-          display: flex;
-          align-items: center;
-          justifyContent: center;
-          font-size: 0.72rem;
-          font-weight: 700;
-          margin-bottom: 1.2rem;
-        }
-
-        .process-step h4 {
-          font-family: var(--font-serif);
-          font-size: 1.15rem;
-          font-weight: 400;
-          margin-bottom: 0.8rem;
-          color: #1a1a1a;
-        }
-
-        .process-step p {
-          font-size: 0.85rem;
-          line-height: 1.6;
-          color: #666;
-          margin: 0;
-        }
-
-        /* Section 5: Invitation */
+        /* Section 3: Invitation */
         .invitation-section {
-          background: #1a1a1a;
+          background: #141414;
           color: #fff;
-          padding: 7rem 2rem;
+          padding: 6rem 2rem;
+          border-top: 1px solid rgba(255, 255, 255, 0.08);
+          width: 100%;
+          box-sizing: border-box;
+          position: relative;
+          z-index: 1;
         }
 
         .invitation-container {
-          max-width: 860px;
+          max-width: 960px;
           margin: 0 auto;
           text-align: center;
         }
@@ -690,13 +500,13 @@ const Heritage = () => {
           font-size: 1.05rem;
           line-height: 1.8;
           color: #bbb;
-          max-width: 680px;
+          max-width: 720px;
           margin: 0 auto 3rem auto;
         }
 
         .invitation-actions {
           display: flex;
-          gap: 1.2rem;
+          gap: 1.4rem;
           justify-content: center;
           flex-wrap: wrap;
         }
@@ -704,7 +514,7 @@ const Heritage = () => {
         .btn-atelier {
           background: #8c6239;
           color: #fff;
-          padding: 1.1rem 2.2rem;
+          padding: 1.15rem 2.4rem;
           font-size: 0.75rem;
           letter-spacing: 0.18em;
           font-weight: 700;
@@ -719,13 +529,14 @@ const Heritage = () => {
         .btn-atelier:hover {
           background: #a67746;
           transform: translateY(-2px);
+          box-shadow: 0 10px 25px rgba(140, 98, 57, 0.3);
         }
 
         .btn-whatsapp-concierge {
           background: transparent;
           color: #fff;
-          border: 1px solid rgba(255,255,255,0.3);
-          padding: 1.1rem 2.2rem;
+          border: 1px solid rgba(255, 255, 255, 0.3);
+          padding: 1.15rem 2.4rem;
           font-size: 0.75rem;
           letter-spacing: 0.15em;
           font-weight: 700;
@@ -739,101 +550,98 @@ const Heritage = () => {
         }
 
         .btn-whatsapp-concierge:hover {
-          background: rgba(255,255,255,0.1);
+          background: rgba(255, 255, 255, 0.1);
           border-color: #fff;
           transform: translateY(-2px);
         }
 
-        @media (max-width: 1024px) {
-          section {
-            padding: 5rem 2rem;
+        /* Responsive Breakpoints */
+        @media (max-width: 1200px) {
+          .editorial-section {
+            padding: 2rem 2rem 5rem 2rem;
           }
-          .hero-title {
-            font-size: 3.8rem;
+          .editorial-spread {
+            gap: 2.5rem;
           }
           .missive-card {
-            padding: 3.5rem 2.5rem;
+            padding: 3.5rem 2.8rem;
           }
-          .engineering-pillars, .process-timeline {
-            grid-template-columns: repeat(2, 1fr);
-            gap: 1.5rem;
-          }
-          .canons-grid {
+        }
+
+        @media (max-width: 1024px) {
+          .editorial-spread {
             grid-template-columns: 1fr;
-            gap: 1.5rem;
+            gap: 3rem;
+          }
+          .portrait-frame {
+            min-height: 520px;
+            max-height: 560px;
+          }
+          .hero-title {
+            font-size: 3.4rem;
+          }
+          .invitation-title {
+            font-size: 2.4rem;
           }
         }
 
         @media (max-width: 640px) {
-          section {
-            padding: 3.5rem 1.2rem;
-          }
           .heritage-hero {
-            padding-top: 2rem;
-            padding-bottom: 3.5rem;
+            padding: 3rem 1.2rem 2rem 1.2rem;
           }
           .hero-title {
-            font-size: 2.8rem;
-            line-height: 1.05;
+            font-size: 2.6rem;
           }
           .hero-desc {
-            font-size: 1.05rem;
+            font-size: 1rem;
             line-height: 1.7;
-            margin-bottom: 2.5rem;
           }
-          .engineering-pillars {
-            grid-template-columns: 1fr;
-            gap: 1rem;
-            padding-top: 1.8rem;
+          .editorial-section {
+            padding: 1rem 1rem 4rem 1rem;
           }
-          .pillar-card {
-            padding: 1.2rem 1.4rem;
+          .editorial-spread {
+            gap: 2rem;
           }
-          .missive-section {
-            padding: 3.5rem 0.8rem;
+          .portrait-frame {
+            min-height: 420px;
+            max-height: 460px;
+          }
+          .portrait-badge {
+            bottom: 1.2rem;
+            left: 1.2rem;
+            right: 1.2rem;
+            padding: 1rem 1.2rem;
+          }
+          .badge-title {
+            font-size: 1.35rem;
           }
           .missive-card {
-            padding: 2.8rem 1.2rem 2.2rem 1.2rem;
+            padding: 3rem 1.4rem 2.2rem 1.4rem;
           }
-          .missive-seal-wrapper {
-            top: -24px;
+          .missive-seal-badge {
+            top: -22px;
             right: 20px;
-          }
-          .missive-seal {
-            width: 48px;
-            height: 48px;
-          }
-          .seal-monogram {
-            font-size: 1.4rem;
+            width: 52px;
+            height: 52px;
+            padding: 7px;
           }
           .missive-title {
-            font-size: 2rem;
+            font-size: 2.1rem;
           }
           .missive-lead {
-            font-size: 1.1rem;
+            font-size: 1.12rem;
           }
           .missive-body {
             font-size: 0.98rem;
-            line-height: 1.8;
+            line-height: 1.75;
           }
           .missive-pullquote {
             font-size: 1.15rem;
-            padding: 1.4rem 1.2rem;
-            margin: 2rem 0;
+            padding: 1.3rem 1.2rem;
+            margin: 1.8rem 0;
           }
           .founder-signature-text {
-            font-size: 2.4rem;
-          }
-          .canons-grid {
-            grid-template-columns: 1fr;
-            gap: 1.2rem;
-          }
-          .canon-card {
-            padding: 1.8rem 1.4rem;
-          }
-          .process-timeline {
-            grid-template-columns: 1fr;
-            gap: 1rem;
+            font-size: 2.6rem;
           }
           .invitation-section {
             padding: 4.5rem 1.2rem;
@@ -845,8 +653,8 @@ const Heritage = () => {
             flex-direction: column;
           }
           .btn-atelier, .btn-whatsapp-concierge {
-            text-align: center;
             width: 100%;
+            text-align: center;
           }
         }
       `}</style>
