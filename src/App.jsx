@@ -26,7 +26,6 @@ const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./pages/TermsOfService'));
 const Search = lazy(() => import('./pages/Search'));
 const ShippingPolicy = lazy(() => import('./pages/ShippingPolicy'));
-const Contact = lazy(() => import('./pages/Contact'));
 const OrderSuccess = lazy(() => import('./pages/OrderSuccess'));
 const SizeGuide = lazy(() => import('./pages/SizeGuide'));
 const NotFound = lazy(() => import('./pages/NotFound'));
@@ -383,7 +382,7 @@ function AppContent() {
             <Route path="/privacy-policy" element={<Suspense fallback={<PageSkeleton />}><PrivacyPolicy /></Suspense>} />
             <Route path="/terms-of-service" element={<Suspense fallback={<PageSkeleton />}><TermsOfService /></Suspense>} />
             <Route path="/shipping-policy" element={<Suspense fallback={<PageSkeleton />}><ShippingPolicy /></Suspense>} />
-            <Route path="/contact" element={<Suspense fallback={<PageSkeleton />}><Contact /></Suspense>} />
+            <Route path="/contact" element={<Navigate to="/" replace />} />
             <Route path="/order-success" element={<Suspense fallback={<PageSkeleton />}><OrderSuccess /></Suspense>} />
             <Route path="/size-guide" element={<Suspense fallback={<PageSkeleton />}><SizeGuide /></Suspense>} />
             <Route path="*" element={<Suspense fallback={<PageSkeleton />}><NotFound /></Suspense>} />

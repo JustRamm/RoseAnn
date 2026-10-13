@@ -5,7 +5,6 @@ Allow: /bespoke
 Allow: /heritage
 Allow: /size-guide
 Allow: /product/
-Allow: /contact
 Allow: /shipping-policy
 Allow: /privacy-policy
 Allow: /terms-of-service

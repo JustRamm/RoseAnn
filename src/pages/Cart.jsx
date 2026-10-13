@@ -679,7 +679,7 @@ const Cart = ({ profile }) => {
         <nav className="footer-links">
           <Link to="/heritage">HERITAGE</Link>
           <Link to="/privacy-policy">PRIVACY</Link>
-          <Link to="/contact">CONTACT</Link>
+          <Link to="/terms-of-service">TERMS</Link>
         </nav>
         <div className="footer-copy">
           © {new Date().getFullYear()} ROSEANN. ARCHITECTURAL PRECISION IN FINE JEWELRY.
