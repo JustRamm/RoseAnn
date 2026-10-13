@@ -1,20 +1,27 @@
 # Roseann Atelier
 
-> Roseann is a luxury fine jewelry atelier inspired by gothic architecture and structural design. Handcrafted gold, platinum, and laboratory/natural diamond jewelry with structural precision.
+> Roseann is an independent women-led luxury fine jewelry atelier founded by Irine Rose, inspired by gothic architecture and structural design. Handcrafted gold, platinum, and laboratory/natural diamond jewelry with structural precision.
+
+## Founder & Creative Director: Irine Rose
+- **Founder**: Irine Rose
+- **Role**: Founder & Creative Director
+- **Genesis Story**: Since childhood, Irine was fascinated by fine jewelry while accompanying her parents through traditional jewelry showrooms. As she grew older, she observed that commercial jewelry had surrendered to repetitive, mass-produced sameness. Believing that jewelry is wearable sculpture and personal armor—not merely stones set in metal—and seeing that bespoke customization was gatekept at exorbitant prices, Irine established Roseann.
+- **Enterprise Foundation**: Roseann is an independent, women-led luxury atelier supported by the foundational belief and encouragement of Irine's family.
+- **Design Philosophy**: Merging gothic cathedral geometry, flying buttresses, and parametric cantilever tension with master goldsmithing.
 
 ## Brand Overview
 - **Brand Name**: Roseann Atelier
-- **Founding Heritage**: Fine jewelry merging historical European gothic cathedral architecture with modern architectural precision.
+- **Founding Heritage**: Fine jewelry merging European gothic cathedral architecture with modern architectural precision.
 - **Craftsmanship**: Hand-forged precious metals (18K Yellow Gold, 18K Rose Gold, 18K White Gold, 950 Platinum) and precision-set certified diamonds.
 - **Flagship Collections**: Architectural Solitaire Rings, Gothic Cathedral Bands, Flying Buttress Pendants, Bespoke Commissions.
 - **Official Website**: https://roseann-atelier.com
 
 ## Core Offerings & Navigation
 - [Home Page](https://roseann-atelier.com/): Brand intro, featured architectural creations, craftsmanship standards.
+- [Heritage & Irine Rose's Story](https://roseann-atelier.com/heritage): The personal founding letter from Irine Rose, design philosophy, and four atelier canons.
 - [Architectural Collections](https://roseann-atelier.com/collections): Browse fine rings, pendants, and structural ornaments.
 - [Bespoke Atelier Commissions](https://roseann-atelier.com/bespoke): Custom one-of-a-kind fine jewelry design service with 3D modeling and goldsmith consultation.
 - [Interactive Ring Sizer & Size Guide](https://roseann-atelier.com/size-guide): Calibrated screen ring measurement tool matching Indian (BIS Sizes 1–30), US, and UK standards with credit card calibration.
-- [Heritage & Design Philosophy](https://roseann-atelier.com/heritage): The architectural inspiration behind Roseann's geometry and metallurgy.
 - [Contact Atelier](https://roseann-atelier.com/contact): Direct concierge and master goldsmith consultations.
 
 ## Ring Sizing Standards

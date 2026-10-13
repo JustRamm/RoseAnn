@@ -49,15 +49,44 @@
     <meta property="twitter:description" content="Gothic architecture meets premium craftsmanship. Explore structural gold and platinum jewelry designs and bespoke atelier commissions." />
     <meta property="twitter:image" content="/brand/roseann_pwa_icon.png" />
 
+    <!-- Structured Data: Founder (Person) Schema -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "@id": "https://roseann-atelier.com/#founder",
+        "name": "Irine Rose",
+        "jobTitle": "Founder & Creative Director",
+        "worksFor": {
+          "@type": "JewelryStore",
+          "name": "Roseann Atelier",
+          "url": "https://roseann-atelier.com/"
+        },
+        "description": "Founder & Creative Director of Roseann Atelier. Irine Rose creates bespoke architectural and gothic fine jewelry, fusing sculpture, personal identity, and structural goldsmithing.",
+        "knowsAbout": [
+          "Architectural Fine Jewelry",
+          "Bespoke High Jewelry",
+          "Haute Joaillerie",
+          "Structural Goldsmithing"
+        ]
+      }
+    </script>
+
     <!-- Structured Data: Organization Schema (JSON-LD) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "Organization",
+        "@id": "https://roseann-atelier.com/#organization",
         "name": "Roseann Atelier",
         "url": "https://roseann-atelier.com/",
         "logo": "https://roseann-atelier.com/brand/roseann_pwa_icon.png",
-        "description": "Roseann is a luxury fine jewelry atelier inspired by gothic architecture and structural design.",
+        "description": "Roseann is an independent women-led luxury fine jewelry atelier inspired by gothic architecture and structural design.",
+        "founder": {
+          "@type": "Person",
+          "name": "Irine Rose",
+          "jobTitle": "Founder & Creative Director"
+        },
         "sameAs": [
           "https://instagram.com/roseann.atelier"
         ]
@@ -88,12 +117,18 @@
       {
         "@context": "https://schema.org",
         "@type": "JewelryStore",
+        "@id": "https://roseann-atelier.com/#store",
         "name": "Roseann Atelier",
         "url": "https://roseann-atelier.com/",
         "logo": "https://roseann-atelier.com/brand/roseann_pwa_icon.png",
         "image": "https://roseann-atelier.com/brand/roseann_pwa_icon.png",
-        "description": "Luxury fine jewelry atelier offering architectural gothic jewelry, bespoke commissions, and premium diamond rings.",
+        "description": "Luxury fine jewelry atelier offering architectural gothic jewelry, bespoke commissions, and premium diamond rings, founded by Irine Rose.",
         "priceRange": "£££",
+        "founder": {
+          "@type": "Person",
+          "name": "Irine Rose",
+          "jobTitle": "Founder & Creative Director"
+        },
         "hasOfferCatalog": {
           "@type": "OfferCatalog",
           "name": "Roseann Jewelry Collections",
@@ -106,7 +141,7 @@
       }
     </script>
 
-    <title>Roseann | Fine Architectural & Gothic Jewelry Atelier</title>
+    <title>Roseann | Fine Architectural & Gothic Jewelry Atelier by Irine Rose</title>
   </head>
   <body>
     <div id="root"></div>
