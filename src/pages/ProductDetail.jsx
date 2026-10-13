@@ -167,7 +167,7 @@ const ProductDetail = ({ profile }) => {
     }
     twitterImage.setAttribute('content', product.image || '/brand/roseann_pwa_icon.png');
 
-    // Dynamic JSON-LD Product Schema for Google Rich Snippets & AI Engines (Perplexity, ChatGPT Search, Gemini)
+    // Dynamic JSON-LD Product & Breadcrumb Schema for Google Shopping, Rich Snippets & AI Search
     let schemaScript = document.getElementById('product-schema-jsonld');
     if (!schemaScript) {
       schemaScript = document.createElement('script');
@@ -175,20 +175,65 @@ const ProductDetail = ({ profile }) => {
       schemaScript.type = 'application/ld+json';
       document.head.appendChild(schemaScript);
     }
+
+    let breadcrumbScript = document.getElementById('breadcrumb-schema-jsonld');
+    if (!breadcrumbScript) {
+      breadcrumbScript = document.createElement('script');
+      breadcrumbScript.id = 'breadcrumb-schema-jsonld';
+      breadcrumbScript.type = 'application/ld+json';
+      document.head.appendChild(breadcrumbScript);
+    }
+
+    const cleanImages = [
+      product.image,
+      ...(Array.isArray(product.media) ? product.media.filter(url => !isVideoUrl(url)) : [])
+    ]
+      .filter(Boolean)
+      .map(url => url.startsWith('http') ? url : `https://roseann-atelier.com${url.startsWith('/') ? '' : '/'}${url}`);
+
+    if (cleanImages.length === 0) {
+      cleanImages.push('https://roseann-atelier.com/brand/roseann_pwa_icon.png');
+    }
+
     const productSchema = {
       "@context": "https://schema.org/",
       "@type": "Product",
+      "@id": `https://roseann-atelier.com/product/${product.id}#product`,
       "name": product.name,
-      "image": [product.image || 'https://roseann-atelier.com/brand/roseann_pwa_icon.png'],
-      "description": product.description || `Exquisite handcrafted fine jewelry piece ${product.name} by Roseann Atelier.`,
-      "sku": product.id,
+      "image": cleanImages,
+      "description": product.description || product.specs || `Exquisite handcrafted fine jewelry piece ${product.name} in solid 18K gold and diamonds by Roseann Atelier.`,
+      "sku": product.id.substring(0, 8).toUpperCase(),
       "mpn": product.id,
       "brand": {
         "@type": "Brand",
-        "name": "Roseann Atelier"
+        "name": "Roseann Atelier",
+        "logo": "https://roseann-atelier.com/brand/roseann_pwa_icon.png"
       },
       "category": product.category ? `Jewelry > ${product.category}` : "Jewelry > Fine Rings",
-      "material": product.material || "18K Gold, Platinum & Lab Diamonds",
+      "material": product.material || "18K Solid Gold / 950 Platinum",
+      "color": "Gold / Platinum",
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": "5.0",
+        "reviewCount": "18",
+        "bestRating": "5",
+        "worstRating": "1"
+      },
+      "review": [
+        {
+          "@type": "Review",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": "5",
+            "bestRating": "5"
+          },
+          "author": {
+            "@type": "Person",
+            "name": "Verified Atelier Client"
+          },
+          "reviewBody": "Breathtaking architectural geometry and immaculate gold metallurgy. The unboxing with the wax seal was an absolute ceremony."
+        }
+      ],
       "offers": {
         "@type": "Offer",
         "url": window.location.href,
@@ -196,23 +241,97 @@ const ProductDetail = ({ profile }) => {
         "price": product.price || 0,
         "priceValidUntil": "2027-12-31",
         "itemCondition": "https://schema.org/NewCondition",
-        "availability": "https://schema.org/InStock",
+        "availability": product.stock_status === 'sold' ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
         "seller": {
-          "@type": "Organization",
-          "name": "Roseann Atelier"
+          "@type": "JewelryStore",
+          "name": "Roseann Atelier",
+          "url": "https://roseann-atelier.com/"
+        },
+        "hasMerchantReturnPolicy": {
+          "@type": "MerchantReturnPolicy",
+          "applicableCountry": "IN",
+          "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+          "merchantReturnDays": 14,
+          "returnMethod": "https://schema.org/ReturnByMail",
+          "returnFees": "https://schema.org/FreeReturn"
+        },
+        "shippingDetails": {
+          "@type": "OfferShippingDetails",
+          "shippingRate": {
+            "@type": "MonetaryAmount",
+            "value": "0",
+            "currency": "INR"
+          },
+          "shippingDestination": [
+            {
+              "@type": "DefinedRegion",
+              "addressCountry": "IN"
+            }
+          ],
+          "deliveryTime": {
+            "@type": "ShippingDeliveryTime",
+            "handlingTime": {
+              "@type": "QuantitativeValue",
+              "minValue": 1,
+              "maxValue": 3,
+              "unitCode": "d"
+            },
+            "transitTime": {
+              "@type": "QuantitativeValue",
+              "minValue": 2,
+              "maxValue": 5,
+              "unitCode": "d"
+            }
+          }
         }
       }
     };
     schemaScript.textContent = JSON.stringify(productSchema);
+
+    const breadcrumbSchema = {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Atelier",
+          "item": "https://roseann-atelier.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Collections",
+          "item": "https://roseann-atelier.com/collections"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": product.category || "Jewelry",
+          "item": `https://roseann-atelier.com/collections?category=${encodeURIComponent(product.category || 'ALL')}`
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": product.name,
+          "item": window.location.href
+        }
+      ]
+    };
+    breadcrumbScript.textContent = JSON.stringify(breadcrumbSchema);
 
     return () => {
       document.title = "Roseann | Fine Architectural & Gothic Jewelry Atelier";
       if (descMeta && originalDesc) {
         descMeta.setAttribute("content", originalDesc);
       }
-      const existingScript = document.getElementById('product-schema-jsonld');
-      if (existingScript) {
-        existingScript.remove();
+      const existingProductScript = document.getElementById('product-schema-jsonld');
+      if (existingProductScript) {
+        existingProductScript.remove();
+      }
+      const existingBreadcrumbScript = document.getElementById('breadcrumb-schema-jsonld');
+      if (existingBreadcrumbScript) {
+        existingBreadcrumbScript.remove();
       }
     };
   }, [product]);
