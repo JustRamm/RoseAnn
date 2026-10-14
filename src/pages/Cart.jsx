@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { useNavigate, Link } from 'react-router-dom';
 import { playSuccessSound, playNotificationSound, playCancelSound } from '../utils/audio';
-import { CartItemSkeleton, Skeleton } from '../components/Skeleton';
+import { CartItemSkeleton, Skeleton } from '../components/skeletons';
 import { createCartOrderMessage, openWhatsApp } from '../utils/whatsapp';
 import { getLocalCart, updateLocalCartQuantity, removeFromLocalCart, clearLocalCart } from '../utils/cartStorage';
 

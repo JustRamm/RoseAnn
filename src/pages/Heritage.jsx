@@ -190,6 +190,16 @@ const Heritage = () => {
               <i className="ph ph-whatsapp-logo" style={{ fontSize: '1.2rem' }}></i>
               CONSULT WITH IRINE ON WHATSAPP
             </a>
+            <a 
+              href="https://www.instagram.com/roseann_diamonds" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="btn-instagram-atelier"
+              aria-label="Follow Irine Rose and Roseann Atelier on Instagram"
+            >
+              <i className="ph ph-instagram-logo" style={{ fontSize: '1.2rem' }}></i>
+              FOLLOW IRINE ON INSTAGRAM
+            </a>
           </div>
         </div>
       </section>
@@ -730,6 +740,30 @@ const Heritage = () => {
           transform: translateY(-2px);
         }
 
+        .btn-instagram-atelier {
+          background: transparent;
+          color: #c5a059;
+          border: 1px solid rgba(197, 160, 89, 0.45);
+          padding: 1.15rem 2.4rem;
+          font-size: 0.75rem;
+          letter-spacing: 0.15em;
+          font-weight: 700;
+          text-decoration: none;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.6rem;
+          justify-content: center;
+          transition: all 0.25s ease;
+          border-radius: 2px;
+        }
+
+        .btn-instagram-atelier:hover {
+          background: rgba(197, 160, 89, 0.12);
+          border-color: #c5a059;
+          color: #ffffff;
+          transform: translateY(-2px);
+        }
+
         /* Responsive Breakpoints */
         @media (max-width: 1024px) {
           .above-container {
@@ -788,7 +822,7 @@ const Heritage = () => {
           .invitation-actions {
             flex-direction: column;
           }
-          .btn-atelier, .btn-whatsapp-concierge {
+          .btn-atelier, .btn-whatsapp-concierge, .btn-instagram-atelier {
             width: 100%;
             text-align: center;
           }

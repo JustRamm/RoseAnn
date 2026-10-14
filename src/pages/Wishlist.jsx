@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
-import { ProductCardSkeleton } from '../components/Skeleton';
+import { ProductCardSkeleton } from '../components/skeletons';
 import { playNotificationSound, playCancelSound } from '../utils/audio';
 import { addToLocalCart } from '../utils/cartStorage';
 

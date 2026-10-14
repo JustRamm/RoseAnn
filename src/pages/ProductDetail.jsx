@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
-import { ProductDetailSkeleton } from '../components/Skeleton';
+import { ProductDetailSkeleton } from '../components/skeletons';
 import { playNotificationSound } from '../utils/audio';
 import { createProductOrderMessage, openWhatsApp } from '../utils/whatsapp';
 import { addToLocalCart } from '../utils/cartStorage';
@@ -82,6 +82,12 @@ const ProductDetail = ({ profile }) => {
           category: data.category
         }, ...deduped].slice(0, 8);
         localStorage.setItem(key, JSON.stringify(updated));
+
+        // Increment product popularity click / view tally
+        const clickKey = 'ra_product_clicks';
+        const prevClicks = JSON.parse(localStorage.getItem(clickKey) || '{}');
+        prevClicks[data.id] = (prevClicks[data.id] || 0) + 1;
+        localStorage.setItem(clickKey, JSON.stringify(prevClicks));
       } catch {
         // Empty catch
       }

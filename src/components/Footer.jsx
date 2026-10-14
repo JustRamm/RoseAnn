@@ -1,16 +1,9 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 const Footer = ({ hideTop, hideBottom }) => {
-  const location = useLocation();
-  const path = location.pathname;
-
-  // On Heritage, Collections, and Customisation (Bespoke):
-  // Hide the top section (Image 1: logo and links)
-  const shouldHideTop = hideTop !== undefined ? hideTop : ['/heritage', '/collections', '/bespoke'].includes(path);
-
-  // On Home page and Journal pages (archive & detail):
-  // Hide the bottom section (Image 2: copyright bar)
-  const shouldHideBottom = hideBottom !== undefined ? hideBottom : (path === '/' || path.startsWith('/journal'));
+  // Default to showing the full elegant footer unless explicitly hidden
+  const shouldHideTop = hideTop !== undefined ? hideTop : false;
+  const shouldHideBottom = hideBottom !== undefined ? hideBottom : false;
 
   // If both sections are hidden, render nothing
   if (shouldHideTop && shouldHideBottom) {
@@ -33,16 +26,6 @@ const Footer = ({ hideTop, hideBottom }) => {
             <Link to="/terms-of-service" aria-label="Read our Terms of Service">TERMS</Link>
             <span className="footer-divider" aria-hidden="true">·</span>
             <Link to="/privacy-policy" aria-label="Read our Privacy Policy">PRIVACY</Link>
-            <span className="footer-divider" aria-hidden="true">·</span>
-            <a 
-              href="https://www.instagram.com/roseann_diamonds" 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              aria-label="Roseann on Instagram"
-              className="footer-instagram-link"
-            >
-              INSTAGRAM
-            </a>
           </nav>
         </>
       )}

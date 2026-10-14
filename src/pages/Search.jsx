@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import Footer from '../components/Footer';
-import { ProductCardSkeleton } from '../components/Skeleton';
+import { ProductCardSkeleton } from '../components/skeletons';
 import { playNotificationSound } from '../utils/audio';
 import { addToLocalCart } from '../utils/cartStorage';
 

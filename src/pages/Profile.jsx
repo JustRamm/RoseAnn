@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { playCancelSound, playNotificationSound } from '../utils/audio';
-import { ProfileSkeleton } from '../components/Skeleton';
+import { ProfileSkeleton } from '../components/skeletons';
 import AdminJournalManager from '../components/admin/AdminJournalManager';
 
 // Resolve the destination route for a notification
