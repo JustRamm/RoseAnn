@@ -198,7 +198,7 @@ const Heritage = () => {
               aria-label="Follow Irine Rose and Roseann Atelier on Instagram"
             >
               <i className="ph ph-instagram-logo" style={{ fontSize: '1.2rem' }}></i>
-              FOLLOW IRINE ON INSTAGRAM
+              FOLLOW ROSEANN ON INSTAGRAM
             </a>
           </div>
         </div>
