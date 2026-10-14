@@ -1,19 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { supabase } from '../supabaseClient';
+import { supabase, getStorageMediaUrl } from '../supabaseClient';
 import { ArticleSkeleton } from '../components/skeletons';
 import Footer from '../components/Footer';
-
-export const getStorageMediaUrl = (url) => {
-  if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:') || url.startsWith('/')) {
-    return url;
-  }
-  const bucket = url.includes('/') ? url.split('/')[0] : 'journal-media';
-  const path = url.includes('/') ? url.substring(url.indexOf('/') + 1) : url;
-  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-  return data?.publicUrl || url;
-};
 
 const isVideoUrl = (url) => {
   if (!url) return false;
@@ -509,6 +498,10 @@ const ArticleDetail = ({ profile }) => {
               <img 
                 src={currentMedia.url} 
                 alt={currentMedia.caption || article.title}
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = '/brand/roseann_pwa_icon.png';
+                }}
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
             )}

@@ -1,19 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '../supabaseClient';
+import { supabase, getStorageMediaUrl } from '../supabaseClient';
 import { JournalSkeleton } from '../components/skeletons';
 import Footer from '../components/Footer';
-
-export const getStorageMediaUrl = (url) => {
-  if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:') || url.startsWith('/')) {
-    return url;
-  }
-  const bucket = url.includes('/') ? url.split('/')[0] : 'journal-media';
-  const path = url.includes('/') ? url.substring(url.indexOf('/') + 1) : url;
-  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-  return data?.publicUrl || url;
-};
 
 const Journal = () => {
   const navigate = useNavigate();
@@ -114,6 +103,10 @@ const Journal = () => {
                   <img
                     src={getStorageMediaUrl(articles[0].cover_image || (articles[0].media && articles[0].media[0]?.url)) || '/brand/roseann_pwa_icon.png'}
                     alt={articles[0].title}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = '/brand/roseann_pwa_icon.png';
+                    }}
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
                   <span style={{ position: 'absolute', top: '1rem', left: '1rem', background: '#8c6239', color: '#fff', fontSize: '0.62rem', fontWeight: '800', letterSpacing: '0.14em', padding: '0.35rem 0.75rem', textTransform: 'uppercase', borderRadius: '2px' }}>
@@ -172,6 +165,10 @@ const Journal = () => {
                       <img
                         src={cover}
                         alt={art.title}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = '/brand/roseann_pwa_icon.png';
+                        }}
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
                       {Array.isArray(art.media) && art.media.length > 1 && (

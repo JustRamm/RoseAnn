@@ -1,16 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase, STORAGE_BUCKETS } from '../../supabaseClient';
-
-export const getStorageMediaUrl = (url) => {
-  if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:') || url.startsWith('/')) {
-    return url;
-  }
-  const bucket = url.includes('/') ? url.split('/')[0] : (STORAGE_BUCKETS.JOURNAL_MEDIA || 'journal-media');
-  const path = url.includes('/') ? url.substring(url.indexOf('/') + 1) : url;
-  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-  return data?.publicUrl || url;
-};
+import { supabase, STORAGE_BUCKETS, getStorageMediaUrl } from '../../supabaseClient';
 
 const AdminJournalManager = () => {
   const [articles, setArticles] = useState([]);

@@ -42,7 +42,7 @@ const Heritage = () => {
           <div className="above-photo-col">
             <div className="hero-photo-frame">
               <img 
-                src="/home/craftsman.png" 
+                src="/brand/irine.png" 
                 alt="Irine Rose at the Roseann Atelier studio" 
                 className="hero-photo-img" 
               />
