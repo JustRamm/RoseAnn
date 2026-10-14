@@ -46,11 +46,11 @@ const TermsOfService = () => {
           <div className="legal-section">
             <h2>3. GST & Tax Invoicing</h2>
             <p>
-              In compliance with the <strong>Goods and Services Tax (GST) Act, 2017</strong> and Legal Metrology standards:
+              In compliance with the <strong>Goods and Services Tax (GST) Act, 2017</strong>, HSN Chapter 71, and Legal Metrology standards:
             </p>
             <ul>
-              <li>All pricing displayed on collections and detail screens represents the Maximum Retail Price (MRP) and is fully **inclusive of all applicable taxes (GST at 18%)**.</li>
-              <li>Your order summary and final invoice will list the split breakdown: Taxable Base Value, CGST (Central GST at 9%), and SGST (State GST at 9%) or IGST (Integrated GST at 18%).</li>
+              <li>All pricing displayed on collections and detail screens represents the Maximum Retail Price (MRP) and is fully **inclusive of all applicable statutory taxes (GST at 3% for precious jewelry)**.</li>
+              <li>Your order summary and final invoice will list the split breakdown: Taxable Base Value, CGST (Central GST at 1.5%), and SGST (State GST at 1.5%) or IGST (Integrated GST at 3%).</li>
             </ul>
           </div>
 

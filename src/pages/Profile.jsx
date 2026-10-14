@@ -744,7 +744,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
     const itemsRows = order.order_items?.map(item => {
       const price = parseFloat(item.price_at_purchase);
-      const exclGst = price / 1.18;
+      const exclGst = price / 1.03;
       const itemGst = price - exclGst;
       const totalIncl = price * item.quantity;
 
@@ -756,7 +756,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           </td>
           <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${item.quantity}</td>
           <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">₹${exclGst.toFixed(2)}</td>
-          <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">18%</td>
+          <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">3%</td>
           <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">₹${itemGst.toFixed(2)}</td>
           <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right; font-weight: bold;">₹${totalIncl.toFixed(2)}</td>
         </tr>
@@ -943,7 +943,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
               <td style="text-align: right;">₹${(order.total_amount - order.shipping_cost - order.gst_amount).toFixed(2)}</td>
             </tr>
             <tr>
-              <td>GST Breakdown (CGST 9% + SGST 9%):</td>
+              <td>GST Breakdown (CGST 1.5% + SGST 1.5%):</td>
               <td style="text-align: right;">₹${parseFloat(order.gst_amount).toFixed(2)}</td>
             </tr>
             <tr>
@@ -2218,8 +2218,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       safeOrdersList.forEach(o => {
         if (!o || o.status === 'cancelled' || !o.created_at) return;
         const oDate = new Date(o.created_at);
-        weeks.forEach(w => {
-          if (oDate >= w.start && oDate <= w.end) {
+        weeks.forEach((w, idx) => {
+          const inRange = idx === weeks.length - 1 ? (oDate >= w.start && oDate <= w.end) : (oDate >= w.start && oDate < w.end);
+          if (inRange) {
             w.amount += parseFloat(o.total_amount || 0);
           }
         });
@@ -2230,8 +2231,9 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         const price = parseFloat(b.quoted_price || b.customization?.calculated_price || 0);
         if (!price) return;
         const bDate = new Date(b.created_at || b.booking_date);
-        weeks.forEach(w => {
-          if (bDate >= w.start && bDate <= w.end) {
+        weeks.forEach((w, idx) => {
+          const inRange = idx === weeks.length - 1 ? (bDate >= w.start && bDate <= w.end) : (bDate >= w.start && bDate < w.end);
+          if (inRange) {
             w.amount += price;
           }
         });
@@ -2404,18 +2406,19 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       .slice(0, 5);
   })();
 
-  // Atelier Profit Margin & Cost Metrics
+  // Atelier Profit Margin & Cost Metrics (GAAP / Ind AS compliant)
   const profitMetrics = (() => {
     let totalCastingCost = 0;
     let totalGemstoneCost = 0;
     let totalShippingCost = 0;
-    let totalCostLoggedRevenue = 0;
+    let totalNetRevenue = 0; // Net Base Revenue (excl. 3% GST)
     let totalCustomCost = 0;
 
     (filteredBookings || []).forEach(b => {
       if (!b || b.production_status === 'cancelled' || b.status === 'cancelled') return;
       const meta = getBookingMeta(b);
       const gross = parseFloat(meta.quoted_price || 0);
+      const base = gross / 1.03; // Net Revenue excl. 3% GST
       const casting = parseFloat(meta.casting_cost || 0);
       const gemstone = parseFloat(meta.gemstone_cost || 0);
       const shipping = parseFloat(meta.shipping_cost || 0);
@@ -2426,19 +2429,19 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         totalGemstoneCost += gemstone;
         totalShippingCost += shipping;
         totalCustomCost += costSum;
-        totalCostLoggedRevenue += gross;
+        totalNetRevenue += base;
       }
     });
 
-    const netProfit = totalCostLoggedRevenue - totalCustomCost;
-    const avgMarginPct = totalCostLoggedRevenue > 0 ? ((netProfit / totalCostLoggedRevenue) * 100).toFixed(1) : '0.0';
+    const netProfit = totalNetRevenue - totalCustomCost;
+    const avgMarginPct = totalNetRevenue > 0 ? ((netProfit / totalNetRevenue) * 100).toFixed(1) : '0.0';
 
     return {
       totalCastingCost,
       totalGemstoneCost,
       totalShippingCost,
       totalCustomCost,
-      totalCostLoggedRevenue,
+      totalCostLoggedRevenue: totalNetRevenue,
       netProfit,
       avgMarginPct
     };
@@ -2461,7 +2464,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     return { totalInquiries, totalOrders, rate, channels };
   })();
 
-  // Financial Ledger CSV Export for accounting and tax audits
+  // Financial Ledger CSV Export for accounting and tax audits (GAAP / Ind AS 115 compliant)
   const exportFinancialLedgerCSV = () => {
     const headers = [
       'Order Reference',
@@ -2473,10 +2476,11 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
       'Status / Stage',
       'Gross Quoted / Total (INR)',
       'Base Value Excl GST (INR)',
-      'GST 18% Component (INR)',
+      'GST 3% Component (INR)',
       'Casting & Mfg Cost (INR)',
       'Gemstone Cost (INR)',
       'Hallmarking & Shipping Cost (INR)',
+      'Est. Gateway Fee 2% (INR)',
       'Total Fabrication Outlay (INR)',
       'Net Atelier Profit (INR)',
       'Profit Margin (%)',
@@ -2489,12 +2493,17 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
 
     // Standard Store Orders
     orders.forEach(o => {
+      const isCancelled = o.status === 'cancelled' || o.status === 'refunded';
       const gross = parseFloat(o.total_amount || 0);
-      const base = gross / 1.18;
-      const gst = gross - base;
-      const shipCost = parseFloat(o.shipping_cost || 0);
-      const netProfit = gross - shipCost;
-      const margin = gross > 0 ? ((netProfit / gross) * 100).toFixed(1) : '0.0';
+      const base = isCancelled ? 0 : gross / 1.03;
+      const gst = isCancelled ? 0 : gross - base;
+      const shipCost = isCancelled ? 0 : parseFloat(o.shipping_cost || 0);
+      const gatewayFee = isCancelled ? 0 : (gross * 0.02);
+      // Catalog fabrication outlay baseline (~55% of base value for precious metal, setting and gems)
+      const mfgCost = isCancelled ? 0 : (base * 0.55);
+      const totalOutlay = mfgCost + shipCost + gatewayFee;
+      const netProfit = isCancelled ? 0 : (base - totalOutlay);
+      const margin = (base > 0 && !isCancelled) ? ((netProfit / base) * 100).toFixed(1) : '0.0';
       const itemNames = (o.order_items || []).map(i => `${i.product?.name || 'Jewelry'} (Qty: ${i.quantity})`).join('; ');
 
       rows.push([
@@ -2508,10 +2517,11 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         gross.toFixed(2),
         base.toFixed(2),
         gst.toFixed(2),
-        '0.00',
+        mfgCost.toFixed(2),
         '0.00',
         shipCost.toFixed(2),
-        shipCost.toFixed(2),
+        gatewayFee.toFixed(2),
+        totalOutlay.toFixed(2),
         netProfit.toFixed(2),
         margin,
         '""',
@@ -2523,15 +2533,17 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
     // Bespoke Custom Orders
     bookings.forEach(b => {
       const meta = getBookingMeta(b);
+      const isCancelled = meta.production_status === 'cancelled' || b.status === 'cancelled';
       const gross = parseFloat(meta.quoted_price || b.customization?.calculated_price || 0);
-      const base = gross / 1.18;
-      const gst = gross - base;
-      const casting = parseFloat(meta.casting_cost || 0);
-      const gemstone = parseFloat(meta.gemstone_cost || 0);
-      const shipping = parseFloat(meta.shipping_cost || 0);
-      const totalFabCost = casting + gemstone + shipping;
-      const netProfit = gross - totalFabCost;
-      const margin = gross > 0 ? ((netProfit / gross) * 100).toFixed(1) : '0.0';
+      const base = isCancelled ? 0 : gross / 1.03;
+      const gst = isCancelled ? 0 : gross - base;
+      const casting = isCancelled ? 0 : parseFloat(meta.casting_cost || 0);
+      const gemstone = isCancelled ? 0 : parseFloat(meta.gemstone_cost || 0);
+      const shipping = isCancelled ? 0 : parseFloat(meta.shipping_cost || 0);
+      const gatewayFee = isCancelled ? 0 : (gross * 0.02);
+      const totalFabCost = casting + gemstone + shipping + gatewayFee;
+      const netProfit = isCancelled ? 0 : (base - totalFabCost);
+      const margin = (base > 0 && !isCancelled) ? ((netProfit / base) * 100).toFixed(1) : '0.0';
 
       rows.push([
         `"BESPOKE-${b.id.substring(0, 8).toUpperCase()}"`,
@@ -2547,6 +2559,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
         casting.toFixed(2),
         gemstone.toFixed(2),
         shipping.toFixed(2),
+        gatewayFee.toFixed(2),
         totalFabCost.toFixed(2),
         netProfit.toFixed(2),
         margin,

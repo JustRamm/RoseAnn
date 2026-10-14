@@ -154,7 +154,7 @@ const Cart = ({ profile }) => {
 
       const shippingCost = calculateShipping(shippingAddress);
       const orderAmount = total + shippingCost;
-      const gstAmount = total - (total / 1.18);
+      const gstAmount = total - (total / 1.03);
 
       if (!window.Razorpay) {
         throw new Error('Razorpay SDK not loaded. Please check your internet connection and try again.');
@@ -306,7 +306,7 @@ const Cart = ({ profile }) => {
   };
 
   const total = cartItems.reduce((acc, item) => acc + (item.product?.price || 0) * item.quantity, 0);
-  const gstRate = 0.18;
+  const gstRate = 0.03;
   const gstAmount = total - (total / (1 + gstRate));
   const basePrice = total - gstAmount;
   const cgst = gstAmount / 2;
@@ -637,7 +637,7 @@ const Cart = ({ profile }) => {
                   <span>₹{basePrice.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#666' }}>
-                  <span>GST (18% Component):</span>
+                  <span>GST (3% Fine Jewelry Component):</span>
                   <span>₹{gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#666' }}>
