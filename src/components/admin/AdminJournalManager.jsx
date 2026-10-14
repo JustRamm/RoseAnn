@@ -79,9 +79,7 @@ const AdminJournalManager = () => {
       setContent('');
       setReadTime('5 Min Read');
       setStatus('published');
-      setMediaList([
-        { url: '/journal-covers/gothic-architecture.jpg', type: 'image', caption: 'Editorial Cover' }
-      ]);
+      setMediaList([]);
       setFeaturedProductIds([]);
       setEditingArticle('new');
     } else {
@@ -92,9 +90,10 @@ const AdminJournalManager = () => {
       setContent(articleObj.content || '');
       setReadTime(articleObj.read_time || '5 Min Read');
       setStatus(articleObj.status || 'published');
-      setMediaList(Array.isArray(articleObj.media) && articleObj.media.length > 0 ? articleObj.media : [
-        { url: articleObj.cover_image || '/journal-covers/ring-size-guide.jpg', type: 'image', caption: 'Editorial Cover' }
-      ]);
+      setMediaList(Array.isArray(articleObj.media) && articleObj.media.length > 0 
+        ? articleObj.media 
+        : (articleObj.cover_image ? [{ url: articleObj.cover_image, type: 'image', caption: 'Editorial Cover' }] : [])
+      );
       setFeaturedProductIds(articleObj.featured_product_ids || []);
       setEditingArticle(articleObj);
     }
@@ -170,7 +169,7 @@ const AdminJournalManager = () => {
 
     setSaving(true);
     try {
-      const coverImage = mediaList[0]?.url || '/journal-covers/ring-size-guide.jpg';
+      const coverImage = mediaList[0]?.url || (editingArticle !== 'new' && editingArticle?.cover_image) || null;
 
       const payload = {
         title: title.trim(),
@@ -452,43 +451,63 @@ const AdminJournalManager = () => {
                 </label>
               </div>
 
-              {/* Media Items List */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '1rem', marginTop: '1rem' }}>
-                {mediaList.map((m, idx) => (
-                  <div key={idx} style={{ background: '#fff', border: '1px solid #ddd', borderRadius: '2px', padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', position: 'relative' }}>
-                    <div style={{ width: '100%', height: '90px', background: '#000', borderRadius: '2px', overflow: 'hidden', position: 'relative' }}>
-                      {m.type === 'video' ? (
-                        <video src={m.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      ) : (
-                        <img src={m.url} alt={`Slide ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      )}
-                      <span style={{ position: 'absolute', top: '0.3rem', left: '0.3rem', background: 'rgba(0,0,0,0.7)', color: '#fff', fontSize: '0.55rem', fontWeight: '800', padding: '0.15rem 0.4rem', borderRadius: '2px' }}>
-                        {idx === 0 ? 'COVER' : `#${idx + 1}`} • {m.type.toUpperCase()}
-                      </span>
-                    </div>
-
-                    <input
-                      type="text"
-                      placeholder="Caption / Credit..."
-                      value={m.caption || ''}
-                      onChange={(e) => {
-                        const updated = [...mediaList];
-                        updated[idx].caption = e.target.value;
-                        setMediaList(updated);
-                      }}
-                      style={{ width: '100%', fontSize: '0.65rem', padding: '0.3rem', border: '1px solid #eee' }}
-                    />
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
-                      <div style={{ display: 'flex', gap: '0.2rem' }}>
-                        <button type="button" onClick={() => moveMedia(idx, idx - 1)} disabled={idx === 0} style={{ padding: '0.2rem 0.4rem', fontSize: '0.6rem', cursor: 'pointer' }}>◀</button>
-                        <button type="button" onClick={() => moveMedia(idx, idx + 1)} disabled={idx === mediaList.length - 1} style={{ padding: '0.2rem 0.4rem', fontSize: '0.6rem', cursor: 'pointer' }}>▶</button>
+              {/* Media Items List or Clean Empty State */}
+              {mediaList.length === 0 ? (
+                <div style={{
+                  padding: '2.4rem 1.5rem',
+                  textAlign: 'center',
+                  border: '1px dashed #d5cfc4',
+                  borderRadius: '2px',
+                  background: '#ffffff',
+                  color: '#777',
+                  marginTop: '0.8rem'
+                }}>
+                  <i className="ph ph-images" style={{ fontSize: '2.2rem', color: '#8c6239', display: 'block', marginBottom: '0.6rem', opacity: 0.6 }}></i>
+                  <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#1a1a1a', display: 'block', marginBottom: '0.3rem' }}>
+                    No Media Uploaded Yet
+                  </span>
+                  <span style={{ fontSize: '0.7rem', color: '#888' }}>
+                    Click <strong>"+ ADD PHOTOS / VIDEOS"</strong> above to upload slides. The first slide will serve as the cover.
+                  </span>
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '1rem', marginTop: '1rem' }}>
+                  {mediaList.map((m, idx) => (
+                    <div key={idx} style={{ background: '#fff', border: '1px solid #ddd', borderRadius: '2px', padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', position: 'relative' }}>
+                      <div style={{ width: '100%', height: '90px', background: '#000', borderRadius: '2px', overflow: 'hidden', position: 'relative' }}>
+                        {m.type === 'video' ? (
+                          <video src={m.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        ) : (
+                          <img src={m.url} alt={`Slide ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        )}
+                        <span style={{ position: 'absolute', top: '0.3rem', left: '0.3rem', background: 'rgba(0,0,0,0.7)', color: '#fff', fontSize: '0.55rem', fontWeight: '800', padding: '0.15rem 0.4rem', borderRadius: '2px' }}>
+                          {idx === 0 ? 'COVER' : `#${idx + 1}`} • {m.type.toUpperCase()}
+                        </span>
                       </div>
-                      <button type="button" onClick={() => removeMedia(idx)} style={{ color: '#c62828', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.65rem' }}>✕ Remove</button>
+
+                      <input
+                        type="text"
+                        placeholder="Caption / Credit..."
+                        value={m.caption || ''}
+                        onChange={(e) => {
+                          const updated = [...mediaList];
+                          updated[idx].caption = e.target.value;
+                          setMediaList(updated);
+                        }}
+                        style={{ width: '100%', fontSize: '0.65rem', padding: '0.3rem', border: '1px solid #eee' }}
+                      />
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
+                        <div style={{ display: 'flex', gap: '0.2rem' }}>
+                          <button type="button" onClick={() => moveMedia(idx, idx - 1)} disabled={idx === 0} style={{ padding: '0.2rem 0.4rem', fontSize: '0.6rem', cursor: 'pointer' }}>◀</button>
+                          <button type="button" onClick={() => moveMedia(idx, idx + 1)} disabled={idx === mediaList.length - 1} style={{ padding: '0.2rem 0.4rem', fontSize: '0.6rem', cursor: 'pointer' }}>▶</button>
+                        </div>
+                        <button type="button" onClick={() => removeMedia(idx)} style={{ color: '#c62828', background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.65rem' }}>✕ Remove</button>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Embedded Catalog Products (Vitrines) */}
@@ -600,7 +619,7 @@ const AdminJournalManager = () => {
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1.2rem', flex: 1, minWidth: '280px' }}>
                   <img
-                    src={art.cover_image || (art.media && art.media[0]?.url) || '/journal-covers/ring-size-guide.jpg'}
+                    src={art.cover_image || (art.media && art.media[0]?.url) || '/brand/roseann_pwa_icon.png'}
                     alt={art.title}
                     style={{ width: '80px', height: '50px', objectFit: 'cover', borderRadius: '2px', border: '1px solid #eae7df' }}
                   />
