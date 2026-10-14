@@ -29,13 +29,19 @@ const Journal = () => {
           .from('articles')
           .select('*')
           .eq('status', 'published')
-          .order('published_at', { ascending: false });
+          .order('created_at', { ascending: false });
 
         if (error) {
           console.warn('Supabase articles table not found or empty:', error.message);
           setArticles([]);
         } else {
-          setArticles(data || []);
+          // Guarantee strict ordering by latest upload timestamp
+          const sorted = [...(data || [])].sort((a, b) => {
+            const timeA = new Date(a.created_at || a.published_at || 0).getTime();
+            const timeB = new Date(b.created_at || b.published_at || 0).getTime();
+            return timeB - timeA;
+          });
+          setArticles(sorted);
         }
       } catch (err) {
         console.error('Error fetching articles from Supabase:', err);
@@ -104,6 +110,13 @@ const Journal = () => {
                     src={getStorageMediaUrl(articles[0].cover_image || (articles[0].media && articles[0].media[0]?.url)) || '/brand/roseann_pwa_icon.png'}
                     alt={articles[0].title}
                     onError={(e) => {
+                      const currentSrc = e.currentTarget.src || '';
+                      const fileName = currentSrc.split('/').pop()?.split('?')[0];
+                      if (fileName && !currentSrc.includes('/article/') && !e.currentTarget.dataset.retried) {
+                        e.currentTarget.dataset.retried = 'true';
+                        e.currentTarget.src = `/article/${fileName}`;
+                        return;
+                      }
                       e.currentTarget.onerror = null;
                       e.currentTarget.src = '/brand/roseann_pwa_icon.png';
                     }}
@@ -166,6 +179,13 @@ const Journal = () => {
                         src={cover}
                         alt={art.title}
                         onError={(e) => {
+                          const currentSrc = e.currentTarget.src || '';
+                          const fileName = currentSrc.split('/').pop()?.split('?')[0];
+                          if (fileName && !currentSrc.includes('/article/') && !e.currentTarget.dataset.retried) {
+                            e.currentTarget.dataset.retried = 'true';
+                            e.currentTarget.src = `/article/${fileName}`;
+                            return;
+                          }
                           e.currentTarget.onerror = null;
                           e.currentTarget.src = '/brand/roseann_pwa_icon.png';
                         }}

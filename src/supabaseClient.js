@@ -60,7 +60,8 @@ export const getStorageMediaUrl = (url, defaultBucket = STORAGE_BUCKETS.JOURNAL_
     clean.startsWith('brand/') ||
     clean.startsWith('home/') ||
     clean.startsWith('unboxing/') ||
-    clean.startsWith('auth/')
+    clean.startsWith('auth/') ||
+    clean.startsWith('article/')
   ) {
     return '/' + clean;
   }

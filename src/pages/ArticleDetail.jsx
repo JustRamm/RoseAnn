@@ -499,6 +499,13 @@ const ArticleDetail = ({ profile }) => {
                 src={currentMedia.url} 
                 alt={currentMedia.caption || article.title}
                 onError={(e) => {
+                  const currentSrc = e.currentTarget.src || '';
+                  const fileName = currentSrc.split('/').pop()?.split('?')[0];
+                  if (fileName && !currentSrc.includes('/article/') && !e.currentTarget.dataset.retried) {
+                    e.currentTarget.dataset.retried = 'true';
+                    e.currentTarget.src = `/article/${fileName}`;
+                    return;
+                  }
                   e.currentTarget.onerror = null;
                   e.currentTarget.src = '/brand/roseann_pwa_icon.png';
                 }}
