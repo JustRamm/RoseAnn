@@ -123,27 +123,15 @@ const AdminJournalManager = () => {
         const ext = file.name.split('.').pop();
         const fileName = `dispatch_${Date.now()}_${Math.random().toString(36).substring(7)}.${ext}`;
 
-        // Attempt upload to journal-media or fallback to product-images bucket
-        let bucket = STORAGE_BUCKETS.JOURNAL_MEDIA || 'journal-media';
-        let uploadRes = await supabase.storage
+        // Upload strictly to 'journal-media' bucket
+        const bucket = 'journal-media';
+        const { error: uploadError } = await supabase.storage
           .from(bucket)
           .upload(fileName, file, { cacheControl: '3600', upsert: false });
 
-        if (uploadRes.error && uploadRes.error.message?.toLowerCase().includes('bucket not found')) {
-          bucket = STORAGE_BUCKETS.PRODUCT_IMAGES || 'product-images';
-          uploadRes = await supabase.storage
-            .from(bucket)
-            .upload(fileName, file, { cacheControl: '3600', upsert: false });
-        }
-
-        if (uploadRes.error) {
-          console.warn('Storage upload error, using local object preview:', uploadRes.error.message);
-          const localUrl = URL.createObjectURL(file);
-          newMediaItems.push({
-            url: localUrl,
-            type: isVideo ? 'video' : 'image',
-            caption: file.name
-          });
+        if (uploadError) {
+          console.error('Storage upload error in journal-media:', uploadError.message);
+          alert(`Upload to 'journal-media' failed: ${uploadError.message}\n\nPlease verify in Supabase that the 'journal-media' bucket exists, is marked 'Public', and has RLS policies permitting uploads.`);
         } else {
           const { data: { publicUrl } } = supabase.storage.from(bucket).getPublicUrl(fileName);
           newMediaItems.push({
