@@ -715,7 +715,7 @@ const ArticleDetail = ({ profile }) => {
         .article-detail-page {
           width: 100%;
           max-width: 100%;
-          padding: 2.2rem 3vw 5rem;
+          padding: 2.2rem 3rem 5rem;
           box-sizing: border-box;
         }
 

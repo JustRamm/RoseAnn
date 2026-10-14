@@ -2,7 +2,7 @@ import Skeleton from './Skeleton';
 
 export const ArticleSkeleton = () => {
   return (
-    <div style={{ width: '100%', padding: '3rem 3vw 6rem', boxSizing: 'border-box' }}>
+    <div style={{ width: '100%', padding: '2.2rem 3rem 5rem', boxSizing: 'border-box' }}>
       {/* Top Header Skeleton */}
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', marginBottom: '3rem' }}>
         <Skeleton width="180px" height="16px" />

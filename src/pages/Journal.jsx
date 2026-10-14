@@ -209,22 +209,21 @@ const Journal = () => {
       <style>{`
         .journal-main-container {
           width: 100%;
-          max-width: 1260px;
-          margin: 0 auto;
-          padding: 2.5rem 3vw 5rem;
+          max-width: 100%;
+          padding: 2.2rem 3rem 5rem;
           box-sizing: border-box;
         }
 
         .journal-lead-card {
           display: grid;
-          grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-          gap: 3rem;
+          grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+          gap: clamp(2rem, 3.5vw, 4rem);
           background: #fff;
           border: 1px solid rgba(140, 98, 57, 0.22);
-          padding: 2.2rem;
+          padding: clamp(1.6rem, 2.5vw, 2.6rem);
           border-radius: 3px;
           cursor: pointer;
-          margin-bottom: 3rem;
+          margin-bottom: 2.5rem;
           box-shadow: 0 8px 30px rgba(0,0,0,0.04);
           transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
           width: 100%;
@@ -236,13 +235,14 @@ const Journal = () => {
           overflow: hidden;
           border-radius: 2px;
           width: 100%;
-          min-height: 300px;
-          max-height: 420px;
+          aspect-ratio: 16 / 9;
+          min-height: 280px;
+          max-height: 480px;
         }
 
         .journal-lead-title {
           font-family: var(--font-serif, "Playfair Display", serif);
-          font-size: clamp(1.4rem, 2.5vw, 2.1rem);
+          font-size: clamp(1.4rem, 2.5vw, 2.2rem);
           font-weight: 400;
           margin: 0 0 1rem;
           line-height: 1.25;
@@ -251,7 +251,7 @@ const Journal = () => {
         }
 
         .journal-lead-excerpt {
-          font-size: clamp(0.9rem, 1.2vw, 1rem);
+          font-size: clamp(0.9rem, 1.2vw, 1.05rem);
           color: #666;
           line-height: 1.65;
           margin: 0 0 1.6rem;
@@ -260,8 +260,8 @@ const Journal = () => {
 
         .journal-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-          gap: 2rem;
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+          gap: 2rem 1.8rem;
           width: 100%;
           box-sizing: border-box;
         }

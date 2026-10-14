@@ -2,7 +2,7 @@ import Skeleton from './Skeleton';
 
 export const JournalSkeleton = () => {
   return (
-    <div style={{ padding: '3rem 3vw 6rem', maxWidth: '100%', width: '100%', boxSizing: 'border-box' }}>
+    <div style={{ padding: '2.2rem 3rem 5rem', maxWidth: '100%', width: '100%', boxSizing: 'border-box' }}>
       {/* Expansive Hero Skeleton */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '2.5rem', background: '#fff', border: '1px solid #eae7df', padding: '2rem', borderRadius: '3px', marginBottom: '3.5rem' }}>
         <Skeleton width="100%" height="380px" borderRadius="3px" />
