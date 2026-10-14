@@ -4,6 +4,17 @@ import { supabase } from '../supabaseClient';
 import { JournalSkeleton } from '../components/skeletons';
 import Footer from '../components/Footer';
 
+export const getStorageMediaUrl = (url) => {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:') || url.startsWith('/')) {
+    return url;
+  }
+  const bucket = url.includes('/') ? url.split('/')[0] : 'journal-media';
+  const path = url.includes('/') ? url.substring(url.indexOf('/') + 1) : url;
+  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+  return data?.publicUrl || url;
+};
+
 const Journal = () => {
   const navigate = useNavigate();
   const [articles, setArticles] = useState([]);
@@ -101,7 +112,7 @@ const Journal = () => {
               >
                 <div className="journal-lead-img-box">
                   <img
-                    src={articles[0].cover_image || (articles[0].media && articles[0].media[0]?.url) || '/brand/roseann_pwa_icon.png'}
+                    src={getStorageMediaUrl(articles[0].cover_image || (articles[0].media && articles[0].media[0]?.url)) || '/brand/roseann_pwa_icon.png'}
                     alt={articles[0].title}
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
@@ -140,7 +151,7 @@ const Journal = () => {
             {/* Responsive Grid Utilizing All Screen Width */}
             <div className="journal-grid">
               {articles.slice(1).map((art) => {
-                const cover = art.cover_image || (art.media && art.media[0]?.url) || '/brand/roseann_pwa_icon.png';
+                const cover = getStorageMediaUrl(art.cover_image || (art.media && art.media[0]?.url)) || '/brand/roseann_pwa_icon.png';
                 return (
                   <article
                     key={art.id}

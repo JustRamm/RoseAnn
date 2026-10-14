@@ -1,6 +1,16 @@
 import { useState, useEffect } from 'react';
 import { supabase, STORAGE_BUCKETS } from '../../supabaseClient';
-import { initialArticles } from '../../data/initialArticles';
+
+export const getStorageMediaUrl = (url) => {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:') || url.startsWith('/')) {
+    return url;
+  }
+  const bucket = url.includes('/') ? url.split('/')[0] : (STORAGE_BUCKETS.JOURNAL_MEDIA || 'journal-media');
+  const path = url.includes('/') ? url.substring(url.indexOf('/') + 1) : url;
+  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+  return data?.publicUrl || url;
+};
 
 const AdminJournalManager = () => {
   const [articles, setArticles] = useState([]);
@@ -21,7 +31,7 @@ const AdminJournalManager = () => {
   const [featuredProductIds, setFeaturedProductIds] = useState([]);
   const [uploadingMedia, setUploadingMedia] = useState(false);
 
-  // Fetch articles from Supabase
+  // Fetch articles exclusively from Supabase backend
   const fetchArticles = async () => {
     try {
       setLoading(true);
@@ -30,15 +40,15 @@ const AdminJournalManager = () => {
         .select('*')
         .order('created_at', { ascending: false });
 
-      if (error || !data || data.length === 0) {
-        // Fallback to local dataset if database empty
-        setArticles(initialArticles);
+      if (error) {
+        console.error('Error fetching articles from Supabase backend:', error.message);
+        setArticles([]);
       } else {
-        setArticles(data);
+        setArticles(data || []);
       }
     } catch (err) {
-      console.warn('Using local initial articles:', err.message);
-      setArticles(initialArticles);
+      console.error('Error fetching articles from backend:', err);
+      setArticles([]);
     } finally {
       setLoading(false);
     }
@@ -114,14 +124,20 @@ const AdminJournalManager = () => {
         const fileName = `dispatch_${Date.now()}_${Math.random().toString(36).substring(7)}.${ext}`;
 
         // Attempt upload to journal-media or fallback to product-images bucket
-        const bucket = STORAGE_BUCKETS.JOURNAL_MEDIA || 'product-images';
-        const { error: uploadError } = await supabase.storage
+        let bucket = STORAGE_BUCKETS.JOURNAL_MEDIA || 'journal-media';
+        let uploadRes = await supabase.storage
           .from(bucket)
           .upload(fileName, file, { cacheControl: '3600', upsert: false });
 
-        if (uploadError) {
-          console.warn('Storage upload error, using local object preview:', uploadError.message);
-          // If storage bucket isn't created yet in user's Supabase, create an object URL for testing
+        if (uploadRes.error && uploadRes.error.message?.toLowerCase().includes('bucket not found')) {
+          bucket = STORAGE_BUCKETS.PRODUCT_IMAGES || 'product-images';
+          uploadRes = await supabase.storage
+            .from(bucket)
+            .upload(fileName, file, { cacheControl: '3600', upsert: false });
+        }
+
+        if (uploadRes.error) {
+          console.warn('Storage upload error, using local object preview:', uploadRes.error.message);
           const localUrl = URL.createObjectURL(file);
           newMediaItems.push({
             url: localUrl,
@@ -248,39 +264,6 @@ const AdminJournalManager = () => {
     }
   };
 
-  // Seed cornerstone articles into Supabase table
-  const handleSeedDatabase = async () => {
-    if (!window.confirm('Seed the 4 Cornerstone Atelier Articles into your Supabase database?')) return;
-    try {
-      setLoading(true);
-      const rows = initialArticles.map(a => ({
-        title: a.title,
-        slug: a.slug,
-        category: a.category,
-        excerpt: a.excerpt,
-        content: a.content,
-        media: a.media,
-        cover_image: a.cover_image,
-        author_name: a.author_name,
-        author_role: a.author_role,
-        read_time: a.read_time,
-        status: a.status,
-        published_at: a.published_at,
-        views_count: a.views_count
-      }));
-
-      const { error } = await supabase.from('articles').upsert(rows, { onConflict: 'slug' });
-      if (error) throw error;
-
-      alert('Successfully seeded 4 Cornerstone Articles into your database!');
-      fetchArticles();
-    } catch (err) {
-      alert('Seeding error: ' + err.message + '\nMake sure the "articles" table has been created in Supabase first.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div className="admin-journal-manager" style={{ padding: '1rem 0' }}>
 
@@ -296,15 +279,6 @@ const AdminJournalManager = () => {
         </div>
 
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-          <button
-            onClick={handleSeedDatabase}
-            style={{ background: '#fff', color: '#8c6239', border: '1px solid #8c6239', padding: '0.55rem 1rem', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.08em', cursor: 'pointer', borderRadius: '2px' }}
-            title="Populate Supabase table with the 4 cornerstone guides"
-          >
-            <i className="ph ph-database" style={{ marginRight: '0.3rem' }}></i>
-            SEED 4 CORNERSTONES TO DB
-          </button>
-
           <button
             onClick={() => openEditor('new')}
             style={{ background: '#1a1a1a', color: '#fff', border: 'none', padding: '0.55rem 1.2rem', fontSize: '0.65rem', fontWeight: '700', letterSpacing: '0.08em', cursor: 'pointer', borderRadius: '2px' }}
@@ -619,7 +593,7 @@ const AdminJournalManager = () => {
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1.2rem', flex: 1, minWidth: '280px' }}>
                   <img
-                    src={art.cover_image || (art.media && art.media[0]?.url) || '/brand/roseann_pwa_icon.png'}
+                    src={getStorageMediaUrl(art.cover_image || (art.media && art.media[0]?.url)) || '/brand/roseann_pwa_icon.png'}
                     alt={art.title}
                     style={{ width: '80px', height: '50px', objectFit: 'cover', borderRadius: '2px', border: '1px solid #eae7df' }}
                   />

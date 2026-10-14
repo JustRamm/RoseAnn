@@ -4,6 +4,17 @@ import { supabase } from '../supabaseClient';
 import { ArticleSkeleton } from '../components/skeletons';
 import Footer from '../components/Footer';
 
+export const getStorageMediaUrl = (url) => {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:') || url.startsWith('/')) {
+    return url;
+  }
+  const bucket = url.includes('/') ? url.split('/')[0] : 'journal-media';
+  const path = url.includes('/') ? url.substring(url.indexOf('/') + 1) : url;
+  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+  return data?.publicUrl || url;
+};
+
 const isVideoUrl = (url) => {
   if (!url) return false;
   const cleanUrl = url.split('?')[0];
@@ -237,7 +248,7 @@ const ArticleDetail = ({ profile }) => {
     // Dynamic OpenGraph Image & Title
     let ogImage = document.querySelector('meta[property="og:image"]');
     if (ogImage) {
-      const coverUrl = article.cover_image || (article.media && article.media[0]?.url) || '';
+      const coverUrl = getStorageMediaUrl(article.cover_image || (article.media && article.media[0]?.url)) || '';
       const absUrl = coverUrl.startsWith('http') ? coverUrl : `https://roseann-atelier.com${coverUrl.startsWith('/') ? '' : '/'}${coverUrl}`;
       ogImage.setAttribute('content', absUrl);
     }
@@ -251,7 +262,7 @@ const ArticleDetail = ({ profile }) => {
       document.head.appendChild(articleScript);
     }
 
-    const coverUrl = article.cover_image || (article.media && article.media[0]?.url) || '';
+    const coverUrl = getStorageMediaUrl(article.cover_image || (article.media && article.media[0]?.url)) || '';
     const absCover = coverUrl.startsWith('http') ? coverUrl : `https://roseann-atelier.com${coverUrl.startsWith('/') ? '' : '/'}${coverUrl}`;
 
     const schemaObj = {
@@ -317,15 +328,15 @@ const ArticleDetail = ({ profile }) => {
   };
 
   const handlePinterestShare = () => {
-    const coverUrl = article.cover_image || (article.media && article.media[0]?.url) || '';
+    const coverUrl = getStorageMediaUrl(article.cover_image || (article.media && article.media[0]?.url)) || '';
     const pinUrl = `https://pinterest.com/pin/create/button/?url=${encodeURIComponent(window.location.href)}&media=${encodeURIComponent(coverUrl)}&description=${encodeURIComponent(article.title)}`;
     window.open(pinUrl, '_blank');
   };
 
   // Carousel Helpers
   const mediaItems = Array.isArray(article?.media) && article.media.length > 0 
-    ? article.media 
-    : [{ url: article?.cover_image || '/brand/roseann_pwa_icon.png', type: 'image', caption: article?.title }];
+    ? article.media.map(m => ({ ...m, url: getStorageMediaUrl(m.url) }))
+    : (article?.cover_image ? [{ url: getStorageMediaUrl(article.cover_image), type: 'image', caption: article?.title }] : []);
 
   const nextSlide = () => {
     setActiveMediaIndex((prev) => (prev + 1) % mediaItems.length);
