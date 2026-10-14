@@ -173,7 +173,7 @@
   position: absolute;
   top: -8px;
   right: -8px;
-  background-color: var(--accent-color);
+  background-color: var(--burgundy, #4a1525);
   color: white;
   font-size: 0.55rem;
   font-weight: 700;

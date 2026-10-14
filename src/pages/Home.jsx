@@ -386,6 +386,7 @@ const Home = () => {
           width: 80%;
           box-shadow: 0 20px 40px rgba(0,0,0,0.05);
           border: 1px solid rgba(0,0,0,0.05);
+          border-left: 3px solid var(--burgundy, #4a1525);
         }
 
         .quote-box p {

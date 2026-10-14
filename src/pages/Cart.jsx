@@ -603,10 +603,11 @@ const Cart = ({ profile }) => {
                   id="gift-wrap-check"
                   checked={giftWrap} 
                   onChange={(e) => setGiftWrap(e.target.checked)} 
-                  style={{ width: '18px', height: '18px', accentColor: 'var(--accent-color)', cursor: 'pointer' }}
+                  style={{ width: '18px', height: '18px', accentColor: 'var(--burgundy, #4a1525)', cursor: 'pointer' }}
                 />
-                <label htmlFor="gift-wrap-check" style={{ margin: 0, fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.05em', cursor: 'pointer' }}>
-                  REQUEST COMPLIMENTARY LINEN GIFT WRAPPING
+                <label htmlFor="gift-wrap-check" style={{ margin: 0, fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.05em', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <span>REQUEST COMPLIMENTARY VELVET VITRINE & WAX-SEALED GIFT PACKAGING</span>
+                  <span style={{ fontSize: '0.58rem', background: 'var(--burgundy, #4a1525)', color: '#fff', padding: '0.15rem 0.4rem', borderRadius: '2px', fontWeight: '800', letterSpacing: '0.08em' }}>SIGNATURE</span>
                 </label>
               </div>
 
@@ -645,8 +646,8 @@ const Cart = ({ profile }) => {
                   <span>₹{shippingCost.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                 </div>
                 {giftWrap && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#8c6239', fontWeight: '700' }}>
-                    <span>Gift Wrapping:</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--burgundy, #4a1525)', fontWeight: '700' }}>
+                    <span>Velvet Vitrine & Wax-Sealed Packaging:</span>
                     <span>Complimentary</span>
                   </div>
                 )}

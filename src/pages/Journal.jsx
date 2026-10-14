@@ -122,7 +122,7 @@ const Journal = () => {
                     }}
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
-                  <span style={{ position: 'absolute', top: '1rem', left: '1rem', background: '#8c6239', color: '#fff', fontSize: '0.62rem', fontWeight: '800', letterSpacing: '0.14em', padding: '0.35rem 0.75rem', textTransform: 'uppercase', borderRadius: '2px' }}>
+                  <span style={{ position: 'absolute', top: '1rem', left: '1rem', background: 'var(--burgundy, #4a1525)', color: '#fff', fontSize: '0.62rem', fontWeight: '800', letterSpacing: '0.14em', padding: '0.35rem 0.75rem', textTransform: 'uppercase', borderRadius: '2px', boxShadow: '0 4px 12px rgba(74,21,37,0.3)' }}>
                     LATEST DISPATCH
                   </span>
                 </div>

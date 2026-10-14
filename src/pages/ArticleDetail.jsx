@@ -886,12 +886,12 @@ const ArticleDetail = ({ profile }) => {
         .article-content-quote {
           margin: 1.6rem 0;
           padding: 1.1rem 1.5rem;
-          background: #f6f4ee;
-          border-left: 3px solid #8c6239;
+          background: #faf8f5;
+          border-left: 3px solid var(--burgundy, #4a1525);
           font-style: italic;
           font-size: 0.96rem;
           line-height: 1.7;
-          color: #333;
+          color: #2a2a2a;
           border-radius: 0 3px 3px 0;
         }
 

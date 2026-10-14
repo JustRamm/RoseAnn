@@ -4,11 +4,25 @@
   --text-light: #555555;
   --accent-color: #8c6239; /* Bronze */
   --accent-hover: #75512d;
+  --burgundy: #4a1525; /* Atelier Velvet Burgundy */
+  --burgundy-hover: #3a0f1c;
+  --burgundy-light: rgba(74, 21, 37, 0.07);
+  --burgundy-border: rgba(74, 21, 37, 0.22);
   --border-color: rgba(0, 0, 0, 0.08);
   --glass-bg: rgba(255, 255, 255, 0.6);
   
   --font-serif: 'Playfair Display', serif;
   --font-sans: 'Inter', sans-serif;
+}
+
+::selection {
+  background: rgba(74, 21, 37, 0.16);
+  color: #4a1525;
+}
+
+::-moz-selection {
+  background: rgba(74, 21, 37, 0.16);
+  color: #4a1525;
 }
 
 * {
