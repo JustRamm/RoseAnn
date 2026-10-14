@@ -8,9 +8,9 @@ const Footer = ({ hideTop, hideBottom }) => {
   // Hide the top section (Image 1: logo and links)
   const shouldHideTop = hideTop !== undefined ? hideTop : ['/heritage', '/collections', '/bespoke'].includes(path);
 
-  // On Home page:
+  // On Home page and Journal pages (archive & detail):
   // Hide the bottom section (Image 2: copyright bar)
-  const shouldHideBottom = hideBottom !== undefined ? hideBottom : path === '/';
+  const shouldHideBottom = hideBottom !== undefined ? hideBottom : (path === '/' || path.startsWith('/journal'));
 
   // If both sections are hidden, render nothing
   if (shouldHideTop && shouldHideBottom) {

@@ -372,6 +372,13 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
             >
               <i className="ph ph-megaphone"></i> Broadcast
             </Link>
+            <Link 
+              to="/profile?tab=journal" 
+              className={location.pathname === '/profile' && (new URLSearchParams(location.search).get('tab') === 'journal' || new URLSearchParams(location.search).get('tab') === 'articles') ? 'active' : ''}
+              onClick={() => setIsMobileSidebarOpen(false)}
+            >
+              <i className="ph ph-newspaper"></i> Journal CMS
+            </Link>
           </nav>
   
           <div className="sidebar-footer">
@@ -508,6 +515,7 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
         <Link to="/collections" className={location.pathname === '/collections' ? 'active' : ''}>Collections</Link>
         <Link to="/bespoke" className={location.pathname === '/bespoke' ? 'active' : ''}>Customisation</Link>
         <Link to="/heritage" className={location.pathname === '/heritage' ? 'active' : ''}>Heritage</Link>
+        <Link to="/journal" className={location.pathname.startsWith('/journal') ? 'active' : ''}>Journal</Link>
       </nav>
 
       {/* Desktop and Mobile Icons Group */}
@@ -651,6 +659,21 @@ const Navbar = ({ isLoggedIn, profile, cartCount = 0, wishlistCount = 0, notific
                 borderBottom: '1px solid rgba(0,0,0,0.03)'
               }}>
                 HERITAGE
+              </Link>
+
+              <Link to="/journal" className={location.pathname.startsWith('/journal') ? 'active' : ''} style={{
+                fontSize: '0.75rem',
+                fontWeight: '700',
+                letterSpacing: '0.15em',
+                color: '#1a1a1a',
+                textTransform: 'uppercase',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '0.5rem 0',
+                borderBottom: '1px solid rgba(0,0,0,0.03)'
+              }}>
+                JOURNAL
               </Link>
 
               {isLoggedIn ? (

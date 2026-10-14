@@ -4,3 +4,5 @@ export { ProductDetailSkeleton } from './ProductDetailSkeleton';
 export { CartItemSkeleton, CartSkeleton } from './CartSkeleton';
 export { ProfileSkeleton } from './ProfileSkeleton';
 export { PageSkeleton } from './PageSkeleton';
+export { JournalSkeleton } from './JournalSkeleton';
+export { ArticleSkeleton } from './ArticleSkeleton';

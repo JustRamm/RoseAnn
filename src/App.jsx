@@ -7,7 +7,7 @@ import SplashScreen from './components/SplashScreen';
 import CookieConsent from './components/CookieConsent';
 import InstallPrompt from './components/InstallPrompt';
 import { NotificationProvider } from './components/NotificationProvider';
-import { PageSkeleton, ProductDetailSkeleton, CartSkeleton, ProfileSkeleton, ProductCardSkeleton } from './components/skeletons';
+import { PageSkeleton, ProductDetailSkeleton, CartSkeleton, ProfileSkeleton, ProductCardSkeleton, JournalSkeleton, ArticleSkeleton } from './components/skeletons';
 import { getLocalCartCount } from './utils/cartStorage';
 import { playNotificationSound } from './utils/audio';
 import './App.css';
@@ -28,12 +28,14 @@ const Search = lazy(() => import('./pages/Search'));
 const ShippingPolicy = lazy(() => import('./pages/ShippingPolicy'));
 const OrderSuccess = lazy(() => import('./pages/OrderSuccess'));
 const SizeGuide = lazy(() => import('./pages/SizeGuide'));
+const Journal = lazy(() => import('./pages/Journal'));
+const ArticleDetail = lazy(() => import('./pages/ArticleDetail'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 function App() {
-  // Skip splash for direct product deep-links (e.g. from WhatsApp message)
-  const isDirectProductLink = typeof window !== 'undefined' && /^\/product\//.test(window.location.pathname);
-  const [showSplash, setShowSplash] = useState(!isDirectProductLink);
+  // Skip splash for direct product & journal deep-links (e.g. from WhatsApp/Instagram Story message)
+  const isDirectDeepLink = typeof window !== 'undefined' && (/^\/product(\/|$)/.test(window.location.pathname) || /^\/journal(\/|$)/.test(window.location.pathname));
+  const [showSplash, setShowSplash] = useState(!isDirectDeepLink);
 
   return (
     <Router>
@@ -385,6 +387,8 @@ function AppContent() {
             <Route path="/contact" element={<Navigate to="/" replace />} />
             <Route path="/order-success" element={<Suspense fallback={<PageSkeleton />}><OrderSuccess /></Suspense>} />
             <Route path="/size-guide" element={<Suspense fallback={<PageSkeleton />}><SizeGuide /></Suspense>} />
+            <Route path="/journal" element={<Suspense fallback={<JournalSkeleton />}><Journal /></Suspense>} />
+            <Route path="/journal/:slug" element={<Suspense fallback={<ArticleSkeleton />}><ArticleDetail profile={profile} /></Suspense>} />
             <Route path="*" element={<Suspense fallback={<PageSkeleton />}><NotFound /></Suspense>} />
           </Routes>
         </ErrorBoundary>

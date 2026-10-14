@@ -14,6 +14,7 @@ export const STORAGE_BUCKETS = {
   PRODUCT_VIDEOS: 'product-videos',
   AVATARS: 'avatars',
   BESPOKE_REFERENCES: 'bespoke-references',
+  JOURNAL_MEDIA: 'journal-media',
 };
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);

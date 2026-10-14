@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { playCancelSound, playNotificationSound } from '../utils/audio';
 import { ProfileSkeleton } from '../components/Skeleton';
+import AdminJournalManager from '../components/admin/AdminJournalManager';
 
 // Resolve the destination route for a notification
 const resolveNotifRoute = (n) => {
@@ -5418,6 +5419,7 @@ const Profile = ({ session, profile, onProfileUpdate }) => {
           {(activeTab === 'orders' || activeTab === 'custom_orders' || activeTab === 'order_management') && renderAdminOrderManagement()}
           {activeTab === 'issues' && renderAdminIssues()}
           {activeTab === 'broadcast' && renderAdminBroadcast()}
+          {(activeTab === 'journal' || activeTab === 'articles') && <AdminJournalManager />}
         </main>
 
       ) : (
